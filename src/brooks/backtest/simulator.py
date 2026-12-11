@@ -80,7 +80,13 @@ def simulate(setups: list[Setup], f: pd.DataFrame, p: dict, mode: str = "fixed",
         fill = (max(s.entry, O[j]) + slip) if d == 1 else (min(s.entry, O[j]) - slip)
         risk = s.risk_pts
         stop = s.stop
-        tgt = s.entry + d * od["target_r"] * risk
+        sx = p.get(SETUP_PARAM_BLOCK.get(s.setup, ""), {}) or {}
+        tgt_dist = od["target_r"] * risk
+        if sx.get("tp_cap_atr") is not None:   # take profit earlier if N x ATR comes before target_r
+            tgt_dist = min(tgt_dist, sx["tp_cap_atr"] * s.atr)
+        if sx.get("tp_cap_pts") is not None:
+            tgt_dist = min(tgt_dist, sx["tp_cap_pts"])
+        tgt = s.entry + d * tgt_dist
         if mode == "scale" and s.mm_target is not None and d * (s.mm_target - s.entry) > risk:
             tgt = s.mm_target
         t1 = s.entry + d * od["scale_out_r"] * risk
@@ -88,7 +94,6 @@ def simulate(setups: list[Setup], f: pd.DataFrame, p: dict, mode: str = "fixed",
         mae = 0.0
         reason, exit_px, k = "eod", C[-1], len(f) - 1
         # setup-specific exits (rulebook §4b): params under the setup's block, null = off
-        sx = p.get(SETUP_PARAM_BLOCK.get(s.setup, ""), {}) or {}
         te, be_n, be_off = sx.get("time_exit_bars"), sx.get("be_after_closes"), sx.get("be_offset_pts") or 0.0
         n_under, scratch_px, k_scratch = 0, None, -1
         for k in range(j, len(f)):

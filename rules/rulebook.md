@@ -86,10 +86,11 @@ Mirror for bear bars.
 
 ## 8. Open questions
 - S1 candidates from P1 grading: C4 adopted in v0.4; C1 (max pullback size) rejected as not robust; C2/C3 dropped (too subjective).
-- S2 candidates from P1 grading (not defined or tested yet):
-  - W1 (#1): with push 3 and a flat EMA20, wait for a break of the previous high/low, then enter on the first full-bodied bar closing in the trade direction.
-  - W2 (#2): take profit once a bar closes ≥ 200 pts in favour (to express in ATR).
-  - W3 (#8, #9): skip when several full-bodied bars push into the wedge and price is far from EMA20 (momentum, not exhaustion).
+- S2 candidates from P1 grading, tested 2026-12-11 (params null = off). Full-bodied = body ≥ 70% of range.
+  - W1 confirmation entry (flat EMA20 = moved < 0.3 ATR over 10 bars): exp −0.285 → −0.283R in-sample, −0.245 → −0.211R validation; removes trades, barely changes expectancy.
+  - W2 take profit at 4.0 ATR (= 200 pts at the user's example) if before 3R: −0.285 → −0.279R in-sample, −0.245 → −0.253R validation. Literal 200 pts: worse.
+  - W3 skip momentum (≥ 4 of 10 full-bodied bars into push 3 and push 3 > 2 ATR beyond EMA20): −0.285 → −0.300R in-sample, unchanged validation.
+- **S2 has negative expectancy as written:** in-sample 171 trades, 23% wins, −0.29R/trade; validation 48 trades, −0.25R. It loses in every subgroup (regime, HTF side, long/short, key level). Needs a redesign or removal decision.
 - S1 is rare (9 filtered setups in 4 years in-sample after v0.2). Revisit in P3: allow unclear context for S1 (≈25) and/or pullback depth 75% (≈16). (to settle during labeling)
 - Exact H1/H2 counting variant (bar high vs swing high).
 - ZigZag threshold for wedges (0.75 vs 1.0 × ATR).
