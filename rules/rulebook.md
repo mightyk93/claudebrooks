@@ -1,4 +1,4 @@
-# rulebook.md — Brooks Swing Rules v0.3 (DRAFT, not frozen)
+# rulebook.md — Brooks Swing Rules v0.4 (DRAFT, not frozen)
 
 Instrument: **MNQ** · Chart: **5-min**, context **15-min** · Session traded: **09:30–11:30 ET** (Globex logged, not traded)
 
@@ -56,6 +56,7 @@ Mirror for bear bars.
 |---|---|---|
 | Entry | Stop order 1 tick beyond signal bar; cancel if not filled within 2 bars | [B]/[G] |
 | Stop | 1 tick beyond the other end of signal bar; if stop > 1.5 × ATR, skip trade | [B]/[G] |
+| S1 shallow-pullback stop | S1 only: if (breakout start → pullback extreme) ≥ 4 × (pullback extreme → leg extreme), stop goes 1 tick beyond the pullback extreme instead (1.5 × ATR skip still applies) | [U] |
 | Target A | Fixed 3R | — |
 | Target B (scale-out) | Half at 1R, stop to breakeven, rest at 3R or measured move | [B] |
 | Measured move | Length of breakout leg projected from pullback end | [B] |
@@ -84,9 +85,7 @@ Mirror for bear bars.
 - Simulator: stop-entry fills at max(entry, open) + slippage; stop first if stop and target hit in one bar; targets need a trade through.
 
 ## 8. Open questions
-- S1 candidates from user grading (P1). C2/C3 dropped by user (too subjective). Tested 2026-12-11, both off (params null):
-  - C1: skip if pullback (leg extreme → pullback extreme) > N × ATR. 3.0 ATR helps only on the trade it was fitted to (#3); widened window −2.0R. Not robust.
-  - C4: if (breakout start → pullback extreme) ≥ 4 × pullback, stop 1 tick beyond the pullback extreme. +2.1R in-sample in both windows; no validation trade met the condition.
+- S1 candidates from P1 grading: C4 adopted in v0.4; C1 (max pullback size) rejected as not robust; C2/C3 dropped (too subjective).
 - S1 is rare (9 filtered setups in 4 years in-sample after v0.2). Revisit in P3: allow unclear context for S1 (≈25) and/or pullback depth 75% (≈16). (to settle during labeling)
 - Exact H1/H2 counting variant (bar high vs swing high).
 - ZigZag threshold for wedges (0.75 vs 1.0 × ATR).

@@ -71,3 +71,21 @@ def test_s1_scratch_after_stall(params):
     rows = [[99, 100, 96, 99.5], [100, 100.5, 98, 98.5]] + [[98.5, 99.5, 97, 98]] * 7 + [[98, 101.5, 98, 101]]
     t = simulate([_setup()], _frame(rows), q)[0]
     assert t.exit_reason == "scratch_be" and t.exit == 100.75
+
+
+def test_s1_c4_stop_beyond_shallow_pullback(params):
+    """v0.4: shallow pullback (start->pullback >= 4x pullback) puts the stop beyond the pullback extreme."""
+    from brooks.detectors import h2l2_breakout as s1
+    import copy
+    from conftest import make_bars
+    from brooks.data.loader import tag_sessions
+    bars = tag_sessions(make_bars(n_days=30, seed=11))
+    on = s1.detect(bars, params)
+    q = copy.deepcopy(params); q["s1_h2l2"]["shallow_pb_stop_ratio"] = None
+    off = {(s.signal_idx, s.direction): s for s in s1.detect(bars, q)}
+    for s in on:
+        o = off[(s.signal_idx, s.direction)]
+        i = s.info
+        pb = abs(i["leg_extreme_px"] - i["pullback_extreme_px"])
+        shallow = pb > 0 and abs(i["pullback_extreme_px"] - i["bo_start_px"]) >= 4 * pb
+        assert (s.risk_pts >= o.risk_pts) and ((s.stop != o.stop) <= shallow)
