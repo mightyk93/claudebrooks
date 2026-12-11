@@ -84,11 +84,9 @@ Mirror for bear bars.
 - Simulator: stop-entry fills at max(entry, open) + slippage; stop first if stop and target hit in one bar; targets need a trade through.
 
 ## 8. Open questions
-- S1 candidates from user grading (P1, need precise definitions + more samples before testing):
-  - C1 (#3): skip when pullback size (leg extreme → pullback extreme) is too large (user: >250 pts; to express in ATR).
-  - C2 (#4, #8): breakout-pair reversal: breakout bar + next bar make the extreme pair and bars 3–5 close back beyond the pair, esp. after several large solid bars against the breakout → skip.
-  - C3 (#5): third leg closes short of the prior extreme (weakening) → downgrade/skip.
-  - C4 (#7): if (breakout start → pullback extreme) ≥ 4 × (pullback extreme → leg extreme), place stop beyond the pullback extreme instead of the signal bar.
+- S1 candidates from user grading (P1). C2/C3 dropped by user (too subjective). Tested 2026-12-11, both off (params null):
+  - C1: skip if pullback (leg extreme → pullback extreme) > N × ATR. 3.0 ATR helps only on the trade it was fitted to (#3); widened window −2.0R. Not robust.
+  - C4: if (breakout start → pullback extreme) ≥ 4 × pullback, stop 1 tick beyond the pullback extreme. +2.1R in-sample in both windows; no validation trade met the condition.
 - S1 is rare (9 filtered setups in 4 years in-sample after v0.2). Revisit in P3: allow unclear context for S1 (≈25) and/or pullback depth 75% (≈16). (to settle during labeling)
 - Exact H1/H2 counting variant (bar high vs swing high).
 - ZigZag threshold for wedges (0.75 vs 1.0 × ATR).

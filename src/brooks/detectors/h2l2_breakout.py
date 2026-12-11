@@ -69,7 +69,13 @@ def _detect_long(f: pd.DataFrame, p: dict) -> list[Setup]:
         if state == "PB2":
             if sig[i] and reg[i] == "trend" and htf[i] > 0:
                 entry, stop = H[i] + t, L[i] - t
-                out.append(Setup(
+                pb_size = leg_high - pb_low
+                c1, c4 = q.get("max_pullback_atr"), q.get("shallow_pb_stop_ratio")
+                if c4 is not None and pb_size > 0 and (pb_low - bo_low) >= c4 * pb_size:
+                    stop = min(stop, pb_low - t)   # C4: shallow pullback -> stop beyond pullback extreme
+                too_deep = c1 is not None and pb_size > c1 * A[i]   # C1: pullback too large -> no setup
+                if not too_deep:
+                    out.append(Setup(
                     setup=NAME, direction=1, signal_idx=i, signal_ts=f.index[i],
                     entry=entry, stop=stop, atr=float(A[i]), regime=str(reg[i]), htf_bias=float(htf[i]),
                     mm_target=float(pb_low + (leg_high - bo_low)),

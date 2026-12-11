@@ -36,6 +36,8 @@ s1_h2l2:
   time_exit_bars: 24          # user (v0.3): exit at bar close 2 h after entry if still open
   be_after_closes: 6          # user (v0.3): after >6 closes between stop and entry ...
   be_offset_pts: 0.5          # ... exit at entry + 0.5 pt when price comes back (original stop kept)
+  max_pullback_atr: null      # C1 (testing): skip if pullback (leg extreme -> pullback extreme) > N x ATR
+  shallow_pb_stop_ratio: null # C4 (testing): if (bo start -> pullback extreme) >= N x pullback, stop beyond pullback extreme
 
 s2_wedge:
   zigzag_atr: 1.0             # C (open question: 0.75 vs 1.0)
