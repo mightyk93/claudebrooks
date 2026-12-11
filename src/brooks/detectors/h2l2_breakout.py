@@ -6,6 +6,9 @@ State machine per breakout:
   BOUNCE -> bar high below prior high starts second leg down     -> PB2
   PB2  -> bull signal bar => emit setup (entry 1 tick above it);
           a bar whose high exceeds prior high = H2 triggered     -> done
+Stop (v0.4, C4): if (breakout start -> pullback extreme) >= shallow_pb_stop_ratio
+x pullback size, the stop goes 1 tick beyond the pullback extreme instead of
+the signal bar.
 Resets: close below EMA20, new 20-bar low, pullback deeper than 61.8%,
 breakout older than max_bars_after_breakout, or a new high (back to LEG).
 """
@@ -70,12 +73,10 @@ def _detect_long(f: pd.DataFrame, p: dict) -> list[Setup]:
             if sig[i] and reg[i] == "trend" and htf[i] > 0:
                 entry, stop = H[i] + t, L[i] - t
                 pb_size = leg_high - pb_low
-                c1, c4 = q.get("max_pullback_atr"), q.get("shallow_pb_stop_ratio")
+                c4 = q.get("shallow_pb_stop_ratio")
                 if c4 is not None and pb_size > 0 and (pb_low - bo_low) >= c4 * pb_size:
                     stop = min(stop, pb_low - t)   # C4: shallow pullback -> stop beyond pullback extreme
-                too_deep = c1 is not None and pb_size > c1 * A[i]   # C1: pullback too large -> no setup
-                if not too_deep:
-                    out.append(Setup(
+                out.append(Setup(
                     setup=NAME, direction=1, signal_idx=i, signal_ts=f.index[i],
                     entry=entry, stop=stop, atr=float(A[i]), regime=str(reg[i]), htf_bias=float(htf[i]),
                     mm_target=float(pb_low + (leg_high - bo_low)),
