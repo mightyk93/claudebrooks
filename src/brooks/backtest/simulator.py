@@ -39,7 +39,8 @@ class TradeResult:
 
 
 def simulate(setups: list[Setup], f: pd.DataFrame, p: dict, mode: str = "fixed",
-             slip_ticks: int | None = None, news: pd.DataFrame | None = None) -> list[TradeResult]:
+             slip_ticks: int | None = None, news: pd.DataFrame | None = None,
+             early_close: dict | None = None) -> list[TradeResult]:
     """mode: 'fixed' (all at target_r) or 'scale' (half at 1R, BE stop, rest at target_r / measured move)."""
     od, fl, cst = p["orders"], p["filters"], p["costs"]
     tick, pv = p["instrument"]["tick_size"], p["instrument"]["point_value"]
@@ -48,6 +49,9 @@ def simulate(setups: list[Setup], f: pd.DataFrame, p: dict, mode: str = "fixed",
     bar = f.index.to_series().diff().median()
     close_et = (f.index + bar).tz_convert(ET)
     t_stop, t_flat = pd.Timestamp(od["time_stop_et"]).time(), pd.Timestamp(fl["flat_by_et"]).time()
+    # early-close days: flat the same number of minutes before the close as flat_by_et is before 16:00
+    flat_gap = pd.Timestamp("16:00") - pd.Timestamp(fl["flat_by_et"])
+    early_flat = {d: (pd.Timestamp.combine(d, t) - flat_gap).time() for d, t in (early_close or {}).items()}
     tdate = (f.index.tz_convert(ET) + pd.Timedelta(hours=6)).date
     ev = pd.DatetimeIndex(news["ts"]) if news is not None and len(news) else None
     blk = pd.Timedelta(minutes=fl["news_blackout_min"])
@@ -99,7 +103,7 @@ def simulate(setups: list[Setup], f: pd.DataFrame, p: dict, mode: str = "fixed",
             if (H[k] > tgt) if d == 1 else (L[k] < tgt):
                 reason, exit_px = "target", tgt; break
             ct = close_et[k].time()
-            if ct >= t_stop or ct >= t_flat:
+            if ct >= t_stop or ct >= early_flat.get(day, t_flat):
                 reason, exit_px = "time_stop", C[k]; break
         pnl = realized + size_left * d * (exit_px - fill)
         r_gross = pnl / risk

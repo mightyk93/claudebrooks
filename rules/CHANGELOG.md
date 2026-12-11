@@ -5,3 +5,4 @@
 | 0.1 | 2026-12-11 | Baseline rulebook + params.yaml created | Initial draft from research report | none | user (baseline) |
 | 0.1 | 2026-12-11 | Clarifications only (no threshold changes): overlap-ratio definition, doji = body < 0.50, §7 implementation notes | Needed to code v0.1 | none | user (2026-12-11) |
 | 0.1 | 2026-12-11 | Data handling only (no trading-rule change): `data_split` dates and `roll` method added to params.yaml | P0 data build | none | user (P0) |
+| 0.2 | 2026-12-11 | Regime: trend overlap < 0.60 (was 0.50), range overlap ≥ 0.66 (was 0.60) | MNQ 5-min 20-bar overlap is 0.54–0.66 (5th–75th pct); old 'trend' covered 0.4% of RTH bars, so S1 almost never fired (1 in 4 yrs). New mix 15% trend / 49% range / 36% unclear. Filtered setups: S1 0→9, S2 245→212, S3 656→580 | in-sample 2021–2024 | user (2026-12-11) |

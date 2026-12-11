@@ -1,6 +1,6 @@
 # params.yaml — all thresholds. Mirrors rules/rulebook.md. Do not edit without an approved CHANGELOG entry.
 # Tags: B = Brooks-stated, C = community proxy, G = my guess, MFFU = prop-firm rule
-version: "0.1"
+version: "0.2"
 frozen: false
 
 instrument:
@@ -17,9 +17,9 @@ context:
   atr_len: 14                 # C
   regime_lookback: 20         # G
   trend_max_ema_crosses: 2    # G
-  trend_max_overlap: 0.50     # G
+  trend_max_overlap: 0.60     # G (v0.2: in-sample 25th pct of 20-bar overlap)
   range_min_ema_crosses: 4    # G
-  range_min_overlap: 0.60     # G
+  range_min_overlap: 0.66     # G (v0.2: in-sample 75th pct of 20-bar overlap)
 
 bar_quality:
   strong_close_loc: 0.67      # C

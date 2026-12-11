@@ -1,4 +1,4 @@
-# rulebook.md — Brooks Swing Rules v0.1 (DRAFT, not frozen)
+# rulebook.md — Brooks Swing Rules v0.2 (DRAFT, not frozen)
 
 Instrument: **MNQ** · Chart: **5-min**, context **15-min** · Session traded: **09:30–11:30 ET** (Globex logged, not traded)
 
@@ -13,7 +13,7 @@ Source tags: **[B]** Brooks-stated · **[C]** community proxy · **[G]** my gues
 | EMA | EMA20 on 5-min close | [B] |
 | HTF trend filter | 15-min close vs 15-min EMA20: above = long bias, below = short bias | [C] |
 | ATR | ATR(14) on 5-min | [C] |
-| Trend vs range | **Trend** if, over last 20 bars: ≤2 EMA crosses AND bar overlap ratio < 50%. **Range** if ≥4 EMA crosses OR overlap ≥ 60%. Otherwise **unclear**. Overlap ratio = mean over the 20 bars of (overlap of bar with prior bar ÷ bar range) | [G] |
+| Trend vs range | **Trend** if, over last 20 bars: ≤2 EMA crosses AND bar overlap ratio < 60%. **Range** if ≥4 EMA crosses OR overlap ≥ 66%. Otherwise **unclear**. Overlap ratio = mean over the 20 bars of (overlap of bar with prior bar ÷ bar range) | [G] |
 | Always-in (proxy) | Long if last strong breakout was up AND price above EMA20; short if the reverse; else none | [C] |
 | Key levels | Prior RTH high/low, Globex high/low, Asia high/low, London high/low, open of day | [B]/[C] |
 | Overnight shape | Tight channel on 15-min overnight → expect range at open (lower trade score) | [B] |
@@ -81,7 +81,8 @@ Mirror for bear bars.
 - S3 references: 20-bar extreme plus prior RTH, Globex, Asia, London high/low.
 - Simulator: stop-entry fills at max(entry, open) + slippage; stop first if stop and target hit in one bar; targets need a trade through.
 
-## 8. Open questions (to settle during labeling)
+## 8. Open questions
+- S1 is rare (9 filtered setups in 4 years in-sample after v0.2). Revisit in P3: allow unclear context for S1 (≈25) and/or pullback depth 75% (≈16). (to settle during labeling)
 - Exact H1/H2 counting variant (bar high vs swing high).
 - ZigZag threshold for wedges (0.75 vs 1.0 × ATR).
 - Whether to trade S2 against the HTF filter.
