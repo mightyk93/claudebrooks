@@ -8,3 +8,13 @@ S1_H2L2-S-20220311T1600,2022-03-11T16:00:00+00:00,S1_H2L2,0.2,,A,,P1 gallery #6.
 S1_H2L2-S-20221222T1555,2022-12-22T15:55:00+00:00,S1_H2L2,0.2,,B,,"P1 gallery #7. Stop too close to entry. If bo-start-to-pullback range >= 4x pullback-to-leg-extreme range, put stop beyond the pullback extreme.",-1.05
 S1_H2L2-S-20230704T1505,2023-07-04T15:05:00+00:00,S1_H2L2,0.2,,B,,P1 gallery #8. Same as #4: breakout-pair reversal pattern.,-1.44
 S1_H2L2-L-20240108T1525,2024-01-08T15:25:00+00:00,S1_H2L2,0.2,,A,,P1 gallery #9.,+2.95
+S2_WEDGE-L-20210311T1445,2021-03-11T14:45:00+00:00,S2_WEDGE,0.2,,B,,"P1 gallery #1. Entry too early. When push 3 appears with EMA20 flat, wait for a break of the previous high/low, then the first full-bodied bar closing in the trade direction.",-1.03
+S2_WEDGE-S-20220127T1515,2022-01-27T15:15:00+00:00,S2_WEDGE,0.2,,B,,P1 gallery #2. Take profit once a bar closes >200 pts in favour.,+2.99
+S2_WEDGE-S-20220607T1450,2022-06-07T14:50:00+00:00,S2_WEDGE,0.2,,A,,P1 gallery #3.,+2.97
+S2_WEDGE-S-20230623T1445,2023-06-23T14:45:00+00:00,S2_WEDGE,0.2,,B,,"P1 gallery #4. Potential short, failed. Good try.",-1.03
+S2_WEDGE-S-20230816T1420,2023-08-16T14:20:00+00:00,S2_WEDGE,0.2,,B,,P1 gallery #5.,+2.97
+S2_WEDGE-L-20231018T1500,2023-10-18T15:00:00+00:00,S2_WEDGE,0.2,,A,,P1 gallery #6.,no fill
+S2_WEDGE-S-20240311T1505,2024-03-11T15:05:00+00:00,S2_WEDGE,0.2,,A,,P1 gallery #7.,-1.02
+S2_WEDGE-L-20240510T1455,2024-05-10T14:55:00+00:00,S2_WEDGE,0.2,,bad,,P1 gallery #8. Many full-bodied red bars and price far from EMA20: skip.,+0.77
+S2_WEDGE-S-20240808T1440,2024-08-08T14:40:00+00:00,S2_WEDGE,0.2,,bad,,"P1 gallery #9. Same as #8, mirrored.",-1.03
+S2_WEDGE-L-20240909T1520,2024-09-09T15:20:00+00:00,S2_WEDGE,0.2,,A+,,P1 gallery #10.,+2.98
