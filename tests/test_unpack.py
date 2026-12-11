@@ -41,3 +41,34 @@ def test_unpack_plain_csv_pretty(tmp_path):
     df = unpack(f, tmp_path / "out.parquet")
     assert df["open"].iloc[0] == 18000.0
     assert df["ts_event"].iloc[0] == pd.Timestamp("2024-03-05 14:30", tz="UTC")
+
+
+def test_continuous_roll_prev_day_volume_and_back_adjust(tmp_path):
+    from brooks.data.unpack import build_continuous, normalize
+    rows = []
+    # 3 trading days (18:00 ET start = 23:00 UTC in March pre-DST), 2 bars/day per contract
+    for d, (vol_old, vol_new) in enumerate([(100, 10), (10, 100), (5, 200)]):
+        base = pd.Timestamp("2024-03-04 15:00", tz="UTC") + pd.Timedelta(days=d)
+        for k in range(2):
+            t = base + pd.Timedelta(minutes=k)
+            rows.append([t, 18000.0 + d, "MNQH4", vol_old])
+            rows.append([t, 18100.0 + d, "MNQM4", vol_new])          # +100 basis
+            rows.append([t, -100.0, "MNQH4-MNQM4", 1])
+    df = pd.DataFrame(rows, columns=["ts_event", "close", "symbol", "volume"])
+    for c in ("open", "high", "low"):
+        df[c] = df["close"]
+    cont = build_continuous(normalize(df))
+    # day 0 dropped (no prior volume); day 1 uses day-0 leader H4; day 2 uses day-1 leader M4
+    assert cont["symbol"].tolist() == ["MNQH4", "MNQH4", "MNQM4", "MNQM4"]
+    assert not cont["symbol"].str.contains("-").any()
+    # pre-roll bars shifted by +100 so the series is continuous at the roll
+    assert cont["roll_adj"].tolist() == [100.0, 100.0, 0.0, 0.0]
+    assert cont["close"].tolist() == [18101.0, 18101.0, 18102.0, 18102.0]
+
+
+def test_expiry_key_decade():
+    from brooks.data.unpack import expiry_key
+    assert expiry_key("MNQZ6", 2026) == (2026, 12)
+    assert expiry_key("MNQH7", 2026) == (2027, 3)
+    assert expiry_key("MNQH1", 2030) == (2031, 3)
+    assert expiry_key("MNQZ9", 2030) == (2029, 12)

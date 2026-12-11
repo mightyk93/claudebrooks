@@ -3,8 +3,8 @@
 Conventions
 - Index: bar OPEN time, tz-aware UTC (Databento ts_event convention).
 - A bar with open time t is closed (usable) at t + bar length.
-- Continuous contract: use a vendor continuous series (e.g. Databento
-  `MNQ.v.0`, volume-based roll) for P0; verify roll dates on sample days.
+- Continuous contract: built by brooks.data.unpack (prior-day volume roll,
+  difference back-adjusted; see docs/P0_data_checks.md).
 """
 from __future__ import annotations
 

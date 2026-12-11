@@ -10,7 +10,8 @@ Read `CLAUDE.md` (hard rules), `skeleton.md` (phases), `rules/rulebook.md` (rule
 - [x] Filters (window, context, stop width, news blackout), bar simulator (fixed 3R / scale-out), costs, slippage stress
 - [x] Deterministic sizing + MFFU Pro 50K eval simulator + Monte Carlo
 - [x] Tests: look-ahead (truncation + future-shock), sizing, MFFU, simulator, holdout lock
-- [ ] P0: buy MNQ 1-min data (Databento), continuous contract, verify sessions/rolls on 5 days
+- [x] P0: MNQ 1-min data (Databento), continuous contract, sessions/rolls verified on 5 days — see `docs/P0_data_checks.md`
+- [ ] News + holiday calendar files
 - [ ] P1: hand-check ≥10 real examples per detector
 - [ ] P2 labeling charts · P3 refinement loop · P5 freeze · P6 holdout · P7 paper alerts + Claude critique
 
@@ -18,8 +19,8 @@ Read `CLAUDE.md` (hard rules), `skeleton.md` (phases), `rules/rulebook.md` (rule
 ```bash
 pip install -e ".[dev]"
 pytest
-python -m brooks.data.unpack data/raw/<databento-download>.zip   # -> data/processed/mnq_1m.parquet
-python -m brooks.run --data data/in_sample/mnq_1m.csv [--news config/news_calendar.example.csv] [--mode scale] [--export-labels]
+python -m brooks.data.unpack data/raw/<databento-download>   # -> data/{in_sample,validation,holdout}/mnq_1m.parquet
+python -m brooks.run --data data/in_sample/mnq_1m.parquet [--news config/news_calendar.example.csv] [--mode scale] [--export-labels]
 ```
 Input: CSV/Parquet with `ts_event` (UTC, bar open), `open, high, low, close[, volume]`. Each run writes `reports/run_<time>_<config hash>.json`.
 
