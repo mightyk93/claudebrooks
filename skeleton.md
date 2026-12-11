@@ -11,7 +11,6 @@ brooks-bot/
 │   └── CHANGELOG.md         # every approved rule change
 ├── data/
 │   ├── raw/                 # vendor downloads (Databento etc.), read-only
-│   ├── processed/           # unpacked, cleaned 1-min file (mnq_1m.parquet)
 │   ├── in_sample/           # rule development + labeling
 │   ├── validation/          # check refinements
 │   └── holdout/             # LOCKED until rules frozen
@@ -33,7 +32,7 @@ brooks-bot/
 ## Data split (MNQ 1-min, resampled to 5-min / 15-min)
 | Set | Period (example — adjust to data bought) | Use |
 |---|---|---|
-| In-sample | 2022-01 → 2024-12 | Build detectors, label, refine |
+| In-sample | 2021-01 → 2024-12 | Build detectors, label, refine |
 | Validation | 2025-01 → 2026-06 | Check each refinement; no labeling |
 | Holdout | 2026-07 → 2026-12 | Touched once, after freeze |
 

@@ -84,3 +84,12 @@ mffu_pro50k:
   consistency_pct: 0.50
   min_days: 2
   max_micros_eval: 30
+
+# Data handling (not trading rules). Split by trading date (18:00 ET roll).
+data_split:
+  in_sample: ["2021-01-01", "2024-12-31"]
+  validation: ["2025-01-01", "2026-06-30"]
+  holdout: ["2026-07-01", "2099-12-31"]
+roll:
+  method: volume_prev_day   # front = outright with most volume on the prior trading day; never rolls backwards
+  adjust: difference        # back-adjust older segments by the price gap at each roll
