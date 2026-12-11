@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+*.egg-info/
+# market data is never committed
+data/*/*
+!data/*/.gitkeep
+reports/*
+!reports/.gitkeep
+logs/llm/*
+!logs/llm/.gitkeep
+.env
