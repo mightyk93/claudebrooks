@@ -6,6 +6,10 @@ zigzag_atr × ATR from the extreme. Push 1 and 2 are confirmed pivot lows
 since that pivot high, below L2, extending less than push 2 did.
 A bull signal bar within max_bars_after_push3 bars of push 3 emits a setup
 (entry_no 1, 2 … so the "second entry" preference can be studied).
+W1 (flat EMA20 over w1_flat_ema_bars, < w1_flat_ema_atr x ATR): the signal bar
+must be a full-bodied bull bar after a bar has broken its prior bar's high.
+W3: skip if >= w3_min_full_bodies of the w3_lookback bars ending at push 3 are
+full-bodied bear bars AND push 3 is > w3_ema_dist_atr x ATR below EMA20.
 """
 from __future__ import annotations
 
@@ -19,8 +23,15 @@ NAME = "S2_WEDGE"
 
 def _detect_long(f: pd.DataFrame, p: dict) -> list[Setup]:
     q = p["s2_wedge"]
-    H, L, C = (f[c].to_numpy() for c in ("high", "low", "close"))
-    A = f["atr"].to_numpy()
+    H, L, C, O = (f[c].to_numpy() for c in ("high", "low", "close", "open"))
+    A, E = f["atr"].to_numpy(), f["ema"].to_numpy()
+    body = f["body_ratio"].to_numpy()
+    fb = q.get("full_body_ratio") or 1.01
+    full_bull = (C > O) & (body >= fb)
+    full_bear = (C < O) & (body >= fb)
+    w1 = q.get("w1_flat_ema_bars") is not None
+    w3 = q.get("w3_min_full_bodies") is not None
+    broke_since: dict[int, bool] = {}
     sig, reg, htf = f["bull_signal"].to_numpy(), f["regime"].to_numpy(), f["htf_bias"].to_numpy()
     lvl_cols = [c for c in ("prior_rth_low", "globex_low", "asia_low", "london_low") if c in f.columns]
     t = tick(p)
@@ -66,7 +77,22 @@ def _detect_long(f: pd.DataFrame, p: dict) -> list[Setup]:
             continue
         if i - p3_i > q["max_bars_after_push3"] or H[i] >= h2:
             continue
-        if sig[i]:
+        # W3: momentum into push 3 (many full-bodied bars down, push 3 far below EMA20) -> skip
+        if w3:
+            lb = q["w3_lookback"]
+            n_full = int(full_bear[max(0, p3_i - lb + 1): p3_i + 1].sum())
+            if n_full >= q["w3_min_full_bodies"] and (E[p3_i] - l3) > q["w3_ema_dist_atr"] * A[p3_i]:
+                continue
+        # W1: flat EMA20 -> need a break of the prior bar's high after push 3, then a full-bodied bull close
+        if w1 and i >= q["w1_flat_ema_bars"] and abs(E[i] - E[i - q["w1_flat_ema_bars"]]) < q["w1_flat_ema_atr"] * a:
+            if i > p3_i and H[i] > H[i - 1]:
+                broke_since[p3_i] = True
+            if not (broke_since.get(p3_i) and full_bull[i]):
+                continue
+            ok = True
+        else:
+            ok = bool(sig[i])
+        if ok:
             n = entries.get(p3_i, 0) + 1
             entries[p3_i] = n
             near_lvl = any(abs(l3 - f[c].iat[i]) <= 0.5 * a for c in lvl_cols if not np.isnan(f[c].iat[i]))
@@ -80,5 +106,5 @@ def _detect_long(f: pd.DataFrame, p: dict) -> list[Setup]:
     return out
 
 
-def detect(df: pd.DataFrame, p: dict, with_levels: bool = False) -> list[Setup]:
+def detect(df: pd.DataFrame, p: dict, with_levels: bool = True) -> list[Setup]:
     return run_both_sides(df, p, _detect_long, with_levels)

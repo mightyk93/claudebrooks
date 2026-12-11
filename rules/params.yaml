@@ -42,6 +42,14 @@ s2_wedge:
   zigzag_atr: 1.0             # C (open question: 0.75 vs 1.0)
   pushes: 3                   # B
   max_bars_after_push3: 6     # G
+  full_body_ratio: 0.70       # user: "full-bodied" bar = body >= 70% of range
+  w1_flat_ema_bars: null      # W1 (testing, 10): EMA20 flat if it moved < w1_flat_ema_atr x ATR over this many bars
+  w1_flat_ema_atr: 0.3
+  tp_cap_atr: null            # W2 (testing, 4.0 = 200 pts at user's example): take profit at N x ATR if before 3R
+  tp_cap_pts: null            # W2 literal variant (testing only)
+  w3_min_full_bodies: null    # W3 (testing, 4): skip if this many full-bodied bars into push 3 ...
+  w3_lookback: 10
+  w3_ema_dist_atr: 2.0        # ... and push 3 is > N x ATR beyond EMA20
 
 s3_failed_bo:
   extreme_lookback: 20        # C
