@@ -1,0 +1,88 @@
+# rulebook.md — Brooks Swing Rules v0.1 (DRAFT, not frozen)
+
+Instrument: **MNQ** · Chart: **5-min**, context **15-min** · Session traded: **09:30–11:30 ET** (Globex logged, not traded)
+
+Source tags: **[B]** Brooks-stated · **[C]** community proxy · **[G]** my guess, to be tuned
+
+---
+
+## 1. Context
+
+| Item | Definition | Tag |
+|---|---|---|
+| EMA | EMA20 on 5-min close | [B] |
+| HTF trend filter | 15-min close vs 15-min EMA20: above = long bias, below = short bias | [C] |
+| ATR | ATR(14) on 5-min | [C] |
+| Trend vs range | **Trend** if, over last 20 bars: ≤2 EMA crosses AND bar overlap ratio < 50%. **Range** if ≥4 EMA crosses OR overlap ≥ 60%. Otherwise **unclear**. Overlap ratio = mean over the 20 bars of (overlap of bar with prior bar ÷ bar range) | [G] |
+| Always-in (proxy) | Long if last strong breakout was up AND price above EMA20; short if the reverse; else none | [C] |
+| Key levels | Prior RTH high/low, Globex high/low, Asia high/low, London high/low, open of day | [B]/[C] |
+| Overnight shape | Tight channel on 15-min overnight → expect range at open (lower trade score) | [B] |
+
+## 2. Bar quality
+
+| Measure | Formula | Strong bull bar | Tag |
+|---|---|---|---|
+| Close location | (C − L) / (H − L) | ≥ 0.67 | [C] |
+| Body ratio | abs(C − O) / (H − L) | ≥ 0.50 | [C] |
+| Size | (H − L) / ATR | 0.8 – 2.5 (above 2.5 = possible climax) | [G] |
+| Signal bar | Trend bar in trade direction meeting close-location rule; not a doji (body ratio ≥ 0.50) | [B] |
+
+Mirror for bear bars.
+
+## 3. Setups (swing only in v0.1)
+
+### S1 — H2 / L2 after a breakout (with-trend)
+1. Strong breakout: ≥2 consecutive strong bars in one direction, total move ≥ 1.5 × ATR, closing beyond a 20-bar high/low. [C]/[G]
+2. Pullback: price retraces, makes a lower high (H1 count = first bar whose high exceeds the prior bar's high), fails, then a second push → **H2**. [B]
+3. Reset count if price closes beyond EMA20 on the wrong side or makes a new 20-bar extreme against the trend. [C]
+4. Pullback depth ≤ 61.8% of breakout leg. [G]
+5. Signal bar passes §2. HTF filter agrees. Context = trend. [B]/[C]
+
+### S2 — Wedge / three-push reversal
+1. Three pushes in one direction (pivots via ZigZag, threshold 1.0 × ATR). [C]
+2. Pushes converge: third push extends less than second. [B]
+3. Reversal signal bar (§2) after third push; **second entry** preferred. [B]
+4. Prefer at a key level from §1. [C]
+
+### S3 — Failed breakout
+1. Price breaks a key level or 20-bar extreme by ≤ 0.5 × ATR. [G]
+2. Within 3 bars, a strong bar closes back inside. [C]
+3. Enter on stop beyond that reversal bar. [B]
+4. Prefer when context = range. [B]
+
+## 4. Orders and exits
+
+| Item | Rule | Tag |
+|---|---|---|
+| Entry | Stop order 1 tick beyond signal bar; cancel if not filled within 2 bars | [B]/[G] |
+| Stop | 1 tick beyond the other end of signal bar; if stop > 1.5 × ATR, skip trade | [B]/[G] |
+| Target A | Fixed 3R | — |
+| Target B (scale-out) | Half at 1R, stop to breakeven, rest at 3R or measured move | [B] |
+| Measured move | Length of breakout leg projected from pullback end | [B] |
+| Time stop | Close if neither target nor stop hit by 15:45 ET | [G] |
+
+## 5. Sizing (deterministic, `src/risk/sizing.py`)
+- Contracts = floor(risk $ ÷ ((stop pts + 0.5 pt slippage) × $2))
+- Default risk **$125**; range $100–150. [G]
+- After 3 consecutive losses: halve risk until a winner. [G]
+- Never risk more than 15% of current distance to MFFU floor. [G]
+- Skip if 1 contract exceeds the risk budget.
+
+## 6. Filters
+- Trade window 09:30–11:30 ET; max 2 trades/day, stop after 2 losses. [G]
+- News blackout: T−2 to T+2 min (FOMC, minutes, NFP, CPI); also skip 09:30 bar on CPI/NFP days. [MFFU]/[G]
+- No trade if context = unclear (v0.1). [G]
+- Flat by 15:55 ET. [MFFU]
+
+## 7. Implementation notes (v0.1 baseline, code in `src/brooks/`)
+- Timestamps are bar **open** times (UTC); a bar is usable only after it closes. 15-min HTF bias uses the last *closed* 15-min bar.
+- S1 counting uses **bar highs** (H1 = first bar whose high exceeds the prior bar's high during the pullback). One H2 per breakout. Breakout stays live ≤ 30 bars [G].
+- S2 uses a causal ZigZag (pivot confirmed only after a 1.0 × ATR reversal). Push 3 = lowest low since the last confirmed pivot high. Signal bar within 6 bars of push 3 [G]; every signal bar is logged with `entry_no` to study the second-entry rule. Stop = below the lower of signal bar and push 3.
+- S3 references: 20-bar extreme plus prior RTH, Globex, Asia, London high/low.
+- Simulator: stop-entry fills at max(entry, open) + slippage; stop first if stop and target hit in one bar; targets need a trade through.
+
+## 8. Open questions (to settle during labeling)
+- Exact H1/H2 counting variant (bar high vs swing high).
+- ZigZag threshold for wedges (0.75 vs 1.0 × ATR).
+- Whether to trade S2 against the HTF filter.
+- Whether Globex high/low tests add edge.

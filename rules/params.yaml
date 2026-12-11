@@ -1,0 +1,86 @@
+# params.yaml — all thresholds. Mirrors rules/rulebook.md. Do not edit without an approved CHANGELOG entry.
+# Tags: B = Brooks-stated, C = community proxy, G = my guess, MFFU = prop-firm rule
+version: "0.1"
+frozen: false
+
+instrument:
+  symbol: MNQ
+  tick_size: 0.25        # pts
+  point_value: 2.0       # $ per pt
+  tick_value: 0.50
+
+timeframes: {signal: 5min, context: 15min}
+
+context:
+  ema_len: 20                 # B
+  htf_ema_len: 20             # C
+  atr_len: 14                 # C
+  regime_lookback: 20         # G
+  trend_max_ema_crosses: 2    # G
+  trend_max_overlap: 0.50     # G
+  range_min_ema_crosses: 4    # G
+  range_min_overlap: 0.60     # G
+
+bar_quality:
+  strong_close_loc: 0.67      # C
+  strong_body_ratio: 0.50     # C
+  size_min_atr: 0.8           # G
+  size_max_atr: 2.5           # G (above = possible climax)
+
+s1_h2l2:
+  breakout_min_bars: 2        # C/G
+  breakout_min_move_atr: 1.5  # G
+  breakout_extreme_lookback: 20  # C
+  max_pullback_frac: 0.618    # G
+  max_bars_after_breakout: 30 # G (how long a breakout stays "live")
+
+s2_wedge:
+  zigzag_atr: 1.0             # C (open question: 0.75 vs 1.0)
+  pushes: 3                   # B
+  max_bars_after_push3: 6     # G
+
+s3_failed_bo:
+  extreme_lookback: 20        # C
+  max_poke_atr: 0.5           # G
+  reversal_within_bars: 3     # C
+
+orders:
+  entry_offset_ticks: 1       # B
+  entry_cancel_bars: 2        # G
+  stop_offset_ticks: 1        # B
+  max_stop_atr: 1.5           # G
+  target_r: 3.0
+  scale_out_r: 1.0            # B
+  time_stop_et: "15:45"       # G
+
+sizing:
+  default_risk: 125           # G
+  min_risk: 100
+  max_risk: 150
+  slippage_pts: 0.5
+  loss_streak_halve: 3        # G
+  max_frac_of_floor_dist: 0.15  # G
+
+filters:
+  window_start_et: "09:30"
+  window_end_et: "11:30"
+  max_trades_per_day: 2       # G
+  max_losses_per_day: 2       # G
+  news_blackout_min: 2        # MFFU
+  skip_open_bar_on_cpi_nfp: true  # G
+  trade_unclear_context: false    # G
+  flat_by_et: "15:55"         # MFFU (MFFU auto-flatten 16:10)
+
+costs:
+  commission_rt: 1.20         # $ per contract round-turn
+  slippage_ticks_stop: 1
+  stress_slippage_ticks: 2
+
+mffu_pro50k:
+  start_balance: 50000
+  profit_target: 3000
+  max_loss_eod: 2000
+  lock_floor_at: 50100
+  consistency_pct: 0.50
+  min_days: 2
+  max_micros_eval: 30

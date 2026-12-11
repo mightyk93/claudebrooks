@@ -1,2 +1,26 @@
-# claudebrooks
-mnq trading with claude code
+# claudebrooks — Brooks Swing Advisor (MNQ / MFFU)
+
+A rule engine finds Al Brooks–style swing setups on MNQ 5-min. Claude only critiques them, and **a human places every order**.
+Read `CLAUDE.md` (hard rules), `skeleton.md` (phases), `rules/rulebook.md` (rules v0.1) and `docs/research_report.md` (background).
+
+## Status: baseline v0.1 (P1 scaffold)
+- [x] Rulebook v0.1 + `rules/params.yaml` (all thresholds) + CHANGELOG
+- [x] Features: EMA20, ATR14, bar quality, trend/range regime, 15-min bias, session levels
+- [x] Detectors: S1 H2/L2 after breakout, S2 wedge, S3 failed breakout (long logic, mirrored for shorts)
+- [x] Filters (window, context, stop width, news blackout), bar simulator (fixed 3R / scale-out), costs, slippage stress
+- [x] Deterministic sizing + MFFU Pro 50K eval simulator + Monte Carlo
+- [x] Tests: look-ahead (truncation + future-shock), sizing, MFFU, simulator, holdout lock
+- [ ] P0: buy MNQ 1-min data (Databento), continuous contract, verify sessions/rolls on 5 days
+- [ ] P1: hand-check ≥10 real examples per detector
+- [ ] P2 labeling charts · P3 refinement loop · P5 freeze · P6 holdout · P7 paper alerts + Claude critique
+
+## Quick start
+```bash
+pip install -e ".[dev]"
+pytest
+python -m brooks.run --data data/in_sample/mnq_1m.csv [--news config/news_calendar.example.csv] [--mode scale] [--export-labels]
+```
+Input: CSV/Parquet with `ts_event` (UTC, bar open), `open, high, low, close[, volume]`. Each run writes `reports/run_<time>_<config hash>.json`.
+
+Holdout data (`data/holdout/`) is refused unless `params.yaml` is frozen **and** `--run-holdout` is passed.
+Market data, reports and LLM logs are git-ignored.
