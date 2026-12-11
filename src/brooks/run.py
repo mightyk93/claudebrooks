@@ -26,7 +26,7 @@ from brooks.risk.mffu import Trade, monte_carlo
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", required=True)
-    ap.add_argument("--news", help="CSV with ts (UTC), event")
+    ap.add_argument("--news", help="CSV with ts (UTC), event (default config/news_calendar.csv)")
     ap.add_argument("--mode", choices=["fixed", "scale"], default="fixed")
     ap.add_argument("--export-labels", action="store_true")
     ap.add_argument("--run-holdout", action="store_true")
@@ -38,20 +38,21 @@ def main(argv=None):
         raise SystemExit("Refusing holdout: rules/params.yaml is not frozen.")
     raw = load_ohlcv(a.data, allow_holdout=a.run_holdout)
     df5 = tag_sessions(resample(raw, "5min"))
-    news = pd.read_csv(a.news, parse_dates=["ts"]) if a.news else None
-    if news is not None:
-        news["ts"] = pd.to_datetime(news["ts"], utc=True)
+    from brooks.data.calendars import NEWS_CSV, load_early_closes, load_news
+    news = load_news(a.news or NEWS_CSV)
+    early = load_early_closes()
     f = build_features(df5, p)
 
     setups = [s for det in DETECTORS.values() for s in det(df5, p)]
     kept, rej = apply_filters(setups, f, p, news)
-    report = {"rule_version": p["version"], "config_hash": config_hash(p), "data": a.data, "mode": a.mode,
+    report = {"news_events": int(len(news)), "news_types": sorted(news["event"].unique()),
+              "rule_version": p["version"], "config_hash": config_hash(p), "data": a.data, "mode": a.mode,
               "run_at": datetime.now(timezone.utc).isoformat(), "setups_detected": len(setups),
               "setups_kept": len(kept), "rejected": rej, "by_setup": {}}
     all_trades = []
     for name in DETECTORS:
-        tr = simulate([s for s in kept if s.setup == name], f, p, mode=a.mode, news=news)
-        stress = simulate([s for s in kept if s.setup == name], f, p, mode=a.mode, news=news,
+        tr = simulate([s for s in kept if s.setup == name], f, p, mode=a.mode, news=news, early_close=early)
+        stress = simulate([s for s in kept if s.setup == name], f, p, mode=a.mode, news=news, early_close=early,
                           slip_ticks=p["costs"]["stress_slippage_ticks"])
         all_trades += tr
         report["by_setup"][name] = {"base": summarize(tr), "drop_top2": summarize(tr, 2),

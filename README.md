@@ -11,8 +11,8 @@ Read `CLAUDE.md` (hard rules), `skeleton.md` (phases), `rules/rulebook.md` (rule
 - [x] Deterministic sizing + MFFU Pro 50K eval simulator + Monte Carlo
 - [x] Tests: look-ahead (truncation + future-shock), sizing, MFFU, simulator, holdout lock
 - [x] P0: MNQ 1-min data (Databento), continuous contract, sessions/rolls verified on 5 days — see `docs/P0_data_checks.md`
-- [ ] News + holiday calendar files
-- [ ] P1: hand-check ≥10 real examples per detector
+- [x] Calendars: `config/cme_early_close.csv` (observed 2021–2026H1, rule-based after), `config/news_calendar.csv` (FOMC + minutes; CPI/NFP pending)
+- [ ] P1: hand-check ≥10 real examples per detector (gallery: `reports/p1_examples.html`, built locally)
 - [ ] P2 labeling charts · P3 refinement loop · P5 freeze · P6 holdout · P7 paper alerts + Claude critique
 
 ## Quick start
