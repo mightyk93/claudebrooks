@@ -18,6 +18,7 @@ Read `CLAUDE.md` (hard rules), `skeleton.md` (phases), `rules/rulebook.md` (rule
 ```bash
 pip install -e ".[dev]"
 pytest
+python -m brooks.data.unpack data/raw/<databento-download>.zip   # -> data/processed/mnq_1m.parquet
 python -m brooks.run --data data/in_sample/mnq_1m.csv [--news config/news_calendar.example.csv] [--mode scale] [--export-labels]
 ```
 Input: CSV/Parquet with `ts_event` (UTC, bar open), `open, high, low, close[, volume]`. Each run writes `reports/run_<time>_<config hash>.json`.

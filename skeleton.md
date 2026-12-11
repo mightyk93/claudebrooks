@@ -11,6 +11,7 @@ brooks-bot/
 │   └── CHANGELOG.md         # every approved rule change
 ├── data/
 │   ├── raw/                 # vendor downloads (Databento etc.), read-only
+│   ├── processed/           # unpacked, cleaned 1-min file (mnq_1m.parquet)
 │   ├── in_sample/           # rule development + labeling
 │   ├── validation/          # check refinements
 │   └── holdout/             # LOCKED until rules frozen
