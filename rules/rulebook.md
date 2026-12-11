@@ -1,8 +1,8 @@
-# rulebook.md — Brooks Swing Rules v0.2 (DRAFT, not frozen)
+# rulebook.md — Brooks Swing Rules v0.3 (DRAFT, not frozen)
 
 Instrument: **MNQ** · Chart: **5-min**, context **15-min** · Session traded: **09:30–11:30 ET** (Globex logged, not traded)
 
-Source tags: **[B]** Brooks-stated · **[C]** community proxy · **[G]** my guess, to be tuned
+Source tags: **[B]** Brooks-stated · **[C]** community proxy · **[G]** my guess, to be tuned · **[U]** user rule
 
 ---
 
@@ -60,6 +60,8 @@ Mirror for bear bars.
 | Target B (scale-out) | Half at 1R, stop to breakeven, rest at 3R or measured move | [B] |
 | Measured move | Length of breakout leg projected from pullback end | [B] |
 | Time stop | Close if neither target nor stop hit by 15:45 ET | [G] |
+| S1 time exit | S1 only: exit at the close of the bar 2 h after entry (24 bars incl. entry bar) if still open | [U] |
+| S1 stall scratch | S1 only: after more than 6 bar closes between stop and entry, exit at entry + 0.5 pt when price trades back through it; original stop stays | [U] |
 
 ## 5. Sizing (deterministic, `src/risk/sizing.py`)
 - Contracts = floor(risk $ ÷ ((stop pts + 0.5 pt slippage) × $2))
@@ -82,6 +84,11 @@ Mirror for bear bars.
 - Simulator: stop-entry fills at max(entry, open) + slippage; stop first if stop and target hit in one bar; targets need a trade through.
 
 ## 8. Open questions
+- S1 candidates from user grading (P1, need precise definitions + more samples before testing):
+  - C1 (#3): skip when pullback size (leg extreme → pullback extreme) is too large (user: >250 pts; to express in ATR).
+  - C2 (#4, #8): breakout-pair reversal: breakout bar + next bar make the extreme pair and bars 3–5 close back beyond the pair, esp. after several large solid bars against the breakout → skip.
+  - C3 (#5): third leg closes short of the prior extreme (weakening) → downgrade/skip.
+  - C4 (#7): if (breakout start → pullback extreme) ≥ 4 × (pullback extreme → leg extreme), place stop beyond the pullback extreme instead of the signal bar.
 - S1 is rare (9 filtered setups in 4 years in-sample after v0.2). Revisit in P3: allow unclear context for S1 (≈25) and/or pullback depth 75% (≈16). (to settle during labeling)
 - Exact H1/H2 counting variant (bar high vs swing high).
 - ZigZag threshold for wedges (0.75 vs 1.0 × ATR).
