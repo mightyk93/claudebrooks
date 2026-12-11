@@ -86,6 +86,10 @@ Mirror for bear bars.
 
 ## 8. Open questions
 - S1 candidates from P1 grading: C4 adopted in v0.4; C1 (max pullback size) rejected as not robust; C2/C3 dropped (too subjective).
+- S2 candidates from P1 grading (not defined or tested yet):
+  - W1 (#1): with push 3 and a flat EMA20, wait for a break of the previous high/low, then enter on the first full-bodied bar closing in the trade direction.
+  - W2 (#2): take profit once a bar closes ≥ 200 pts in favour (to express in ATR).
+  - W3 (#8, #9): skip when several full-bodied bars push into the wedge and price is far from EMA20 (momentum, not exhaustion).
 - S1 is rare (9 filtered setups in 4 years in-sample after v0.2). Revisit in P3: allow unclear context for S1 (≈25) and/or pullback depth 75% (≈16). (to settle during labeling)
 - Exact H1/H2 counting variant (bar high vs swing high).
 - ZigZag threshold for wedges (0.75 vs 1.0 × ATR).
