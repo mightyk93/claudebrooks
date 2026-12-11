@@ -53,3 +53,21 @@ def test_calendar_rule_matches_known_dates():
     assert r[date(2024, 11, 29)] == time(13, 15) and r[date(2024, 7, 3)] == time(13, 15)
     assert r[date(2024, 6, 19)] == time(13, 0) and r[date(2024, 12, 24)] == time(13, 15)
     assert date(2021, 12, 24) not in early_closes_by_rule(2021)   # Christmas observed: closed
+
+
+def test_s1_time_exit_after_2h(params):
+    import copy
+    q = copy.deepcopy(params); q["s1_h2l2"].update(time_exit_bars=24, be_after_closes=None)
+    rows = [[99, 100, 96, 99.5], [100, 101, 99.5, 100.75]] + [[100.75, 101.5, 100.5, 101]] * 30
+    t = simulate([_setup()], _frame(rows), q)[0]
+    assert t.exit_reason == "time_exit"
+    assert (t.exit_ts - t.entry_ts) == pd.Timedelta(minutes=5 * 23)
+
+
+def test_s1_scratch_after_stall(params):
+    import copy
+    q = copy.deepcopy(params); q["s1_h2l2"].update(time_exit_bars=None, be_after_closes=6, be_offset_pts=0.5)
+    # fill at bar 1, then 7 closes between stop 95.75 and entry 100.25, then a bar trading through 100.75
+    rows = [[99, 100, 96, 99.5], [100, 100.5, 98, 98.5]] + [[98.5, 99.5, 97, 98]] * 7 + [[98, 101.5, 98, 101]]
+    t = simulate([_setup()], _frame(rows), q)[0]
+    assert t.exit_reason == "scratch_be" and t.exit == 100.75

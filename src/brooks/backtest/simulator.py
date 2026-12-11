@@ -17,6 +17,7 @@ import pandas as pd
 from brooks.detectors.common import Setup
 
 ET = "America/New_York"
+SETUP_PARAM_BLOCK = {"S1_H2L2": "s1_h2l2", "S2_WEDGE": "s2_wedge", "S3_FAILED_BO": "s3_failed_bo"}
 
 
 @dataclass
@@ -86,6 +87,10 @@ def simulate(setups: list[Setup], f: pd.DataFrame, p: dict, mode: str = "fixed",
         half_done, realized, size_left = False, 0.0, 1.0
         mae = 0.0
         reason, exit_px, k = "eod", C[-1], len(f) - 1
+        # setup-specific exits (rulebook §4b): params under the setup's block, null = off
+        sx = p.get(SETUP_PARAM_BLOCK.get(s.setup, ""), {}) or {}
+        te, be_n, be_off = sx.get("time_exit_bars"), sx.get("be_after_closes"), sx.get("be_offset_pts") or 0.0
+        n_under, scratch_px, k_scratch = 0, None, -1
         for k in range(j, len(f)):
             mae = max(mae, d * (fill - (L[k] if d == 1 else H[k])))
             # forced exits at bar open: news blackout or next day
@@ -102,6 +107,14 @@ def simulate(setups: list[Setup], f: pd.DataFrame, p: dict, mode: str = "fixed",
                 half_done, size_left, stop = True, 0.5, fill
             if (H[k] > tgt) if d == 1 else (L[k] < tgt):
                 reason, exit_px = "target", tgt; break
+            if scratch_px is not None and k > k_scratch and ((H[k] > scratch_px) if d == 1 else (L[k] < scratch_px)):
+                reason, exit_px = "scratch_be", scratch_px; break
+            if be_n is not None and scratch_px is None and min(s.stop, s.entry) < C[k] < max(s.stop, s.entry):
+                n_under += 1
+                if n_under > be_n:   # stalled under water: exit at entry + offset when price comes back
+                    scratch_px, k_scratch = s.entry + d * be_off, k
+            if te is not None and k - j + 1 >= te:
+                reason, exit_px = "time_exit", C[k]; break
             ct = close_et[k].time()
             if ct >= t_stop or ct >= early_flat.get(day, t_flat):
                 reason, exit_px = "time_stop", C[k]; break

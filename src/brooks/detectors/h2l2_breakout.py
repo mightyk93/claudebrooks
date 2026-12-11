@@ -73,8 +73,8 @@ def _detect_long(f: pd.DataFrame, p: dict) -> list[Setup]:
                     setup=NAME, direction=1, signal_idx=i, signal_ts=f.index[i],
                     entry=entry, stop=stop, atr=float(A[i]), regime=str(reg[i]), htf_bias=float(htf[i]),
                     mm_target=float(pb_low + (leg_high - bo_low)),
-                    info={"breakout_idx": int(bo_i), "leg_high_px": float(leg_high),
-                          "bo_low_px": float(bo_low), "pullback_low_px": float(pb_low)},
+                    info={"breakout_idx": int(bo_i), "leg_extreme_px": float(leg_high),
+                          "bo_start_px": float(bo_low), "pullback_extreme_px": float(pb_low)},
                 ))
             if up:
                 state = None  # H2 bar done; one H2 per breakout

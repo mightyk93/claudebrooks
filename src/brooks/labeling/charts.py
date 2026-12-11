@@ -14,7 +14,8 @@ from brooks.detectors.common import Setup  # noqa: E402
 UP, DOWN = "#2a9d8f", "#e76f51"
 
 
-def plot_setup(f: pd.DataFrame, s: Setup, p: dict, path: Path, before: int = 60, after: int = 24) -> Path:
+def plot_setup(f: pd.DataFrame, s: Setup, p: dict, path: Path, before: int = 60, after: int = 0) -> Path:
+    """after=0 (default) hides bars after the signal so grades are not biased by the outcome."""
     i = s.signal_idx
     a, b = max(0, i - before), min(len(f), i + after + 1)
     w = f.iloc[a:b]
@@ -36,7 +37,7 @@ def plot_setup(f: pd.DataFrame, s: Setup, p: dict, path: Path, before: int = 60,
     ax.hlines(s.stop, *span, color=DOWN, ls="--", lw=1, label=f"stop {s.stop:.2f}")
     ax.hlines(tgt, *span, color=UP, ls="--", lw=1, label=f"3R {tgt:.2f}")
     inf = s.info
-    for k in ("push1_px", "push2_px", "push3_px", "leg_high_px", "bo_low_px", "pullback_low_px", "ref_px"):
+    for k in ("push1_px", "push2_px", "push3_px", "leg_extreme_px", "bo_start_px", "pullback_extreme_px", "ref_px"):
         if k in inf:
             ax.axhline(inf[k], color="#6c757d", lw=0.7, ls="-.")
             ax.text(0, inf[k], f" {k.replace('_px', '')}", va="bottom", fontsize=7, color="#6c757d")
