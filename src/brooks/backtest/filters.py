@@ -6,6 +6,7 @@ import pandas as pd
 from brooks.detectors.common import Setup
 
 ET = "America/New_York"
+SETUP_BLOCKS = {"S1_H2L2": "s1_h2l2", "S2_WEDGE": "s2_wedge", "S3_FAILED_BO": "s3_failed_bo"}
 
 
 def _hm(s: str):
@@ -35,7 +36,8 @@ def apply_filters(setups: list[Setup], f: pd.DataFrame, p: dict,
         close_et = (s.signal_ts + bar).tz_convert(ET)
         if not (w0 < close_et.time() <= w1):
             reject("time_window"); continue
-        if s.regime == "unclear" and not fl["trade_unclear_context"]:
+        exempt = p.get(SETUP_BLOCKS.get(s.setup, ""), {}).get("allow_unclear", False)
+        if s.regime == "unclear" and not fl["trade_unclear_context"] and not exempt:
             reject("unclear_context"); continue
         if s.risk_pts > od["max_stop_atr"] * s.atr:
             reject("stop_too_wide"); continue

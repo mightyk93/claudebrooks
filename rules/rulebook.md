@@ -86,6 +86,7 @@ Mirror for bear bars.
 
 ## 8. Open questions
 - Target for new methods (user, 2026-12-12): win rate ≥ 60% at 1:2 reward:risk, after costs, on in-sample and validation.
+  - Search 1 (2026-12-12), 2R, costs incl.: S1 wide (unclear context allowed) in-sample 20 trades 55% +0.61R → validation 6 trades 33% −0.27R (not confirmed; `allow_unclear` stays off). S3 failed breakout in-sample 441 trades 34% −0.05R (fails; validation not run). S1 v0.5 at 2R: in-sample 9 trades 56% +0.59R, validation 3 trades 67% +0.51R.
 - S1 candidates from P1 grading: C4 adopted in v0.4; C1 (max pullback size) rejected as not robust; C2/C3 dropped (too subjective).
 - S2 candidates from P1 grading, tested 2026-12-11 (params null = off). Full-bodied = body ≥ 70% of range.
   - W1 confirmation entry (flat EMA20 = moved < 0.3 ATR over 10 bars): exp −0.285 → −0.283R in-sample, −0.245 → −0.211R validation; removes trades, barely changes expectancy.

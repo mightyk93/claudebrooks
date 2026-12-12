@@ -29,6 +29,7 @@ bar_quality:
 
 s1_h2l2:
   enabled: true
+  allow_unclear: false        # testing: S1 context != range (instead of = trend) and exempt from the unclear filter
   breakout_min_bars: 2        # C/G
   breakout_min_move_atr: 1.5  # G
   breakout_extreme_lookback: 20  # C

@@ -70,7 +70,8 @@ def _detect_long(f: pd.DataFrame, p: dict) -> list[Setup]:
             if down:
                 state = "PB2"
         if state == "PB2":
-            if sig[i] and reg[i] == "trend" and htf[i] > 0:
+            ctx_ok = (reg[i] != "range") if q.get("allow_unclear") else (reg[i] == "trend")
+            if sig[i] and ctx_ok and htf[i] > 0:
                 entry, stop = H[i] + t, L[i] - t
                 pb_size = leg_high - pb_low
                 c4 = q.get("shallow_pb_stop_ratio")
