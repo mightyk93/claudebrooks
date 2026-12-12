@@ -188,3 +188,11 @@ Details and full tables: `strategies/playbook_orb_15m/`, `strategies/playbook_vw
 - Playbook combined: −$15.6/day, max DD −$15,804; MFFU 60-day Monte Carlo 0% pass, 35% fail.
 - 10:00 news days are a rule-based ISM approximation (1st and 3rd business day); JOLTS/UMich not covered.
 Not run on validation.
+
+## Playbook v2 in-trade management (in-sample 2021–2024)
+Script `strategies/playbook_shared/12_playbook_v2_management.py`; tables in the two playbook strategy READMEs.
+- Full v2 (1 MNQ probe, +2 at +10, blended stop, BE at +20, 15-min kill) cuts the sum of losing days by ~70% but
+  wins only 9% of trades; ORB goes from +$1.51 to −$1.52/day. The blended-stop step causes it.
+- Best ORB variant: 3 MNQ + breakeven at +20 + 15-minute kill switch: +$3.21/day, max DD −$1,616 (v1 −$2,305), worst day −$129.
+- VWAP stays negative under every management variant (best: scale-out −$12.3/day).
+- MFFU 60-day pass odds ~0% for all ORB variants. Not run on validation.

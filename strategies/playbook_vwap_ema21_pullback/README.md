@@ -17,3 +17,14 @@ Fixed 3 MNQ, same day rules and costs as the ORB.
 
 Break-even win rate at 15/30 is ≈ 36% after costs; the setup wins ~31%.
 Script: `strategies/playbook_shared/11_playbook_backtest.py`.
+
+## v2 in-trade management, in-sample, VWAP 15/30
+| Variant | Trades | Win % | $/day | Sum of red days | Max DD | MFFU pass / fail |
+|---|---|---|---|---|---|---|
+| Baseline v1 (3 MNQ) | 1,479 | 30.4 | −19.0 | −80,768 | −19,208 | 0% / 47% |
+| v2 full (probe 1 → add 2 at +8) | 2,134 | 9.2 | −13.2 | −35,542 | −13,295 | 0% / 2% |
+| v2 without blended-stop move | 1,720 | 18.4 | −16.1 | −52,862 | −16,177 | 0% / 18% |
+| Scale-out (3 in, 2 off at +15, last at +30) | 1,353 | 46.9 | −12.3 | −52,934 | −12,589 | 0% / 18% |
+
+v2 cuts losses by ~30% but the setup stays negative; management cannot turn it positive.
+Combined playbook: v1 −$13.1/day (max DD −13,637) → v2 −$12.9/day (max DD −13,259; red days 47% → 74%).

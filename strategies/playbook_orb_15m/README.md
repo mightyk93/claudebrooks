@@ -22,3 +22,21 @@ In-sample 2021–2024 (997 RTH days):
 
 MFFU 60-day Monte Carlo: ~0% pass for every ORB variant (mostly timeouts: too few winning days to reach $3,000).
 Script: `strategies/playbook_shared/11_playbook_backtest.py`.
+
+## v2 in-trade management (playbook v2 "loss reduction"), in-sample, ORB A fixed 20/40
+Script: `strategies/playbook_shared/12_playbook_v2_management.py`. v2 day rule: 1 win and done; lock at −$120 or 3 losses.
+
+| Variant | Trades | Win % | $/day | Sum of red days | Worst day | Days ≥ $150 | Max DD |
+|---|---|---|---|---|---|---|---|
+| Baseline v1 (3 MNQ all in) | 463 | 35.6 | +1.51 | −34,402 | −250 | 14.1% | −2,305 |
+| v2 full (probe 1 → add 2 at +10, blended stop, BE at +20, 15-min kill) | 466 | 9.2 | −1.52 | −9,555 | −121 | 4.1% | −2,084 |
+| v2 without the blended-stop move | 453 | 21.4 | +1.46 | −16,236 | −208 | 9.0% | −2,210 |
+| v2 probe + add only | 466 | 9.4 | −1.44 | −9,649 | −121 | 4.2% | −1,982 |
+| **3 MNQ + BE at +20 + 15-min kill (no probe)** | 412 | 30.1 | **+3.21** | −23,211 | −129 | 10.9% | **−1,616** |
+| 3 MNQ + BE only | 410 | 28.0 | +2.80 | −24,374 | −129 | 11.5% | −2,044 |
+| 3 MNQ + kill only | 398 | 36.7 | +0.25 | −28,571 | −127 | 11.4% | −3,061 |
+
+The blended stop (average entry after the add) sits only ~3.3 pts below the add price, so most added trades are
+scratched for a small loss: losses shrink a lot, but so do winners. The playbook's "+3.3 above entry" is a math slip
+(it is +6.7 with an add at +10). Breakeven at +20 together with the kill switch is the useful part: max DD −30%,
+worst day −$129, and $/day roughly doubles. MFFU 60-day pass odds stay ~0% (too few $150 days to reach $3,000).
