@@ -1,0 +1,113 @@
+# Evidence log: Brooks swing advisor (MNQ / MFFU Pro 50K)
+
+Status date: **2026-12-12**. Rules: **v0.5**. Decision: **option C** (see §8): no tradable system yet; the project continues as an alert/journal advisor, and no evaluation fees should be spent on the current rules.
+
+Every number below was produced by the scripts in `scripts/research/` (numbered in order) on the data described in §1, with costs included ($1.20 round-turn per contract + 1 tick slippage per side on stop orders unless noted). "R" = multiples of the planned risk per trade. "Exp" = expectancy per trade.
+
+## 1. Data and method
+
+| Item | Detail |
+|---|---|
+| Source | Databento GLBX.MDP3, schema `ohlcv-1m`, parent symbol `MNQ.FUT`, 2021-01-01 → 2026-12-11. All files verified against Databento's sha256 manifest. |
+| Series | Continuous front month: spreads dropped; front month for a day = outright with the most volume the prior day, never rolling back; difference back-adjusted. 22 quarterly rolls, all in expiry week. |
+| In-sample | 2021-01-04 → 2024-12-31 (1,031 RTH days). Used to build, label and tune. |
+| Validation | 2025-01-01 → 2026-06-30 (384 RTH days). Used to confirm or reject candidates. |
+| Holdout | 2026-07-01 → 2026-12-10. Written to `data/holdout/` and **never opened, plotted or summarised**. |
+| Chart / session | MNQ 5-min, 15-min bias; traded window 09:30–11:30 ET unless stated; flat before the close and before early closes. |
+| Calendars | CME early closes (observed + rule); FOMC and minutes (federalreserve.gov); CPI and NFP (ALFRED/FRED, 8:30 ET, side releases excluded after checking 8:30 bar ranges). |
+| Look-ahead | Every detector passes the truncation and future-shock tests in `tests/test_lookahead.py` (32 tests passing). |
+
+**Caveat that applies to everything below:** the validation set was used as the selection test many times (each failed candidate was rejected on it). It is no longer a clean test. Only the holdout is, and it can be used once.
+
+## 2. Rule versions
+
+| Version | Change |
+|---|---|
+| 0.1 | Baseline rulebook from the research report. |
+| 0.2 | Regime thresholds recalibrated (trend overlap < 0.60, range ≥ 0.66): the old 0.50 gave "trend" on 0.4% of RTH bars. |
+| 0.3 | S1 exits: 2 h time exit; scratch at entry + 0.5 pt after > 6 closes between stop and entry. |
+| 0.4 | S1 stop beyond the pullback extreme when (breakout start → pullback extreme) ≥ 4 × pullback (C4). C1 rejected. |
+| 0.5 | S2 wedge paused; per-setup enable flags. |
+
+## 3. Results by setup (target noted; in-sample / validation)
+
+### S1 H2/L2 after breakout (rules v0.4; the only setup positive on both sets)
+| Target | In-sample | Validation |
+|---|---|---|
+| 3R | 9 trades, 56% wins, +0.78R, +7.0R total | 3 trades, 67%, +0.84R, +2.5R |
+| 2R | 9, 56%, +0.59R | 3, 67%, +0.51R |
+| 1.5R | 9, 67%, +0.60R | 3, 67%, +0.34R |
+- Only **12 trades in 5.5 years** (about 2 a year). Without the top 2 trades the validation result turns negative (−0.63R).
+- Exit rules (v0.3): 2 h exit roughly neutral (+0.9R over 36 trades across both windows); the scratch rule never triggered.
+- C4 (v0.4): +7.4R → +9.5R in-sample + validation; all of the gain in-sample.
+- C1 (skip pullbacks > 3.0 ATR): rejected; helped only the trade it was fitted to, −2.0R when the window was widened.
+- **S1 wide** (unclear context allowed): in-sample 20 trades 55% +0.61R (2R) → validation 6 trades 33% −0.27R. Rejected.
+
+### S2 wedge (paused in v0.5)
+| Target | In-sample (≈171 trades) | Validation (48 trades) |
+|---|---|---|
+| 3R | 23% wins, −0.285R, −48.8R | 21%, −0.245R, −11.8R |
+| 2R | 31%, −0.185R | 29%, −0.150R |
+| 1R | 46%, −0.123R | 42%, −0.191R |
+| Scale-out (half at 1R, BE, rest 3R) | 46%, −0.188R | 42%, −0.118R |
+- Negative in every subgroup (regime, long/short, with/against 15-min bias, key level) and under 2-tick slippage.
+- User-suggested filters W1 (confirmation entry), W2 (take profit at 4 ATR / 200 pts) and W3 (skip momentum) did not improve expectancy (−0.28 to −0.30R in-sample).
+- A bug (key-level flag never set) was found and fixed; it did not change the conclusion.
+
+### S3 failed breakout (never graded by the user; deferred)
+In-sample only, 09:30–11:30: 1R 454 trades 48% −0.08R; 1.5R 447 trades 36% −0.13R; 2R 441 trades 34% −0.05R; 3R 433 trades 25% −0.15R. About 0.43 trades a day, no edge. Not run on validation.
+
+### OR1 opening reversal at a key level (code kept, off)
+| Target | In-sample | Validation |
+|---|---|---|
+| 1.5R | 11 trades, 55%, +0.33R | 7 trades, 29%, −0.32R |
+| 2R | 11, 55%, +0.60R | 7, 14%, −0.61R |
+
+### OR2 opening-range breakout pullback (code kept, off)
+In-sample: 1R 147 trades 52% +0.01R; 1.5R 41% −0.03R; 2R 35% −0.03R; 3R 33% +0.10R. Validation: 2R 44 trades 30% −0.24R; 3R 25% −0.25R.
+
+### S4 EMA20 second-leg trap (code kept, off)
+| Window | In-sample, 1.5R | Validation, 1.5R |
+|---|---|---|
+| 09:30–11:30 | 39 trades, 56%, +0.37R (passed) | 20 trades, 35%, −0.15R (failed) |
+| 09:30–15:00 | 149 trades, 43%, +0.01R | not run |
+
+## 4. User grading (labels/labels.csv)
+- S1 (9 setups): 4 A, 4 B, 1 bad. All 4 A's won; all 5 B/bad lost. The user's notes produced candidates C1–C4; C4 was adopted, C1 rejected, C2/C3 dropped by the user as too subjective.
+- S2 (10 setups): 1 A+, 3 A, 4 B, 2 bad. Grades did not track outcome (an A lost, two B's won, a bad made money), so the grading judged the pattern rather than the result. Notes became W1–W3, none of which helped.
+- S3, OR1, OR2, S4 were not graded.
+
+## 5. Targets used
+1. Original: win rate ≥ 60% at 1:2 after costs (+0.80R per trade). Not met by anything on both sets.
+2. Revised 2026-12-12: win rate ≥ 55% at 1.5R after costs (+0.375R per trade), with enough trades (≈ 1 a day combined for the ≥ 100-holdout-trade gate). Only S1 passes on both sets and it has 0.01 trades a day.
+
+## 6. Go / no-go gate (skeleton.md) status
+| Gate | Status |
+|---|---|
+| Holdout expectancy ≥ +0.15R per trade after costs | Not testable: holdout untouched, and the candidate (S1) has too few trades. |
+| ≥ 100 holdout trades | Fails: S1 trades ≈ 0.01 per day, ≈ 1–2 in the 115-day holdout. |
+| Pro 50K Monte Carlo pass odds ≥ 60% | Not meaningful with 12 trades. |
+| Paper-trading consistent with backtest | Not started. |
+**Result: no-go. Do not buy the Pro 50K evaluation on these rules.**
+
+## 7. Process incidents
+- The Google Drive copy of the Databento zip was corrupted (≈131 MB of zeroed data inside the CSV; bad CRC and checksum). Discarded; the job was re-downloaded from Databento and verified.
+- A Databento API key was pasted into the chat. It must be rotated. It is not stored in the repo, the scripts or the environment.
+- BLS blocked automated downloads; its dates came from FRED/ALFRED instead.
+- Environment network allow-list was widened for Google Drive, Databento, bls.gov, federalreserve.gov, FRED and ALFRED; remove them if no longer needed.
+
+## 8. Decision: option C (2026-12-12)
+The user chose to stop searching for new setups and keep the tool as an alert and journaling advisor.
+
+**Stated goal (user, 2026-12-12):** intraday trading on the MFFU Pro 50K, generating small wins of about $100–300 on almost every trading day; not tied to a fixed reward-to-risk ratio.
+
+What the evidence says about that goal:
+- A trade-level win rate is also the daily win rate if you take one trade a day. At 1R targets the best large-sample win rates measured were 46–52% (S2, S3, OR2); the only results above 60% are the 9-trade and 12-trade samples above.
+- "Almost every day a win" needs a win rate near 70–80% or more. That is only possible with targets much smaller than the stop, so one loss erases several wins. On a $2,000 EOD trailing floor the loss size is capped by the stop, but the arithmetic still needs an edge that has not been found.
+- Small steady wins do suit the Pro 50K's consistency rule (no single day above 50% of evaluation profit); they do not by themselves create an edge.
+No rule was changed to chase this goal. A future attempt should be framed as a hypothesis (small targets, high win rate, loss capped by the stop), tested on in-sample first, confirmed on validation, then frozen before the single holdout run.
+
+## 9. Open items
+- Rotate the Databento key.
+- If search resumes: more instruments for the same S1 rules (MES/MYM/M2K, MNQ before 2021) is the only route that adds trades without new rules.
+- The holdout (2026-07-01 → 2026-12-10) is untouched and should only be opened once, after a rulebook freeze, when the user says "run holdout".
