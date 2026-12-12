@@ -43,14 +43,16 @@ def main(argv=None):
     early = load_early_closes()
     f = build_features(df5, p)
 
-    setups = [s for det in DETECTORS.values() for s in det(df5, p)]
+    from brooks.backtest.simulator import SETUP_PARAM_BLOCK
+    active = {n: d for n, d in DETECTORS.items() if p.get(SETUP_PARAM_BLOCK[n], {}).get("enabled", True)}
+    setups = [s for det in active.values() for s in det(df5, p)]
     kept, rej = apply_filters(setups, f, p, news)
-    report = {"news_events": int(len(news)), "news_types": sorted(news["event"].unique()),
+    report = {"setups_enabled": list(active), "news_events": int(len(news)), "news_types": sorted(news["event"].unique()),
               "rule_version": p["version"], "config_hash": config_hash(p), "data": a.data, "mode": a.mode,
               "run_at": datetime.now(timezone.utc).isoformat(), "setups_detected": len(setups),
               "setups_kept": len(kept), "rejected": rej, "by_setup": {}}
     all_trades = []
-    for name in DETECTORS:
+    for name in active:
         tr = simulate([s for s in kept if s.setup == name], f, p, mode=a.mode, news=news, early_close=early)
         stress = simulate([s for s in kept if s.setup == name], f, p, mode=a.mode, news=news, early_close=early,
                           slip_ticks=p["costs"]["stress_slippage_ticks"])

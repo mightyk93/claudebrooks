@@ -1,6 +1,6 @@
 # params.yaml — all thresholds. Mirrors rules/rulebook.md. Do not edit without an approved CHANGELOG entry.
 # Tags: B = Brooks-stated, C = community proxy, G = my guess, MFFU = prop-firm rule
-version: "0.4"
+version: "0.5"
 frozen: false
 
 instrument:
@@ -28,6 +28,7 @@ bar_quality:
   size_max_atr: 2.5           # G (above = possible climax)
 
 s1_h2l2:
+  enabled: true
   breakout_min_bars: 2        # C/G
   breakout_min_move_atr: 1.5  # G
   breakout_extreme_lookback: 20  # C
@@ -39,6 +40,7 @@ s1_h2l2:
   shallow_pb_stop_ratio: 4.0  # user (v0.4, C4): if (bo start -> pullback extreme) >= 4 x pullback, stop 1 tick beyond pullback extreme
 
 s2_wedge:
+  enabled: false              # v0.5: paused, negative expectancy at 1R/2R/3R/scale-out
   zigzag_atr: 1.0             # C (open question: 0.75 vs 1.0)
   pushes: 3                   # B
   max_bars_after_push3: 6     # G
@@ -52,6 +54,7 @@ s2_wedge:
   w3_ema_dist_atr: 2.0        # ... and push 3 is > N x ATR beyond EMA20
 
 s3_failed_bo:
+  enabled: true               # not graded/tested yet (deferred by user)
   extreme_lookback: 20        # C
   max_poke_atr: 0.5           # G
   reversal_within_bars: 3     # C
