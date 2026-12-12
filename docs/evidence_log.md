@@ -2,7 +2,7 @@
 
 Status date: **2026-12-12**. Rules: **v0.5**. Decision: **option C** (see §8): no tradable system yet; the project continues as an alert/journal advisor, and no evaluation fees should be spent on the current rules.
 
-Every number below was produced by the scripts in `scripts/research/` (numbered in order) on the data described in §1, with costs included ($1.20 round-turn per contract + 1 tick slippage per side on stop orders unless noted). "R" = multiples of the planned risk per trade. "Exp" = expectancy per trade.
+Every number below was produced by the scripts in `strategies/*/research/` (per strategy; see `strategies/README.md`) (numbered in order) on the data described in §1, with costs included ($1.20 round-turn per contract + 1 tick slippage per side on stop orders unless noted). "R" = multiples of the planned risk per trade. "Exp" = expectancy per trade.
 
 ## 1. Data and method
 
@@ -114,7 +114,7 @@ No rule was changed to chase this goal. A future attempt should be framed as a h
 
 ## TRAMA / Heikin-Ashi feasibility scan (user's Drat material), in-sample 2021–2024 only
 
-Script: `scripts/research/08_trama_feasibility.py` (exploratory; not a rule). Costs: 1-tick slippage on stop fills,
+Script: `strategies/08_trama_feasibility.py` (exploratory; not a rule). Costs: 1-tick slippage on stop fills,
 $1.20 RT. Sizing $125 risk, max 30 micros. Max 2 trades and 2 losses per day. RTH entries 09:35–15:00 ET.
 
 | Variant | TF | Trades/day | Win % | Avg R net | $/RTH day | Days ≥ $100 | Losing days |
@@ -134,7 +134,7 @@ Pages 20–30 (options chain) are not applicable to MNQ futures.
 
 ## Setup B + 200 TRAMA filter; order block and SSL/BSL setups (in-sample 2021–2024, fixed 10 MNQ)
 
-User changed the goal to $50–200/day at a fixed 10 MNQ (= 1 NQ). Script: `scripts/research/09_trama_filter_ob_liquidity.py`
+User changed the goal to $50–200/day at a fixed 10 MNQ (= 1 NQ). Script: `strategies/09_trama_filter_ob_liquidity.py`
 (definitions in the docstring). Exploratory only; params.yaml/rulebook unchanged. Costs: 1-tick stop slippage, $12 RT for 10 micros.
 
 | Variant | TF | Trades/day | Win % | Avg $/trade | $/day | Median risk $ | Days ≥ $50 | Losing days | Max DD $ |
@@ -154,7 +154,7 @@ Findings: only B + 200 TRAMA on 5m is positive (130 trades in 4 years, ~1 every 
 median stop risk ($1,128) exceeds half the MFFU $2,000 trailing drawdown and its max DD ($3,666) would fail the account.
 The order block filter improves the sweep setup (C1 → C2) but C2 is still negative. Validation not run yet.
 
-## B + 200 TRAMA on validation; LuxAlgo-style order block (script `scripts/research/10_b200_validation.py`)
+## B + 200 TRAMA on validation; LuxAlgo-style order block (script `strategies/10_b200_validation.py`)
 
 Sizing per user: 10 MNQ if stop ≤ 15 pts, else 2 MNQ ("cap15_2mnq"); strict skip > 15 pts also shown.
 

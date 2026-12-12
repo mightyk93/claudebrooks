@@ -9,7 +9,7 @@ Also: C2 with a LuxAlgo-style order block (lowest-low candle of the leg before t
 import sys
 import numpy as np
 import pandas as pd
-sys.path.insert(0, "scripts/research")
+sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__)))
 m = __import__("08_trama_feasibility")
 n9 = __import__("09_trama_filter_ob_liquidity")
 from brooks.data.loader import load_ohlcv, resample

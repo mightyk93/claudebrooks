@@ -1,6 +1,6 @@
 # Research scripts
 
-Scripts that produced the numbers in `docs/evidence_log.md`, numbered in the order they were run.
+Cross-strategy scripts (S1-wide/S3, opening range, all setups); per-strategy scripts are in their own `strategies/<name>/research/`. Numbers are in `docs/evidence_log.md`, numbered in the order they were run.
 Run from the repo root with the data files in place (`data/in_sample/`, `data/validation/`; built by
 `python -m brooks.data.unpack`). Market data is not in the repo.
 
