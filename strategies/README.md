@@ -13,5 +13,8 @@ Each folder has a `README.md` with the definition tested, status and in-sample /
 | `drat_a_ha_doji_reversal` | Drat PDF | Research; negative |
 | `drat_b_trama_quick_reversal` | Drat PDF | Research; failed validation |
 | `drat_c_ssl_ob_sweep` | Drat PDF / SMC | Research; negative in-sample |
+| `playbook_orb_15m` | User MFFU playbook | Research; tiny positive in-sample, ~0.13 trades/day |
+| `playbook_vwap_ema21_pullback` | User MFFU playbook | Research; negative in-sample |
+| `playbook_shared` | — | Shared script for the playbook setups |
 | `drat_trama_shared` | — | Shared scripts for A/B/C |
 | `_cross_strategy` | — | Multi-setup search scripts (S1-wide/S3, opening range, all setups at 1.5R) |
