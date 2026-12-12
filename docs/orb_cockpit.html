@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORB paper cockpit</title>
+<meta name="claude:search" content="A cockpit for paper trading an MNQ 15-minute opening range breakout. Enter the daily ATR and opening range to get the trade ticket, a price ladder with stop, target and breakeven, a kill-switch counter, a session timeline in New York and Singapore time, and a trade journal with stats and CSV export. Also lists the rules, the strategies tested and the command-line steps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e8f0f8);--sky:light-dark(#4fb3e8,#163a5c);--skyink:light-dark(#0b1d33,#e8f0f8);
+--pale:light-dark(#eef7fc,#12253b);--line:light-dark(#cfe3f0,#22405f);--mut:light-dark(#4a5d75,#9fb3c8);--or:#ff7a1a;--orink:light-dark(#b34d00,#ffa060);
+--up:light-dark(#0d7a4e,#4cd69a);--dn:light-dark(#c2332b,#ff7d75);--card:light-dark(#ffffff,#0f2034)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;font-weight:600;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,4.4vw,46px)}h2{font-size:clamp(24px,3vw,34px)}h3{font-size:19px}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--sky);color:var(--skyink);padding-bottom:0}
+nav{display:flex;gap:4px;overflow-x:auto;margin-top:18px}
+nav a{flex:none;color:inherit;text-decoration:none;padding:12px 16px;border-radius:10px 10px 0 0;font-weight:600}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
+nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 24px;align-items:end}
+.clock{font-size:15px;display:flex;gap:18px;flex-wrap:wrap}.clock b{font-family:Outfit,sans-serif;font-size:22px;display:block}
+section[hidden]{display:none}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(16px,3vw,40px)}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+label{display:block;font-size:14px;color:var(--mut);font-weight:500}
+input,select,textarea{font:16px Inter,sans-serif;width:100%;min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);margin-top:4px}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+button{font:600 16px Inter,sans-serif;min-height:44px;padding:8px 16px;border-radius:8px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg)}button.acc{background:var(--or);border-color:var(--or);color:#1a0d00}
+.seg{display:flex;gap:6px}.seg button{flex:1}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.status{margin:18px 0 6px;padding:14px 16px;border-radius:10px;background:var(--pale);font-weight:600}
+.status.go{background:light-dark(#e3f6ec,#103326);color:var(--up)}.status.no{background:light-dark(#fde9e7,#3a1715);color:var(--dn)}
+.tk{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:0;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:12px}
+.tk div{background:var(--card);padding:12px 14px;box-shadow:0 0 0 .5px var(--line)}.tk span{display:block;font-size:13px;color:var(--mut)}.tk b{font-family:Outfit,sans-serif;font-size:24px}
+.tk .hot{background:#ffd9bd;color:#10223a}.tk .hot span{color:#5a3a20}
+:root[data-theme=dark] .tk .hot,:root:not([data-theme=light]) .tk .hot{background:light-dark(#ffd9bd,#4a2a10);color:var(--ink)}
+.ladder{width:100%;height:440px;display:block;background:var(--pale);border-radius:12px}
+.note{font-size:14px;color:var(--mut)}
+.kill{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:14px;padding:14px;border:1.5px solid var(--line);border-radius:10px}
+.dots{display:flex;gap:8px}.dots i{width:22px;height:22px;border-radius:50%;border:2px solid var(--ink)}.dots i.on{background:var(--or);border-color:var(--or)}
+.steps{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:8px}
+.steps li{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;padding:12px 14px;border-radius:10px;background:var(--pale);align-items:start}
+.steps li.now{background:var(--or);color:#1a0d00}.steps li.done{opacity:.6}
+.steps input{width:22px;min-height:22px;height:22px;margin:2px 0 0;accent-color:var(--or)}
+.steps time{font-family:Outfit,sans-serif;font-weight:600}.steps small{display:block;font-size:13px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-top:16px}
+.kpis div{border-top:3px solid var(--ink);padding-top:8px}.kpis b{display:block;font-family:Outfit,sans-serif;font-size:30px}.kpis span{font-size:14px;color:var(--mut)}
+.bar{height:14px;background:var(--pale);border-radius:7px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--or)}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}th{font-size:13px;color:var(--mut);font-weight:600}
+td.p{color:var(--up);font-weight:600}td.n{color:var(--dn);font-weight:600}
+.scroll{overflow-x:auto}
+.eq{width:100%;height:160px;display:block;margin-top:12px}
+.strats{display:grid;gap:10px;margin-top:16px}
+.st{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,2fr) auto;gap:6px 16px;padding:14px 16px;border-radius:10px;background:var(--pale);align-items:center}
+@media(max-width:700px){.st{grid-template-columns:minmax(0,1fr)}}
+.st b{font-family:Outfit,sans-serif;font-size:17px}.st small{display:block;color:var(--mut);font-size:13px}
+.chip{font-size:13px;font-weight:600;padding:4px 10px;border-radius:20px;background:var(--card);border:1.5px solid var(--line);white-space:nowrap}
+.chip.live{background:var(--or);border-color:var(--or);color:#1a0d00}.chip.bad{color:var(--dn);border-color:var(--dn)}.chip.meh{color:var(--mut)}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:16px}
+.rules div{padding:16px;border-radius:10px;background:var(--pale)}.rules h3{margin-bottom:8px}.rules ul{margin:0;padding-left:20px}
+pre{background:var(--pale);padding:12px 14px;border-radius:8px;font-size:14px;margin:6px 0 0;white-space:pre}
+.cmd{margin-top:16px}.cmd .row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+footer{font-size:14px;color:var(--mut)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="top">
+    <div><h1>ORB paper cockpit</h1><p style="margin:8px 0 0">MNQ 15-minute opening range breakout · rules v0.6 · sim only, you place every order</p></div>
+    <div class="clock"><div>New York<b id="tNY">--:--</b></div><div>Singapore<b id="tSG">--:--</b></div><div>Next<b id="tNext" style="font-size:16px;max-width:220px">—</b></div></div>
+  </div>
+  <nav id="nav">
+    <a href="#today">Today</a><a href="#journal">Journal</a><a href="#rules">Rules</a><a href="#strategies">Strategies</a><a href="#commands">Commands</a>
+  </nav>
+</div></header>
+
+<main>
+<section id="v-today" class="band"><div class="wrap grid">
+  <div>
+    <h2>Trade ticket</h2>
+    <p class="note">From the 09:30–09:45 ET range and the 14-session ATR (the CLI's <code>plan</code> prints both).</p>
+    <div class="f">
+      <label>ATR, 14 sessions (pts)<input id="atr" type="number" step="0.25" inputmode="decimal"></label>
+      <label>Range high<input id="rh" type="number" step="0.25" inputmode="decimal"></label>
+      <label>Range low<input id="rl" type="number" step="0.25" inputmode="decimal"></label>
+    </div>
+    <div class="f" style="margin-top:12px">
+      <div><label id="sideL">Breakout side</label>
+        <div class="seg" role="group" aria-labelledby="sideL"><button id="sL" type="button" aria-pressed="true">Long</button><button id="sS" type="button" aria-pressed="false">Short</button></div></div>
+      <label>Your fill price<input id="fill" type="number" step="0.25" inputmode="decimal"></label>
+    </div>
+    <div id="status" class="status" role="status"></div>
+    <div class="tk" id="tk"></div>
+    <div class="kill">
+      <div><b>Kill switch</b><div class="note">After each closed 5m bar: did it make a new favourable extreme?</div></div>
+      <div class="dots" id="dots"><i></i><i></i><i></i></div>
+      <button type="button" id="kNew">New extreme</button><button type="button" id="kStale" class="acc">No new extreme</button>
+    </div>
+    <p id="kMsg" class="note" aria-live="polite"></p>
+    <p class="note">Example numbers shown until you type your own.</p>
+  </div>
+  <div>
+    <svg id="ladder" class="ladder" role="img" aria-label="Price ladder with opening range, entry, stop, breakeven and target"></svg>
+    <h3 style="margin-top:22px">Session plan</h3>
+    <ol class="steps" id="steps"></ol>
+  </div>
+</div></section>
+
+<section id="v-journal" class="band" hidden><div class="wrap">
+  <h2>Journal</h2>
+  <p class="note" id="store">Connecting storage…</p>
+  <div class="kpis" id="kpis"></div>
+  <div style="margin-top:14px"><div class="note" id="ckText"></div><div class="bar"><i id="ckBar" style="width:0"></i></div></div>
+  <svg id="eq" class="eq" role="img" aria-label="Cumulative profit by day"></svg>
+  <form id="jf" style="margin-top:22px">
+    <h3>Log a day</h3>
+    <div class="f" style="margin-top:10px">
+      <label>Date<input id="jDate" type="date" required></label>
+      <label>Outcome<select id="jReason"><option>TP</option><option>SL</option><option>BE</option><option>KILL</option><option>FLAT</option><option>MANUAL</option><option value="NT_range">No trade: wide range</option><option value="NT_signal">No trade: no signal</option><option value="NT_news">No trade: news</option><option value="NT_skip">No trade: skipped</option></select></label>
+      <label>Side<select id="jSide"><option value="long">Long</option><option value="short">Short</option></select></label>
+      <label>Contracts<input id="jQty" type="number" min="1" max="3" step="1" value="3"></label>
+      <label>Entry<input id="jEntry" type="number" step="0.25"></label>
+      <label>Exit<input id="jExit" type="number" step="0.25"></label>
+      <label>ATR<input id="jAtr" type="number" step="0.25"></label>
+      <label>Range (pts)<input id="jRng" type="number" step="0.25"></label>
+      <label>Signal close (ET)<input id="jSig" type="time"></label>
+      <label>Followed rules<select id="jFol"><option>Y</option><option>N</option></select></label>
+    </div>
+    <label style="margin-top:12px">Notes<textarea id="jNotes" rows="2"></textarea></label>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center">
+      <button class="pri" type="submit">Save day</button><span class="note" id="jPnl"></span>
+    </div>
+  </form>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:24px">
+    <button type="button" id="cpCsv">Copy CSV</button><button type="button" id="dlCsv" hidden>Download CSV</button>
+  </div>
+  <p class="note">CSV columns match <code>journal/paper_orb.csv</code> in the repo, so you can drop it there for <code>python -m brooks.paper summary</code>.</p>
+  <div class="scroll" style="margin-top:12px"><table class="stack"><thead><tr><th>Date</th><th>Outcome</th><th>Side</th><th>Qty</th><th>Entry</th><th>Exit</th><th>P&amp;L</th><th>Rules</th><th>Notes</th><th></th></tr></thead><tbody id="jRows"></tbody></table></div>
+</div></section>
+
+<section id="v-rules" class="band" hidden><div class="wrap">
+  <h2>The rules, in order</h2>
+  <p class="note">From <code>rules/rulebook.md</code> §3b and <code>orb_atr</code> in <code>rules/params.yaml</code>. ATR = mean true range of the prior 14 RTH sessions.</p>
+  <div class="rules">
+    <div><h3>1 · Range</h3><ul><li>High and low of 09:30–09:45 ET.</li><li>Skip the day if wider than 0.27 × ATR.</li></ul></div>
+    <div><h3>2 · Signal</h3><ul><li>First 5m bar closing beyond the range, 09:50–11:00.</li><li>The previous 5m close was still inside.</li><li>On ISM days skip signals closing 10:00 or 10:05.</li></ul></div>
+    <div><h3>3 · Entry</h3><ul><li>Market order at the next bar's open.</li><li>Size = min(3, floor($125 ÷ stop $)).</li></ul></div>
+    <div><h3>4 · Exits</h3><ul><li>Stop 0.08 × ATR, target 0.16 × ATR.</li><li>At +0.08 × ATR move the stop to entry + 1 tick.</li><li>Exit after 3 closed 5m bars with no new favourable extreme.</li></ul></div>
+    <div><h3>5 · Day limits</h3><ul><li>One win and done.</li><li>Stop after 2 losses or −$240.</li><li>Flat by 15:50 ET; FOMC days flat 13:58, no entries after 13:30.</li></ul></div>
+    <div><h3>6 · Checkpoint</h3><ul><li>After 60 trades: continue only if average $/trade &gt; 0, max drawdown better than −$1,500 and rule breaks ≤ 10%.</li><li>Backtest (in-sample): ~0.45 trades/day, 27% wins, −$0.6/day.</li></ul></div>
+  </div>
+  <p class="note" style="margin-top:16px">Check the calendar yourself for 10:00 releases (JOLTS, consumer sentiment) and FOMC/CPI/NFP days. Confirm MFFU limits in their help centre before any live use.</p>
+</div></section>
+
+<section id="v-strategies" class="band" hidden><div class="wrap">
+  <h2>Nothing tested so far has an edge after costs</h2>
+  <p class="note">Every strategy folder in <code>strategies/</code> of the repo, with its verdict. In-sample 2021–2024, validation 2025–mid-2026; the holdout is untouched.</p>
+  <div class="strats" id="strats"></div>
+</div></section>
+
+<section id="v-commands" class="band" hidden><div class="wrap">
+  <h2>Command line</h2>
+  <p class="note">Run from the repo root after <code>pip install -e .</code>. Export 5m or 1m bars (columns time, open, high, low, close) to <code>bars.csv</code> first.</p>
+  <div id="cmds"></div>
+</div></section>
+</main>
+
+<footer class="band"><div class="wrap">Repo: github.com/mightyk93/claudebrooks · guide: <code>docs/paper_trading_orb.md</code> · evidence: <code>docs/evidence_log.md</code></div></footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TICK=0.25,PV=2,COMM=1.2;
+const q=x=>Math.round(x/TICK)*TICK, f2=x=>Number.isFinite(x)?x.toFixed(2):'—', usd=x=>(x<0?'−$':'$')+Math.abs(Math.round(x)).toLocaleString();
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),1800)};
+const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- routing ---------- */
+const views=['today','journal','rules','strategies','commands'];
+function route(){const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'today';
+  for(const n of views)$('v-'+n).hidden=n!==v;
+  for(const a of $('nav').children){if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
+  if(v==='today')drawLadder(); if(v==='journal')renderJournal();}
+addEventListener('hashchange',route);
+
+/* ---------- clocks + session steps ---------- */
+const STEPS=[[540,'Pre-session','Check the calendar (ISM, JOLTS, FOMC/CPI/NFP). Export ~25 sessions of 5m bars.'],
+ [570,'Range opens','09:30–09:45 bars form the range. No trades yet.'],
+ [586,'Range done','Run plan: note ATR, range, limit. Skip day if range > 0.27 × ATR.'],
+ [590,'Watch for signal','After each 5m close, re-run plan. Enter at market only on SIGNAL.'],
+ [600,'10:00 news window','On ISM days, signals closing 10:00 or 10:05 are skipped.'],
+ [660,'Signal window closes','No new entries after the 11:00 close. Manage any open trade.'],
+ [810,'FOMC days','No entries after 13:30; flat by 13:58.'],
+ [950,'Flat by 15:50','Close anything still open, then log the day.']];
+const fmtT=(tz,d)=>new Intl.DateTimeFormat('en-GB',{timeZone:tz,hour:'2-digit',minute:'2-digit',hour12:false}).format(d);
+const etParts=d=>{const p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(d);const g=t=>p.find(x=>x.type===t).value;return{date:`${g('year')}-${g('month')}-${g('day')}`,min:(+g('hour')%24)*60+ +g('minute')}};
+function sgFor(etMin){ /* convert an ET clock time today to Singapore time using current offset */
+  const now=new Date(),e=etParts(now);const d=new Date(now.getTime()+(etMin-e.min)*60000);return fmtT('Asia/Singapore',d)}
+function renderSteps(){const now=new Date(),e=etParts(now);const ticks=ls.get('orb.steps.'+e.date,{});
+  let cur=-1;STEPS.forEach((s,i)=>{if(e.min>=s[0])cur=i});
+  $('steps').innerHTML=STEPS.map((s,i)=>{const hh=String(Math.floor(s[0]/60)).padStart(2,'0'),mm=String(s[0]%60).padStart(2,'0');
+    return `<li class="${i===cur?'now':ticks[i]?'done':''}"><input type="checkbox" data-i="${i}" ${ticks[i]?'checked':''} aria-label="Done: ${esc(s[1])}"><div><time>${hh}:${mm} ET · ${sgFor(s[0])} SGT</time> — <b>${esc(s[1])}</b><small>${esc(s[2])}</small></div></li>`}).join('');
+  $('tNY').textContent=fmtT('America/New_York',now);$('tSG').textContent=fmtT('Asia/Singapore',now);
+  const nx=STEPS.find(s=>s[0]>e.min);$('tNext').textContent=nx?`${nx[1]} at ${sgFor(nx[0])} SGT`:'Session over — log the day';}
+$('steps').addEventListener('change',ev=>{const i=ev.target.dataset.i;if(i==null)return;const k='orb.steps.'+etParts(new Date()).date;const t=ls.get(k,{});t[i]=ev.target.checked;ls.set(k,t);renderSteps()});
+const clk=setInterval(renderSteps,30000);
+
+/* ---------- ticket ---------- */
+const DEF={atr:244.5,rh:21452.25,rl:21401.5,side:1,fill:21458.5};
+let T=Object.assign({},DEF,ls.get('orb.ticket',{}));
+let edited=!!ls.get('orb.ticket',null);
+for(const k of ['atr','rh','rl','fill'])$(k).value=T[k];
+function setSide(s){T.side=s;$('sL').setAttribute('aria-pressed',s>0);$('sS').setAttribute('aria-pressed',s<0);calc()}
+$('sL').onclick=()=>setSide(1);$('sS').onclick=()=>setSide(-1);
+for(const k of ['atr','rh','rl','fill'])$(k).addEventListener('input',()=>{T[k]=parseFloat($(k).value);calc()});
+let C={};
+function calc(){
+  const a=T.atr,rng=T.rh-T.rl,lim=0.27*a,S=q(0.08*a),Tg=q(0.16*a),BE=q(0.08*a),s=T.side,fl=T.fill;
+  const qty=S>0?Math.min(3,Math.floor(125/(S*PV))):0;
+  C={a,rng,lim,S,Tg,BE,s,fl,qty,stop:fl-s*S,tgt:fl+s*Tg,be:fl+s*BE,bes:fl+s*TICK,lvl:s>0?T.rh:T.rl};
+  const st=$('status');let ok=Number.isFinite(rng)&&Number.isFinite(a)&&a>0;
+  if(!ok){st.className='status';st.textContent='Enter ATR and the range.'}
+  else if(rng>lim){st.className='status no';st.textContent=`Skip today: range ${f2(rng)} pts is wider than ${f2(lim)} (0.27 × ATR).`}
+  else if(qty<1){st.className='status no';st.textContent=`Skip: one contract would risk more than $125 (stop ${f2(S)} pts).`}
+  else{st.className='status go';st.textContent=`Range OK (${f2(rng)} of ${f2(lim)} allowed). Wait for a 5m close ${s>0?'above':'below'} ${f2(C.lvl)} between 09:50 and 11:00.`}
+  const win=qty*(Tg*PV-COMM),risk=qty*(S+0.5)*PV;
+  $('tk').innerHTML=[['Contracts',qty+' MNQ',1],['Stop',f2(C.stop)],['Target',f2(C.tgt)],['Breakeven trigger',f2(C.be)],['Then stop to',f2(C.bes)],
+    ['Stop distance',f2(S)+' pts'],['Target distance',f2(Tg)+' pts'],['Win ≈',usd(win)],['Risk ≈',usd(risk)]]
+    .map(([k,v,h])=>`<div class="${h?'hot':''}"><span>${k}</span><b>${esc(v)}</b></div>`).join('');
+  if(edited||JSON.stringify(T)!==JSON.stringify(DEF)){ls.set('orb.ticket',T);edited=true}
+  drawLadder();}
+function drawLadder(){const svg=$('ladder');const W=svg.clientWidth||600,H=svg.clientHeight||440;if(!C.fl&&C.fl!==0)return;
+  const cs=getComputedStyle(document.documentElement);
+  const lv=[{p:C.tgt,t:'Target',c:'var(--up)'},{p:C.be,t:'Breakeven trigger',c:'var(--or)'},{p:C.fl,t:'Fill',c:'var(--ink)'},{p:C.stop,t:'Stop',c:'var(--dn)'}];
+  const ps=[...lv.map(x=>x.p),T.rh,T.rl].filter(Number.isFinite);if(ps.length<3){svg.innerHTML='';return}
+  const lo=Math.min(...ps),hi=Math.max(...ps),pad=(hi-lo)*0.12||10,y=p=>20+(H-40)*(1-(p-(lo-pad))/((hi+pad)-(lo-pad)));
+  const x0=Math.max(70,W*0.14),x1=W*0.55;
+  let s=`<rect x="${x0}" y="${Math.min(y(T.rh),y(T.rl))}" width="${x1-x0}" height="${Math.abs(y(T.rl)-y(T.rh))}" fill="var(--sky)" opacity=".55" rx="6"/>`;
+  s+=`<text x="${x0+10}" y="${(y(T.rh)+y(T.rl))/2+5}" fill="var(--ink)" font-size="14" font-weight="600">Opening range ${f2(C.rng)} pts</text>`;
+  for(const [p,t] of [[T.rh,'Range high'],[T.rl,'Range low']])s+=`<text x="8" y="${y(p)+5}" fill="var(--mut)" font-size="13">${f2(p)}</text>`;
+  const zone=(a,b,c)=>`<rect x="${x1+10}" y="${Math.min(y(a),y(b))}" width="${W*0.06}" height="${Math.abs(y(a)-y(b))}" fill="${c}" opacity=".35" rx="4"/>`;
+  s+=zone(C.fl,C.tgt,'var(--up)')+zone(C.fl,C.stop,'var(--dn)');
+  let last=-99;for(const l of lv){let yy=y(l.p);const ly=Math.abs(yy-last)<20?last+20:yy;last=ly;
+    s+=`<line x1="${x0}" x2="${W-8}" y1="${yy}" y2="${yy}" stroke="${l.c}" stroke-width="${l.t==='Fill'?3:2}" ${l.t==='Breakeven trigger'?'stroke-dasharray="6 5"':''}/>`;
+    s+=`<text x="${x1+W*0.06+20}" y="${ly-6}" fill="${l.c}" font-size="14" font-weight="600">${esc(l.t)} ${f2(l.p)}</text>`;}
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;}
+const ro=new ResizeObserver(drawLadder);ro.observe($('ladder'));
+/* kill switch */
+let stale=0;function dots(){[...$('dots').children].forEach((d,i)=>d.classList.toggle('on',i<stale));
+  $('kMsg').textContent=stale>=3?'KILL: exit at market now at this bar’s close, then log it.':stale?`${stale} of 3 stale bars.`:'Counter reset. Tap after each closed 5m bar.';}
+$('kNew').onclick=()=>{stale=0;dots()};$('kStale').onclick=()=>{stale=Math.min(3,stale+1);dots()};
+
+/* ---------- journal ---------- */
+let rows=[],db=null,uid=null,coll=null;
+const COLS=['date','side','atr','range_pts','signal_close_et','qty','entry','exit','exit_reason','pnl_usd','followed_rules','notes'];
+const isNT=r=>String(r.exit_reason).startsWith('NO_TRADE');
+const pnlOf=(side,qty,en,ex)=>qty*((ex-en)*(side==='long'?1:-1)*PV-COMM);
+function renderJournal(){
+  rows.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.ts||0)-(b.ts||0));
+  const tr=rows.filter(r=>!isNT(r)),days=[...new Set(rows.map(r=>r.date))];
+  const byDay={};for(const r of rows)byDay[r.date]=(byDay[r.date]||0)+(+r.pnl_usd||0);
+  let eq=0,pk=0,dd=0;const curve=days.map(d=>{eq+=byDay[d];pk=Math.max(pk,eq);dd=Math.min(dd,eq-pk);return eq});
+  const wins=tr.filter(r=>r.pnl_usd>0).length,viol=rows.filter(r=>String(r.followed_rules).toUpperCase().startsWith('N')).length;
+  const tot=tr.reduce((s,r)=>s+(+r.pnl_usd||0),0),avg=tr.length?tot/tr.length:0;
+  $('kpis').innerHTML=[['Days logged',days.length],['Trades',tr.length],['Win rate',tr.length?Math.round(100*wins/tr.length)+'%':'—'],['Total',usd(tot)],['Avg per trade',tr.length?usd(avg):'—'],['Max drawdown',usd(dd)],['Rule breaks',rows.length?Math.round(100*viol/rows.length)+'%':'—']]
+    .map(([k,v])=>`<div><b>${esc(v)}</b><span>${k}</span></div>`).join('');
+  const n=tr.length;$('ckBar').style.width=Math.min(100,100*n/60)+'%';
+  $('ckText').textContent=n>=60?((avg>0&&dd>-1500&&viol/rows.length<=0.1)?'Checkpoint reached: criteria met. CONTINUE.':'Checkpoint reached: criteria not met. STOP and review.'):`${n} of 60 trades to the first checkpoint.`;
+  const svg=$('eq'),W=svg.clientWidth||600,H=160;let s='';
+  if(curve.length>1){const lo=Math.min(0,...curve),hi=Math.max(0,...curve),sp=(hi-lo)||1,X=i=>10+(W-20)*i/(curve.length-1),Y=v=>10+(H-30)*(1-(v-lo)/sp);
+    s=`<line x1="10" x2="${W-10}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)"/><polyline fill="none" stroke="var(--or)" stroke-width="3" points="${curve.map((v,i)=>X(i)+','+Y(v)).join(' ')}"/><text x="${W-12}" y="${Y(curve.at(-1))-8}" text-anchor="end" fill="var(--ink)" font-size="14" font-weight="600">${esc(usd(curve.at(-1)))}</text>`}
+  else s=`<text x="10" y="40" fill="var(--mut)" font-size="14">The equity line appears after two logged days.</text>`;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
+  $('jRows').innerHTML=rows.length?[...rows].reverse().map(r=>{const p=+r.pnl_usd||0;return `<tr><td>${esc(r.date)}</td><td>${esc(isNT(r)?r.exit_reason.replace('NO_TRADE:','No trade: '):r.exit_reason)}</td><td>${esc(r.side||'')}</td><td>${esc(r.qty||'')}</td><td>${esc(r.entry??'')}</td><td>${esc(r.exit??'')}</td><td class="${p>0?'p':p<0?'n':''}">${isNT(r)?'':esc(usd(p))}</td><td>${esc(r.followed_rules)}</td><td style="white-space:normal">${esc(r.notes||'')}</td><td><button type="button" data-del="${esc(r.id)}" aria-label="Delete ${esc(r.date)}">Delete</button></td></tr>`}).join(''):`<tr><td colspan="10" class="note">No days logged yet. Log every session, including no-trade days.</td></tr>`;}
+const ero=new ResizeObserver(()=>{if(!$('v-journal').hidden)renderJournal()});ero.observe($('eq'));
+function jPreview(){const r=$('jReason').value;if(r.startsWith('NT')){$('jPnl').textContent='No-trade day: P&L $0.';return}
+  const p=pnlOf($('jSide').value,+$('jQty').value,+$('jEntry').value,+$('jExit').value);$('jPnl').textContent=Number.isFinite(p)&&$('jEntry').value&&$('jExit').value?`P&L after commission: ${usd(p)}`:''}
+for(const id of ['jReason','jSide','jQty','jEntry','jExit'])$(id).addEventListener('input',jPreview);
+const todayLocal=()=>etParts(new Date()).date;$('jDate').value=todayLocal();
+async function save(r){if(coll){await coll.doc(r.id).set(r)}else{ls.set('orb.journal',rows)}}
+$('jf').addEventListener('submit',async ev=>{ev.preventDefault();const reason=$('jReason').value,nt=reason.startsWith('NT');
+  const map={NT_range:'wide_range',NT_signal:'no_signal',NT_news:'news',NT_skip:'skipped'};
+  if(!nt&&(!$('jEntry').value||!$('jExit').value)){toast('Enter entry and exit');return}
+  const r={id:'d'+Date.now(),ts:Date.now(),date:$('jDate').value,followed_rules:$('jFol').value,notes:$('jNotes').value.trim(),
+    side:nt?'':$('jSide').value,qty:nt?0:+$('jQty').value,entry:nt?'':+$('jEntry').value,exit:nt?'':+$('jExit').value,
+    exit_reason:nt?'NO_TRADE:'+map[reason]:reason,atr:$('jAtr').value?+$('jAtr').value:'',range_pts:$('jRng').value?+$('jRng').value:'',signal_close_et:$('jSig').value};
+  r.pnl_usd=nt?0:Math.round(pnlOf(r.side,r.qty,r.entry,r.exit)*100)/100;
+  rows.push(r);renderJournal();try{await save(r);toast('Saved')}catch(e){toast('Could not save: '+(e.message||e))}
+  $('jEntry').value=$('jExit').value=$('jNotes').value='';jPreview();});
+$('jRows').addEventListener('click',async ev=>{const id=ev.target.dataset.del;if(!id)return;const r=rows.find(x=>x.id===id);
+  if(ev.target.dataset.armed!=='1'){ev.target.dataset.armed='1';ev.target.textContent='Confirm';setTimeout(()=>{ev.target.dataset.armed='';ev.target.textContent='Delete'},3000);return}
+  rows=rows.filter(x=>x.id!==id);renderJournal();try{if(coll)await coll.doc(id).delete();else ls.set('orb.journal',rows);toast('Deleted '+r.date)}catch(e){toast('Delete failed')}});
+const csv=()=>[COLS.join(',')].concat(rows.map(r=>COLS.map(c=>{const v=String(r[c]??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(','))).join('\n');
+$('cpCsv').onclick=async()=>{try{await navigator.clipboard.writeText(csv());toast('CSV copied')}catch(e){toast('Copy blocked by the browser')}};
+let dl=null;$('dlCsv').onclick=async()=>{try{await dl.save({filename:'paper_orb.csv',data:csv()});}catch(e){toast('Download declined')}};
+
+/* ---------- strategies ---------- */
+const ST=[['ORB · 15m range, ATR version','Playbook, rebuilt in ATR units','In-sample −$0.62/day, 491 trades, 27% wins. Now in paper trading.','Paper trading','live'],
+ ['ORB · fixed points + BE + kill','User playbook v1/v2','In-sample +$3.21/day → validation break-even (48 trades). 65-pt filter outdated.','Break-even','meh'],
+ ['VWAP + 21 EMA pullback','User playbook','In-sample −$17 to −$19/day; v2 management −$13/day.','Rejected','bad'],
+ ['Drat B · TRAMA quick reversal','Drat PDF','With 200 TRAMA: in-sample +$6/day → validation −$21/day.','Failed validation','bad'],
+ ['Drat A · Heikin-Ashi doji','Drat PDF','−$23 to −$49/day in-sample.','Rejected','bad'],
+ ['Drat C · SSL sweep + order block','Drat PDF / SMC','−$7 to −$52/day in-sample.','Rejected','bad'],
+ ['Brooks S1 · H2/L2 after breakout','Al Brooks','Positive on both sets but 12 trades in 5.5 years.','Too rare','meh'],
+ ['Brooks S2 · wedge','Al Brooks','Negative at every target (−0.12R to −0.29R).','Paused','bad'],
+ ['Brooks S3 · failed breakout','Al Brooks','−0.05R to −0.15R in-sample.','No edge','bad'],
+ ['Brooks OR1 / OR2 · opening range','Al Brooks','Passed or flat in-sample, negative on validation.','Rejected','bad'],
+ ['Brooks S4 · EMA20 trap','Al Brooks','+0.37R in-sample → −0.15R validation.','Failed validation','bad']];
+$('strats').innerHTML=ST.map(s=>`<div class="st"><div><b>${s[0]}</b><small>${s[1]}</small></div><div>${s[2]}</div><span class="chip ${s[4]}">${s[3]}</span></div>`).join('');
+
+/* ---------- commands ---------- */
+const CM=[['Plan the day (after 09:45, then after each 5m bar)','python -m brooks.paper plan --bars bars.csv\n# FOMC day:   add --fomc\n# no history: add --atr 245'],
+ ['Manage an open trade','python -m brooks.paper manage --bars bars.csv --side long --fill 21458.50 --entry-time "2026-12-14 09:56"'],
+ ['Log a trade','python -m brooks.paper log --date 2026-12-14 --side long --atr 245 --range-pts 51 --signal-close 09:55 --qty 3 --entry 21458.50 --exit 21497.75 --reason TP --followed Y'],
+ ['Log a no-trade day','python -m brooks.paper log --date 2026-12-15 --no-trade wide_range'],
+ ['Summary and checkpoint','python -m brooks.paper summary'],
+ ['Tests','pytest']];
+$('cmds').innerHTML=CM.map((c,i)=>`<div class="cmd"><div class="row"><b>${c[0]}</b><button type="button" data-cp="${i}">Copy</button></div><pre>${esc(c[1])}</pre></div>`).join('')+'<p class="note">Command examples use sample prices.</p>';
+$('cmds').addEventListener('click',async ev=>{const i=ev.target.dataset.cp;if(i==null)return;try{await navigator.clipboard.writeText(CM[i][1]);toast('Copied')}catch(e){toast('Copy blocked')}});
+
+/* ---------- boot ---------- */
+setSide(T.side);dots();renderSteps();route();
+rows=ls.get('orb.journal',[]);renderJournal();
+$('store').textContent='Saved in this browser only until account storage connects.';
+(async()=>{try{
+  const u=await window.claude?.use?.('user');const d=await window.claude?.use?.('db');
+  const x=await window.claude?.use?.('downloads');if(x){dl=x;$('dlCsv').hidden=false}
+  if(!u||!d){$('store').textContent='Account storage unavailable here: entries are saved in this browser only. Copy the CSV regularly.';return}
+  uid=await u.id();db=d;coll=db.collection('data/users/'+uid);
+  const timer=setTimeout(()=>{$('store').textContent='Account storage is slow to answer; showing this browser’s copy.'},10000);
+  coll.onSnapshot(snap=>{clearTimeout(timer);const remote=snap.docs.map(s=>s.data());
+    const local=ls.get('orb.journal',[]);const ids=new Set(remote.map(r=>r.id));
+    const move=local.filter(r=>!ids.has(r.id));
+    if(!snap.metadata?.fromCache&&move.length){move.forEach(r=>coll.doc(r.id).set(r).catch(()=>{}));ls.set('orb.journal',[])}
+    rows=remote.concat(move);renderJournal();
+    $('store').textContent='Journal saved to your account (private to you). Copy the CSV into journal/paper_orb.csv in the repo when you like.';
+  },e=>{clearTimeout(timer);$('store').textContent='Account storage error: saving in this browser only.'});
+}catch(e){$('store').textContent='Account storage unavailable: entries are saved in this browser only.'}})();
+}
+</script>
+</body>
+</html>

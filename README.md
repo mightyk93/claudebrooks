@@ -19,7 +19,7 @@ Per-strategy results: `strategies/README.md`. See `docs/evidence_log.md` for eve
 - [ ] P2 labeling charts · P3 refinement loop · P5 freeze · P6 holdout · P7 paper alerts + Claude critique
 
 ## Paper trading the ORB
-`docs/paper_trading_orb.md` — `python -m brooks.paper plan|manage|log|summary` (rules v0.6, forward test only).
+`docs/paper_trading_orb.md` — cockpit page `docs/orb_cockpit.html` (ticket, ladder, kill switch, journal) — `python -m brooks.paper plan|manage|log|summary` (rules v0.6, forward test only).
 
 ## Quick start
 ```bash
