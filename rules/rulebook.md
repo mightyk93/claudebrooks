@@ -1,4 +1,4 @@
-# rulebook.md — Brooks Swing Rules v0.4 (DRAFT, not frozen)
+# rulebook.md — Brooks Swing Rules v0.5 (DRAFT, not frozen)
 
 Instrument: **MNQ** · Chart: **5-min**, context **15-min** · Session traded: **09:30–11:30 ET** (Globex logged, not traded)
 
@@ -38,7 +38,7 @@ Mirror for bear bars.
 4. Pullback depth ≤ 61.8% of breakout leg. [G]
 5. Signal bar passes §2. HTF filter agrees. Context = trend. [B]/[C]
 
-### S2 — Wedge / three-push reversal
+### S2 — Wedge / three-push reversal — **PAUSED (v0.5)**
 1. Three pushes in one direction (pivots via ZigZag, threshold 1.0 × ATR). [C]
 2. Pushes converge: third push extends less than second. [B]
 3. Reversal signal bar (§2) after third push; **second entry** preferred. [B]
@@ -85,6 +85,7 @@ Mirror for bear bars.
 - Simulator: stop-entry fills at max(entry, open) + slippage; stop first if stop and target hit in one bar; targets need a trade through.
 
 ## 8. Open questions
+- Target for new methods (user, 2026-12-12): win rate ≥ 60% at 1:2 reward:risk, after costs, on in-sample and validation.
 - S1 candidates from P1 grading: C4 adopted in v0.4; C1 (max pullback size) rejected as not robust; C2/C3 dropped (too subjective).
 - S2 candidates from P1 grading, tested 2026-12-11 (params null = off). Full-bodied = body ≥ 70% of range.
   - W1 confirmation entry (flat EMA20 = moved < 0.3 ATR over 10 bars): exp −0.285 → −0.283R in-sample, −0.245 → −0.211R validation; removes trades, barely changes expectancy.
