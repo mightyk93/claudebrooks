@@ -176,3 +176,26 @@ Definition check against the PDF: it never defines OB, SSL/BSL; it points to Lux
 "ICT Concepts" indicators (p.15). The +OB/BOS chart examples (p.18–19) match setup C2's sequence
 (sell-off into OB → BOS → close above 20 TRAMA). LuxAlgo marks liquidity with equal highs/lows; our SSL uses
 swing lows + prior-day low + overnight low. LuxAlgo source could not be fetched (host not allowed); its OB rule is from memory.
+
+## User's MFFU 50K Pro MNQ playbook: 15m ORB + VWAP/21 EMA pullback (in-sample 2021–2024)
+
+Details and full tables: `strategies/playbook_orb_15m/`, `strategies/playbook_vwap_ema21_pullback/`. Script:
+`strategies/playbook_shared/11_playbook_backtest.py`. Fixed 3 MNQ, NY time, 1-minute fills, 1 win and done, 2-loss stop.
+- ORB option A with candle-based stops (skip if > 20 pts): 130 trades in 4 years (338 signals skipped for wide stops),
+  38–43% wins, +$0.5 to +$1.6 per day. Fixed-stop version: ~460 trades, roughly break-even (−$0.2 to +$1.5/day).
+- ORB option B (retest): negative in all six variants.
+- VWAP + 21 EMA pullback: ~1,100–1,500 trades, 30–35% wins, about −$17 to −$19 per day. Clearly negative.
+- Playbook combined: −$15.6/day, max DD −$15,804; MFFU 60-day Monte Carlo 0% pass, 35% fail.
+- 10:00 news days are a rule-based ISM approximation (1st and 3rd business day); JOLTS/UMich not covered.
+Not run on validation.
+
+## Playbook v2 in-trade management (in-sample 2021–2024)
+Script `strategies/playbook_shared/12_playbook_v2_management.py`; tables in the two playbook strategy READMEs.
+- Full v2 (1 MNQ probe, +2 at +10, blended stop, BE at +20, 15-min kill) cuts the sum of losing days by ~70% but
+  wins only 9% of trades; ORB goes from +$1.51 to −$1.52/day. The blended-stop step causes it.
+- Best ORB variant: 3 MNQ + breakeven at +20 + 15-minute kill switch: +$3.21/day, max DD −$1,616 (v1 −$2,305), worst day −$129.
+- VWAP stays negative under every management variant (best: scale-out −$12.3/day).
+- MFFU 60-day pass odds ~0% for all ORB variants. Not run on validation.
+- **Validation (2025–2026H1):** ORB 3 MNQ + BE + kill: 48 trades, 27% wins, −$3 total (break-even), max DD −$670;
+  v1 baseline −$347. Only 0.13 trades/day because the fixed 65-pt range filter passes 21% of 2025 days and 4% of 2026 days
+  (median opening range 94 and 132 pts). Fixed-point rules do not scale with volatility. Not a tradable edge.
