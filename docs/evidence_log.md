@@ -111,3 +111,68 @@ No rule was changed to chase this goal. A future attempt should be framed as a h
 - Rotate the Databento key.
 - If search resumes: more instruments for the same S1 rules (MES/MYM/M2K, MNQ before 2021) is the only route that adds trades without new rules.
 - The holdout (2026-07-01 → 2026-12-10) is untouched and should only be opened once, after a rulebook freeze, when the user says "run holdout".
+
+## TRAMA / Heikin-Ashi feasibility scan (user's Drat material), in-sample 2021–2024 only
+
+Script: `scripts/research/08_trama_feasibility.py` (exploratory; not a rule). Costs: 1-tick slippage on stop fills,
+$1.20 RT. Sizing $125 risk, max 30 micros. Max 2 trades and 2 losses per day. RTH entries 09:35–15:00 ET.
+
+| Variant | TF | Trades/day | Win % | Avg R net | $/RTH day | Days ≥ $100 | Losing days |
+|---|---|---|---|---|---|---|---|
+| A HA doji → nearest TRAMA | 1m | 1.99 | 53.7 | −0.17 | −35 | 13.7% | 60.1% |
+| A HA doji → nearest TRAMA | 5m | 1.77 | 52.5 | −0.16 | −29 | 13.6% | 58.0% |
+| A′ same, target ≥ 1R | 1m | 2.00 | 31.0 | −0.23 | −49 | 19.8% | 57.5% |
+| A′ same, target ≥ 1R | 5m | 1.59 | 32.1 | −0.15 | −23 | 23.9% | 59.3% |
+| B quick reversal → TRAMA50 | 1m | 1.77 | 51.8 | −0.04 | −9 | 17.1% | 53.4% |
+| B quick reversal → TRAMA50 | 5m | 0.62 | 56.2 | −0.04 | −3 | 7.8% | 45.5% |
+| B2 second breakout of TRAMA20 | 1m | 1.46 | 52.2 | −0.04 | −7 | 17.6% | 52.9% |
+| B2 second breakout of TRAMA20 | 5m | 0.32 | 57.3 | −0.08 | −3 | 3.3% | 43.6% |
+
+Result: no variant is positive after costs. B/B2 are near break-even (≈ −0.04R), i.e. the edge roughly equals costs.
+Not tested (not codable as written): OB+, SSL/BSL, breaker blocks, FVG, premium/discount zones, "zone importance".
+Pages 20–30 (options chain) are not applicable to MNQ futures.
+
+## Setup B + 200 TRAMA filter; order block and SSL/BSL setups (in-sample 2021–2024, fixed 10 MNQ)
+
+User changed the goal to $50–200/day at a fixed 10 MNQ (= 1 NQ). Script: `scripts/research/09_trama_filter_ob_liquidity.py`
+(definitions in the docstring). Exploratory only; params.yaml/rulebook unchanged. Costs: 1-tick stop slippage, $12 RT for 10 micros.
+
+| Variant | TF | Trades/day | Win % | Avg $/trade | $/day | Median risk $ | Days ≥ $50 | Losing days | Max DD $ |
+|---|---|---|---|---|---|---|---|---|---|
+| B baseline | 5m | 0.91 | 60.9 | −25 | −23 | 965 | 37.0% | 28.2% | −42,130 |
+| **B + close > TRAMA200** | 5m | 0.13 | 70.8 | **+48** | **+6** | 1,128 | 7.5% | 3.4% | −3,666 |
+| B + TRAMA200 rising | 5m | 0.13 | 69.2 | +46 | +6 | 1,102 | 7.5% | 3.7% | −4,529 |
+| C1 SSL sweep + TRAMA20 | 5m | 0.98 | 53.1 | −53 | −52 | 662 | 31.1% | 34.5% | −61,831 |
+| C2 SSL sweep + OB + TRAMA20 | 5m | 0.30 | 58.4 | −29 | −9 | 725 | 12.8% | 11.1% | −15,396 |
+| B baseline | 1m | 1.86 | 52.6 | −14 | −26 | 520 | 43.6% | 49.9% | −40,967 |
+| B + close > TRAMA200 | 1m | 0.37 | 58.2 | −13 | −5 | 515 | 15.5% | 11.8% | −13,878 |
+| B + TRAMA200 rising | 1m | 0.40 | 54.0 | −30 | −12 | 460 | 15.8% | 14.9% | −19,766 |
+| C1 SSL sweep + TRAMA20 | 1m | 1.97 | 51.6 | −33 | −66 | 380 | 44.3% | 51.4% | −70,416 |
+| C2 SSL sweep + OB + TRAMA20 | 1m | 1.19 | 53.0 | −11 | −13 | 315 | 35.6% | 35.8% | −23,489 |
+
+Findings: only B + 200 TRAMA on 5m is positive (130 trades in 4 years, ~1 every 8 trading days). At 10 MNQ its
+median stop risk ($1,128) exceeds half the MFFU $2,000 trailing drawdown and its max DD ($3,666) would fail the account.
+The order block filter improves the sweep setup (C1 → C2) but C2 is still negative. Validation not run yet.
+
+## B + 200 TRAMA on validation; LuxAlgo-style order block (script `scripts/research/10_b200_validation.py`)
+
+Sizing per user: 10 MNQ if stop ≤ 15 pts, else 2 MNQ ("cap15_2mnq"); strict skip > 15 pts also shown.
+
+| Run | Trades | Win % | Avg $/trade | $/day | Max DD $ | Worst trade $ |
+|---|---|---|---|---|---|---|
+| B200 in-sample, flat 10 MNQ | 130 | 70.8 | +48 | +6.0 | −3,666 | −2,047 |
+| **B200 validation, flat 10 MNQ** | 51 | 64.7 | **−156** | **−20.7** | −12,406 | −4,342 |
+| B200 in-sample, cap15 → 2 MNQ | 130 (129 at 2 MNQ) | 70.8 | +8 | +1.0 | −733 | −409 |
+| **B200 validation, cap15 → 2 MNQ** | 51 (50 at 2 MNQ) | 64.7 | **−34** | **−4.6** | −2,639 | −868 |
+| B200 skip stops > 15 pts | 1 (IS) / 1 (val) | — | — | — | — | — |
+| C2 LuxAlgo-style OB, in-sample, cap15 → 2 MNQ | 346 | 58.4 | −20 | −6.7 | −7,750 | −671 |
+
+Result: **B + 200 TRAMA fails validation** (win rate holds at ~65% but losers are much larger than winners).
+Only 1 of 130 in-sample trades had a 5m stop ≤ 15 pts, so the 10 MNQ tier almost never applies on 5m.
+Validation max DD (−$2,639 even at 2 MNQ) exceeds the MFFU $2,000 trailing drawdown.
+LuxAlgo-style OB (lowest-low candle of the leg before the break) is worse than "last down candle".
+
+Definition check against the PDF: it never defines OB, SSL/BSL; it points to LuxAlgo "Smart Money Concepts" and
+"ICT Concepts" indicators (p.15). The +OB/BOS chart examples (p.18–19) match setup C2's sequence
+(sell-off into OB → BOS → close above 20 TRAMA). LuxAlgo marks liquidity with equal highs/lows; our SSL uses
+swing lows + prior-day low + overnight low. LuxAlgo source could not be fetched (host not allowed); its OB rule is from memory.
