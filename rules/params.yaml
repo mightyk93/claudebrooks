@@ -60,6 +60,19 @@ s3_failed_bo:
   max_poke_atr: 0.5           # G
   reversal_within_bars: 3     # C
 
+or1_open_reversal:            # testing (search 2)
+  enabled: false
+  min_drop_atr: 1.0           # G: open -> low so far before the test
+  level_tol_atr: 0.25         # G: test = day low within this of a key low
+  max_bars_after_test: 3      # G
+  last_signal_et: "10:30"     # G: first hour
+
+or2_bo_pullback:              # testing (search 2)
+  enabled: false
+  or_end_et: "10:00"          # G: opening range = first 30 min
+  last_breakout_et: "11:00"   # G
+  max_pb_below_or_atr: 0.5    # G: signal bar low may dip this far below OR high
+
 orders:
   entry_offset_ticks: 1       # B
   entry_cancel_bars: 2        # G
