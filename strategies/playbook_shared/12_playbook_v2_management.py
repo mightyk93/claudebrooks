@@ -22,15 +22,15 @@ from brooks.data.loader import load_ohlcv
 TICK, PV, COMM, ET = 0.25, 2.0, 1.20, "America/New_York"
 
 
-def manage(O, H, L, C, end5, k0, k_flat, S, T, mode, probe=True, add=None, be=True, kill=True, blend=True):
+def manage(O, H, L, C, end5, k0, k_flat, S, T, mode, probe=True, add=None, be=True, kill=True, blend=True, qty3=3, be_at=None):
     """Returns (usd, worst_open_usd, exit_k). mode 'v2' or 'base' or 'scaleout'."""
     fill = O[k0] + TICK
     if mode == "base":
-        legs = [(3, fill)]; probe, add, be, kill = False, None, False, False
+        legs = [(qty3, fill)]; probe, add, be, kill = False, None, False, False
     elif mode == "scaleout":
         legs = [(3, fill)]
     else:
-        legs = [(1, fill)] if probe else [(3, fill)]
+        legs = [(1, fill)] if probe else [(qty3, fill)]
     stop = fill - S; tgt = fill + T
     added = False; realized = 0.0; worst = 0.0; best_hi = fill; stale = 0; scaled = False
     for k in range(k0, k_flat + 1):
@@ -54,7 +54,7 @@ def manage(O, H, L, C, end5, k0, k_flat, S, T, mode, probe=True, add=None, be=Tr
                 legs.append((2, px)); added = True
                 qty = 3; avg = (fill + 2 * px) / 3
                 if blend: stop = max(stop, avg)
-            if be and H[k] >= fill + T / 2:
+            if be and H[k] >= fill + (be_at if be_at is not None else T / 2):
                 stop = max(stop, avg + TICK)
         if kill and end5[k] and k > k0:
             # count a 5m bar as stale when its high did not exceed the prior best
