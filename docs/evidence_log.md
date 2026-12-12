@@ -131,3 +131,25 @@ $1.20 RT. Sizing $125 risk, max 30 micros. Max 2 trades and 2 losses per day. RT
 Result: no variant is positive after costs. B/B2 are near break-even (≈ −0.04R), i.e. the edge roughly equals costs.
 Not tested (not codable as written): OB+, SSL/BSL, breaker blocks, FVG, premium/discount zones, "zone importance".
 Pages 20–30 (options chain) are not applicable to MNQ futures.
+
+## Setup B + 200 TRAMA filter; order block and SSL/BSL setups (in-sample 2021–2024, fixed 10 MNQ)
+
+User changed the goal to $50–200/day at a fixed 10 MNQ (= 1 NQ). Script: `scripts/research/09_trama_filter_ob_liquidity.py`
+(definitions in the docstring). Exploratory only; params.yaml/rulebook unchanged. Costs: 1-tick stop slippage, $12 RT for 10 micros.
+
+| Variant | TF | Trades/day | Win % | Avg $/trade | $/day | Median risk $ | Days ≥ $50 | Losing days | Max DD $ |
+|---|---|---|---|---|---|---|---|---|---|
+| B baseline | 5m | 0.91 | 60.9 | −25 | −23 | 965 | 37.0% | 28.2% | −42,130 |
+| **B + close > TRAMA200** | 5m | 0.13 | 70.8 | **+48** | **+6** | 1,128 | 7.5% | 3.4% | −3,666 |
+| B + TRAMA200 rising | 5m | 0.13 | 69.2 | +46 | +6 | 1,102 | 7.5% | 3.7% | −4,529 |
+| C1 SSL sweep + TRAMA20 | 5m | 0.98 | 53.1 | −53 | −52 | 662 | 31.1% | 34.5% | −61,831 |
+| C2 SSL sweep + OB + TRAMA20 | 5m | 0.30 | 58.4 | −29 | −9 | 725 | 12.8% | 11.1% | −15,396 |
+| B baseline | 1m | 1.86 | 52.6 | −14 | −26 | 520 | 43.6% | 49.9% | −40,967 |
+| B + close > TRAMA200 | 1m | 0.37 | 58.2 | −13 | −5 | 515 | 15.5% | 11.8% | −13,878 |
+| B + TRAMA200 rising | 1m | 0.40 | 54.0 | −30 | −12 | 460 | 15.8% | 14.9% | −19,766 |
+| C1 SSL sweep + TRAMA20 | 1m | 1.97 | 51.6 | −33 | −66 | 380 | 44.3% | 51.4% | −70,416 |
+| C2 SSL sweep + OB + TRAMA20 | 1m | 1.19 | 53.0 | −11 | −13 | 315 | 35.6% | 35.8% | −23,489 |
+
+Findings: only B + 200 TRAMA on 5m is positive (130 trades in 4 years, ~1 every 8 trading days). At 10 MNQ its
+median stop risk ($1,128) exceeds half the MFFU $2,000 trailing drawdown and its max DD ($3,666) would fail the account.
+The order block filter improves the sweep setup (C1 → C2) but C2 is still negative. Validation not run yet.
