@@ -17,7 +17,8 @@ import pandas as pd
 from brooks.detectors.common import Setup
 
 ET = "America/New_York"
-SETUP_PARAM_BLOCK = {"S1_H2L2": "s1_h2l2", "S2_WEDGE": "s2_wedge", "S3_FAILED_BO": "s3_failed_bo"}
+SETUP_PARAM_BLOCK = {"S1_H2L2": "s1_h2l2", "S2_WEDGE": "s2_wedge", "S3_FAILED_BO": "s3_failed_bo",
+    "OR1_OPEN_REVERSAL": "or1_open_reversal", "OR2_BO_PULLBACK": "or2_bo_pullback"}
 
 
 @dataclass
