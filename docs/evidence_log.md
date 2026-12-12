@@ -199,3 +199,8 @@ Script `strategies/playbook_shared/12_playbook_v2_management.py`; tables in the 
 - **Validation (2025–2026H1):** ORB 3 MNQ + BE + kill: 48 trades, 27% wins, −$3 total (break-even), max DD −$670;
   v1 baseline −$347. Only 0.13 trades/day because the fixed 65-pt range filter passes 21% of 2025 days and 4% of 2026 days
   (median opening range 94 and 132 pts). Fixed-point rules do not scale with volatility. Not a tradable edge.
+
+## ORB rebuilt in ATR units (in-sample 2021–2024)
+Script `strategies/playbook_shared/13_orb_atr.py`; table in `strategies/playbook_orb_15m/README.md`.
+Candidate (range 0.27 / stop 0.08 / target 0.16 daily ATR, BE + 15-min kill, ~$120 risk): 491 trades, 26.7% wins,
+−$0.62/day, max DD −$2,269. All five one-step sensitivity rows negative (−$0.29 to −$4.37/day). No edge; not taken to validation.

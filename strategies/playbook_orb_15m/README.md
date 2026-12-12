@@ -61,3 +61,23 @@ Trade count collapsed (0.13/day vs 0.41 in-sample) because the fixed 65-pt openi
 
 Fixed-point stops, targets and filters do not scale with MNQ's price and volatility (CLAUDE.md asks for ATR units).
 Any rescaled version would be a new hypothesis and needs fresh testing; the validation set has now been used for it.
+
+## ORB rebuilt in ATR units (in-sample 2021–2024), script `strategies/playbook_shared/13_orb_atr.py`
+Rules fixed before the run. ATR = mean true range of the prior 14 RTH sessions (in-sample median 244.6 pts).
+Range filter 0.27 ATR, stop 0.08 ATR, target 0.16 ATR, breakeven at +0.08 ATR, 15-min kill switch;
+size = min(3, floor($125 / stop $)); 1 win and done, stop after 2 losses.
+
+| Variant | Trades | Win % | $/day | Days ≥ $150 | Worst day | Max DD |
+|---|---|---|---|---|---|---|
+| **Candidate** (.27 / .08 / .16) | 491 | 26.7 | **−0.62** | 9.2% | −254 | −2,269 |
+| Stop .06 / target .12 | 491 | 26.3 | −2.87 | 7.5% | −244 | −3,296 |
+| Stop .10 / target .20 | 493 | 28.6 | −0.29 | 7.9% | −259 | −2,239 |
+| Range filter .20 | 189 | 23.8 | −1.71 | 3.1% | −254 | −2,507 |
+| Range filter .35 | 756 | 26.2 | −0.91 | 14.1% | −254 | −2,116 |
+| No range filter | 1,061 | 25.1 | −4.37 | 19.5% | −254 | −4,641 |
+| Reference: fixed points 65/20/40 (same rules) | 455 | 29.2 | +2.61 | 10.8% | −250 | −1,774 |
+
+Candidate by year: 2021 +$19 · 2022 −$1,784 · 2023 +$1,345 · 2024 −$188 (median stop 18–27 pts, 2–3 MNQ).
+**Result: no edge.** Every ATR variant is slightly negative; trade count is now steady across years (the scaling works),
+but the setup itself does not pay after costs. The fixed-point version's small in-sample profit came from which days
+the 65-pt filter happened to pick, and it was already break-even on validation. MFFU 60-day pass odds ~0% in all rows.
