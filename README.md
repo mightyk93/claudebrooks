@@ -18,6 +18,9 @@ Per-strategy results: `strategies/README.md`. See `docs/evidence_log.md` for eve
 - [ ] P1: hand-check ≥10 real examples per detector (gallery: `reports/p1_examples.html`, built locally)
 - [ ] P2 labeling charts · P3 refinement loop · P5 freeze · P6 holdout · P7 paper alerts + Claude critique
 
+## Paper trading the ORB
+`docs/paper_trading_orb.md` — `python -m brooks.paper plan|manage|log|summary` (rules v0.6, forward test only).
+
 ## Quick start
 ```bash
 pip install -e ".[dev]"
