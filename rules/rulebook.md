@@ -91,6 +91,7 @@ Mirror for bear bars.
   - W2 take profit at 4.0 ATR (= 200 pts at the user's example) if before 3R: −0.285 → −0.279R in-sample, −0.245 → −0.253R validation. Literal 200 pts: worse.
   - W3 skip momentum (≥ 4 of 10 full-bodied bars into push 3 and push 3 > 2 ATR beyond EMA20): −0.285 → −0.300R in-sample, unchanged validation.
 - **S2 has negative expectancy as written:** in-sample 171 trades, 23% wins, −0.29R/trade; validation 48 trades, −0.25R. It loses in every subgroup (regime, HTF side, long/short, key level). Needs a redesign or removal decision.
+  - Target test 2026-12-12 (costs incl.): exp/trade in-sample vs validation — 3R −0.285/−0.245; 2R −0.185/−0.150; 1R −0.123/−0.191; scale-out (half 1R, BE, rest 3R/MM) −0.188/−0.118. All negative, also under 2-tick slippage and without the top 2 trades. 1R wins 46% in-sample / 42% validation: below break-even before costs.
 - S1 is rare (9 filtered setups in 4 years in-sample after v0.2). Revisit in P3: allow unclear context for S1 (≈25) and/or pullback depth 75% (≈16). (to settle during labeling)
 - Exact H1/H2 counting variant (bar high vs swing high).
 - ZigZag threshold for wedges (0.75 vs 1.0 × ATR).
