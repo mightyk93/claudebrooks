@@ -3,7 +3,10 @@
 A rule engine finds Al Brooks–style swing setups on MNQ 5-min. Claude only critiques them, and **a human places every order**.
 Read `CLAUDE.md` (hard rules), `skeleton.md` (phases), `rules/rulebook.md` (rules v0.1) and `docs/research_report.md` (background).
 
-## Status: baseline v0.1 (P1 scaffold)
+## Status (2026-12-12): rules v0.5, no tradable edge found yet
+See `docs/evidence_log.md` for every result and the decision (option C: alert/journal advisor, no evaluation fee on current rules). Only S1 is positive on in-sample and validation, with 12 trades in 5.5 years. S2/S3/OR1/OR2/S4 are off.
+
+### Original baseline checklist
 - [x] Rulebook v0.1 + `rules/params.yaml` (all thresholds) + CHANGELOG
 - [x] Features: EMA20, ATR14, bar quality, trend/range regime, 15-min bias, session levels
 - [x] Detectors: S1 H2/L2 after breakout, S2 wedge, S3 failed breakout (long logic, mirrored for shorts)
