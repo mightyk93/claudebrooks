@@ -6,8 +6,7 @@ import pandas as pd
 from brooks.detectors.common import Setup
 
 ET = "America/New_York"
-SETUP_BLOCKS = {"S1_H2L2": "s1_h2l2", "S2_WEDGE": "s2_wedge", "S3_FAILED_BO": "s3_failed_bo",
-    "OR1_OPEN_REVERSAL": "or1_open_reversal", "OR2_BO_PULLBACK": "or2_bo_pullback"}
+from brooks.detectors import PARAM_BLOCK as SETUP_BLOCKS  # noqa: E402
 
 
 def _hm(s: str):

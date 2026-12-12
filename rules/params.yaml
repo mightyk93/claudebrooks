@@ -73,6 +73,14 @@ or2_bo_pullback:              # testing (search 2)
   last_breakout_et: "11:00"   # G
   max_pb_below_or_atr: 0.5    # G: signal bar low may dip this far below OR high
 
+s4_ema_trap:                  # testing (search 3)
+  enabled: false
+  slope_bars: 10              # G
+  min_ema_slope_atr: 0.5      # G: EMA20 rise over slope_bars, in ATR
+  leg_lookback: 20            # C: new 20-bar high starts the leg
+  ema_touch_atr: 0.25         # G: signal bar low within this of EMA20 (or below)
+  max_below_ema_atr: 0.5      # G: close further below EMA20 cancels (trend failed)
+
 orders:
   entry_offset_ticks: 1       # B
   entry_cancel_bars: 2        # G
