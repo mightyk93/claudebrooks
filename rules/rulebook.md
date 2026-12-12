@@ -85,9 +85,10 @@ Mirror for bear bars.
 - Simulator: stop-entry fills at max(entry, open) + slippage; stop first if stop and target hit in one bar; targets need a trade through.
 
 ## 8. Open questions
-- Target for new methods (user, 2026-12-12): win rate ≥ 60% at 1:2 reward:risk, after costs, on in-sample and validation.
+- Target for new methods (user, 2026-12-12, revised): win rate ≥ 55% at 1.5R after costs, on in-sample and validation, with enough trades (combined ≈ 1/day for the ≥100-holdout-trade gate). Earlier target: 60% at 2R.
   - Search 1 (2026-12-12), 2R, costs incl.: S1 wide (unclear context allowed) in-sample 20 trades 55% +0.61R → validation 6 trades 33% −0.27R (not confirmed; `allow_unclear` stays off). S3 failed breakout in-sample 441 trades 34% −0.05R (fails; validation not run). S1 v0.5 at 2R: in-sample 9 trades 56% +0.59R, validation 3 trades 67% +0.51R.
   - Search 2 (2026-12-12), opening-range setups (code: `detectors/opening_range.py`, `enabled: false`), 2R: OR1 opening reversal at key level in-sample 11 trades 55% +0.60R → validation 7 trades 14% −0.61R. OR2 OR-breakout pullback in-sample 147 trades 35% −0.03R (3R +0.10R) → validation 44 trades 30% −0.24R (3R −0.25R). Neither confirmed.
+  - Search 3 (2026-12-12), target 55% at 1.5R. In-sample passes: S4 EMA20 second-leg trap (`detectors/ema_trap.py`, off) 39 trades 56% +0.37R (09:30–11:30 only; 09:30–15:00 +0.01R); S1 9 trades 67% +0.60R; OR1 11 trades 55% +0.33R. Validation: S4 20 trades 35% −0.15R (fails); OR1 7 trades 29% −0.32R (fails); S1 3 trades 67% +0.34R. All other setups negative at 1R/1.5R/2R in-sample. Only S1 has held up on both sets (12 trades total).
 - S1 candidates from P1 grading: C4 adopted in v0.4; C1 (max pullback size) rejected as not robust; C2/C3 dropped (too subjective).
 - S2 candidates from P1 grading, tested 2026-12-11 (params null = off). Full-bodied = body ≥ 70% of range.
   - W1 confirmation entry (flat EMA20 = moved < 0.3 ATR over 10 bars): exp −0.285 → −0.283R in-sample, −0.245 → −0.211R validation; removes trades, barely changes expectancy.
