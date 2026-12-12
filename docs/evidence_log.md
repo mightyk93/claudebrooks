@@ -153,3 +153,26 @@ User changed the goal to $50–200/day at a fixed 10 MNQ (= 1 NQ). Script: `scri
 Findings: only B + 200 TRAMA on 5m is positive (130 trades in 4 years, ~1 every 8 trading days). At 10 MNQ its
 median stop risk ($1,128) exceeds half the MFFU $2,000 trailing drawdown and its max DD ($3,666) would fail the account.
 The order block filter improves the sweep setup (C1 → C2) but C2 is still negative. Validation not run yet.
+
+## B + 200 TRAMA on validation; LuxAlgo-style order block (script `scripts/research/10_b200_validation.py`)
+
+Sizing per user: 10 MNQ if stop ≤ 15 pts, else 2 MNQ ("cap15_2mnq"); strict skip > 15 pts also shown.
+
+| Run | Trades | Win % | Avg $/trade | $/day | Max DD $ | Worst trade $ |
+|---|---|---|---|---|---|---|
+| B200 in-sample, flat 10 MNQ | 130 | 70.8 | +48 | +6.0 | −3,666 | −2,047 |
+| **B200 validation, flat 10 MNQ** | 51 | 64.7 | **−156** | **−20.7** | −12,406 | −4,342 |
+| B200 in-sample, cap15 → 2 MNQ | 130 (129 at 2 MNQ) | 70.8 | +8 | +1.0 | −733 | −409 |
+| **B200 validation, cap15 → 2 MNQ** | 51 (50 at 2 MNQ) | 64.7 | **−34** | **−4.6** | −2,639 | −868 |
+| B200 skip stops > 15 pts | 1 (IS) / 1 (val) | — | — | — | — | — |
+| C2 LuxAlgo-style OB, in-sample, cap15 → 2 MNQ | 346 | 58.4 | −20 | −6.7 | −7,750 | −671 |
+
+Result: **B + 200 TRAMA fails validation** (win rate holds at ~65% but losers are much larger than winners).
+Only 1 of 130 in-sample trades had a 5m stop ≤ 15 pts, so the 10 MNQ tier almost never applies on 5m.
+Validation max DD (−$2,639 even at 2 MNQ) exceeds the MFFU $2,000 trailing drawdown.
+LuxAlgo-style OB (lowest-low candle of the leg before the break) is worse than "last down candle".
+
+Definition check against the PDF: it never defines OB, SSL/BSL; it points to LuxAlgo "Smart Money Concepts" and
+"ICT Concepts" indicators (p.15). The +OB/BOS chart examples (p.18–19) match setup C2's sequence
+(sell-off into OB → BOS → close above 20 TRAMA). LuxAlgo marks liquidity with equal highs/lows; our SSL uses
+swing lows + prior-day low + overnight low. LuxAlgo source could not be fetched (host not allowed); its OB rule is from memory.
