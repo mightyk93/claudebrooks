@@ -111,3 +111,23 @@ No rule was changed to chase this goal. A future attempt should be framed as a h
 - Rotate the Databento key.
 - If search resumes: more instruments for the same S1 rules (MES/MYM/M2K, MNQ before 2021) is the only route that adds trades without new rules.
 - The holdout (2026-07-01 → 2026-12-10) is untouched and should only be opened once, after a rulebook freeze, when the user says "run holdout".
+
+## TRAMA / Heikin-Ashi feasibility scan (user's Drat material), in-sample 2021–2024 only
+
+Script: `scripts/research/08_trama_feasibility.py` (exploratory; not a rule). Costs: 1-tick slippage on stop fills,
+$1.20 RT. Sizing $125 risk, max 30 micros. Max 2 trades and 2 losses per day. RTH entries 09:35–15:00 ET.
+
+| Variant | TF | Trades/day | Win % | Avg R net | $/RTH day | Days ≥ $100 | Losing days |
+|---|---|---|---|---|---|---|---|
+| A HA doji → nearest TRAMA | 1m | 1.99 | 53.7 | −0.17 | −35 | 13.7% | 60.1% |
+| A HA doji → nearest TRAMA | 5m | 1.77 | 52.5 | −0.16 | −29 | 13.6% | 58.0% |
+| A′ same, target ≥ 1R | 1m | 2.00 | 31.0 | −0.23 | −49 | 19.8% | 57.5% |
+| A′ same, target ≥ 1R | 5m | 1.59 | 32.1 | −0.15 | −23 | 23.9% | 59.3% |
+| B quick reversal → TRAMA50 | 1m | 1.77 | 51.8 | −0.04 | −9 | 17.1% | 53.4% |
+| B quick reversal → TRAMA50 | 5m | 0.62 | 56.2 | −0.04 | −3 | 7.8% | 45.5% |
+| B2 second breakout of TRAMA20 | 1m | 1.46 | 52.2 | −0.04 | −7 | 17.6% | 52.9% |
+| B2 second breakout of TRAMA20 | 5m | 0.32 | 57.3 | −0.08 | −3 | 3.3% | 43.6% |
+
+Result: no variant is positive after costs. B/B2 are near break-even (≈ −0.04R), i.e. the edge roughly equals costs.
+Not tested (not codable as written): OB+, SSL/BSL, breaker blocks, FVG, premium/discount zones, "zone importance".
+Pages 20–30 (options chain) are not applicable to MNQ futures.
