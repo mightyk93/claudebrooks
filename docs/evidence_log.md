@@ -196,3 +196,6 @@ Script `strategies/playbook_shared/12_playbook_v2_management.py`; tables in the 
 - Best ORB variant: 3 MNQ + breakeven at +20 + 15-minute kill switch: +$3.21/day, max DD −$1,616 (v1 −$2,305), worst day −$129.
 - VWAP stays negative under every management variant (best: scale-out −$12.3/day).
 - MFFU 60-day pass odds ~0% for all ORB variants. Not run on validation.
+- **Validation (2025–2026H1):** ORB 3 MNQ + BE + kill: 48 trades, 27% wins, −$3 total (break-even), max DD −$670;
+  v1 baseline −$347. Only 0.13 trades/day because the fixed 65-pt range filter passes 21% of 2025 days and 4% of 2026 days
+  (median opening range 94 and 132 pts). Fixed-point rules do not scale with volatility. Not a tradable edge.

@@ -40,3 +40,24 @@ The blended stop (average entry after the add) sits only ~3.3 pts below the add 
 scratched for a small loss: losses shrink a lot, but so do winners. The playbook's "+3.3 above entry" is a math slip
 (it is +6.7 with an add at +10). Breakeven at +20 together with the kill switch is the useful part: max DD −30%,
 worst day −$129, and $/day roughly doubles. MFFU 60-day pass odds stay ~0% (too few $150 days to reach $3,000).
+
+## Validation 2025-01-01 → 2026-06-30 (368 RTH days), candidate: 3 MNQ + BE at +20 + 15-min kill
+| Variant | Trades | Win % | $/day | Total | Worst day | Max DD |
+|---|---|---|---|---|---|---|
+| Candidate | 48 | 27.1 | −0.01 | −$3 | −$224 | −$670 |
+| Baseline v1 (reference) | 54 | 33.3 | −0.94 | −$347 | −$250 | −$890 |
+
+**Result: break-even on validation; fails the daily-income goal.** Management again reduced drawdown versus v1.
+Trade count collapsed (0.13/day vs 0.41 in-sample) because the fixed 65-pt opening-range filter no longer fits the market:
+
+| Year | Median 09:30–09:45 range (pts) | Days with range ≤ 65 |
+|---|---|---|
+| 2021 | 61 | 55% |
+| 2022 | 97 | 14% |
+| 2023 | 62 | 58% |
+| 2024 | 68 | 47% |
+| 2025 | 94 | 21% |
+| 2026 H1 | 132 | 4% |
+
+Fixed-point stops, targets and filters do not scale with MNQ's price and volatility (CLAUDE.md asks for ATR units).
+Any rescaled version would be a new hypothesis and needs fresh testing; the validation set has now been used for it.
