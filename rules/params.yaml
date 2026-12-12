@@ -1,6 +1,6 @@
 # params.yaml — all thresholds. Mirrors rules/rulebook.md. Do not edit without an approved CHANGELOG entry.
 # Tags: B = Brooks-stated, C = community proxy, G = my guess, MFFU = prop-firm rule
-version: "0.5"
+version: "0.6"
 frozen: false
 
 instrument:
@@ -80,6 +80,27 @@ s4_ema_trap:                  # testing (search 3)
   leg_lookback: 20            # C: new 20-bar high starts the leg
   ema_touch_atr: 0.25         # G: signal bar low within this of EMA20 (or below)
   max_below_ema_atr: 0.5      # G: close further below EMA20 cancels (trend failed)
+
+orb_atr:                      # paper-trading candidate (v0.6); multiples of prior-14-session RTH ATR
+  enabled: true
+  atr_sessions: 14
+  range_start_et: "09:30"
+  range_end_et: "09:45"
+  max_range_atr: 0.27         # skip day if opening range wider
+  first_signal_close_et: "09:50"
+  last_signal_close_et: "11:00"
+  stop_atr: 0.08
+  target_atr: 0.16
+  breakeven_at_atr: 0.08      # move stop to entry + 1 tick when price reaches +this
+  kill_stale_bars: 3          # exit at the close of the 3rd consecutive 5m bar without a new favourable extreme
+  risk_usd: 125
+  max_contracts: 3
+  max_losses_per_day: 2
+  stop_day_after_win: true
+  day_loss_lock_usd: 240
+  flat_et: "15:49"            # last 1m bar; be flat by 15:50
+  fomc_flat_et: "13:57"
+  no_entry_signal_closes_et: ["10:00", "10:05"]   # on ISM days (1st / 3rd business day)
 
 orders:
   entry_offset_ticks: 1       # B
