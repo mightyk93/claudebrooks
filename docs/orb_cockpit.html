@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ORB paper cockpit</title>
 <meta name="claude:search" content="A cockpit for paper trading an MNQ 15-minute opening range breakout. Enter the daily ATR and opening range to get the trade ticket, a price ladder with stop, target and breakeven, a kill-switch counter, a session timeline in New York and Singapore time, and a trade journal with stats and CSV export. Also lists the rules, the strategies tested and the command-line steps.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -72,6 +72,34 @@ pre{background:var(--pale);padding:12px 14px;border-radius:8px;font-size:14px;ma
 .toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 footer{font-size:14px;color:var(--mut)}
+.sub{margin:8px 0 0}
+.kb{display:flex;gap:10px;flex-wrap:wrap}
+.stack td.empty::before{content:none}
+@media(max-width:700px){
+ body{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+ header.band{padding-top:14px;padding-bottom:14px}
+ h1{font-size:26px}.sub{display:none}
+ .top{align-items:center}
+ .clock{gap:14px;font-size:13px}.clock b{font-size:18px}.clock div:last-child b{font-size:13px;max-width:none}
+ .clock div:last-child{flex-basis:100%}
+ nav{position:fixed;left:0;right:0;bottom:0;z-index:20;margin:0;gap:0;background:var(--sky);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px));overflow:visible}
+ nav a{flex:1;text-align:center;padding:12px 2px;border-radius:10px;font-size:13px}
+ nav a[aria-current=page]{background:var(--ink);color:var(--bg)}
+ .band{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+ main .band{padding-top:18px}
+ h2{font-size:24px}
+ .f{gap:10px}.f3{grid-template-columns:repeat(3,minmax(0,1fr))}.f2{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .f3 label{font-size:13px}.f3 input{padding:8px 6px}
+ #jf .f{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tk{grid-template-columns:repeat(2,minmax(0,1fr))}.tk .hot{grid-column:1/-1}.tk b{font-size:21px}
+ .kill{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px}.kill>div:first-child{grid-column:1;grid-row:1}
+ .kb{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr}.dots{grid-row:1;grid-column:2;align-self:start;gap:6px}.dots i{width:18px;height:18px}
+ .ladder{height:300px}
+ .steps li{padding:10px 12px}.steps .dash{display:none}.steps time{display:block;font-size:14px}
+ .kpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.kpis b{font-size:21px}.kpis span{font-size:13px}
+ #jSave{width:100%}.exp button{flex:1}
+ .toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -79,7 +107,7 @@ footer{font-size:14px;color:var(--mut)}
 <body>
 <header class="band"><div class="wrap">
   <div class="top">
-    <div><h1>ORB paper cockpit</h1><p style="margin:8px 0 0">MNQ 15-minute opening range breakout · rules v0.6 · sim only, you place every order</p></div>
+    <div><h1>ORB paper cockpit</h1><p class="sub">MNQ 15-minute opening range breakout · rules v0.6 · sim only, you place every order</p></div>
     <div class="clock"><div>New York<b id="tNY">--:--</b></div><div>Singapore<b id="tSG">--:--</b></div><div>Next<b id="tNext" style="font-size:16px;max-width:220px">—</b></div></div>
   </div>
   <nav id="nav">
@@ -91,13 +119,13 @@ footer{font-size:14px;color:var(--mut)}
 <section id="v-today" class="band"><div class="wrap grid">
   <div>
     <h2>Trade ticket</h2>
-    <p class="note">From the 09:30–09:45 ET range and the 14-session ATR (the CLI's <code>plan</code> prints both).</p>
-    <div class="f">
-      <label>ATR, 14 sessions (pts)<input id="atr" type="number" step="0.25" inputmode="decimal"></label>
+    <p class="note">From the 09:30–09:45 ET range and the 14-day ATR (the CLI's <code>plan</code> prints both).</p>
+    <div class="f f3">
+      <label>ATR (14 days)<input id="atr" type="number" step="0.25" inputmode="decimal"></label>
       <label>Range high<input id="rh" type="number" step="0.25" inputmode="decimal"></label>
       <label>Range low<input id="rl" type="number" step="0.25" inputmode="decimal"></label>
     </div>
-    <div class="f" style="margin-top:12px">
+    <div class="f f2" style="margin-top:12px">
       <div><label id="sideL">Breakout side</label>
         <div class="seg" role="group" aria-labelledby="sideL"><button id="sL" type="button" aria-pressed="true">Long</button><button id="sS" type="button" aria-pressed="false">Short</button></div></div>
       <label>Your fill price<input id="fill" type="number" step="0.25" inputmode="decimal"></label>
@@ -107,7 +135,7 @@ footer{font-size:14px;color:var(--mut)}
     <div class="kill">
       <div><b>Kill switch</b><div class="note">After each closed 5m bar: did it make a new favourable extreme?</div></div>
       <div class="dots" id="dots"><i></i><i></i><i></i></div>
-      <button type="button" id="kNew">New extreme</button><button type="button" id="kStale" class="acc">No new extreme</button>
+      <div class="kb"><button type="button" id="kNew">New extreme</button><button type="button" id="kStale" class="acc">No new extreme</button></div>
     </div>
     <p id="kMsg" class="note" aria-live="polite"></p>
     <p class="note">Example numbers shown until you type your own.</p>
@@ -141,10 +169,10 @@ footer{font-size:14px;color:var(--mut)}
     </div>
     <label style="margin-top:12px">Notes<textarea id="jNotes" rows="2"></textarea></label>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center">
-      <button class="pri" type="submit">Save day</button><span class="note" id="jPnl"></span>
+      <button class="pri" type="submit" id="jSave">Save day</button><span class="note" id="jPnl"></span>
     </div>
   </form>
-  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:24px">
+  <div class="exp" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:24px">
     <button type="button" id="cpCsv">Copy CSV</button><button type="button" id="dlCsv" hidden>Download CSV</button>
   </div>
   <p class="note">CSV columns match <code>journal/paper_orb.csv</code> in the repo, so you can drop it there for <code>python -m brooks.paper summary</code>.</p>
@@ -214,7 +242,7 @@ function sgFor(etMin){ /* convert an ET clock time today to Singapore time using
 function renderSteps(){const now=new Date(),e=etParts(now);const ticks=ls.get('orb.steps.'+e.date,{});
   let cur=-1;STEPS.forEach((s,i)=>{if(e.min>=s[0])cur=i});
   $('steps').innerHTML=STEPS.map((s,i)=>{const hh=String(Math.floor(s[0]/60)).padStart(2,'0'),mm=String(s[0]%60).padStart(2,'0');
-    return `<li class="${i===cur?'now':ticks[i]?'done':''}"><input type="checkbox" data-i="${i}" ${ticks[i]?'checked':''} aria-label="Done: ${esc(s[1])}"><div><time>${hh}:${mm} ET · ${sgFor(s[0])} SGT</time> — <b>${esc(s[1])}</b><small>${esc(s[2])}</small></div></li>`}).join('');
+    return `<li class="${i===cur?'now':ticks[i]?'done':''}"><input type="checkbox" data-i="${i}" ${ticks[i]?'checked':''} aria-label="Done: ${esc(s[1])}"><div><time>${hh}:${mm} ET · ${sgFor(s[0])} SGT</time><span class="dash"> — </span><b>${esc(s[1])}</b><small>${esc(s[2])}</small></div></li>`}).join('');
   $('tNY').textContent=fmtT('America/New_York',now);$('tSG').textContent=fmtT('Asia/Singapore',now);
   const nx=STEPS.find(s=>s[0]>e.min);$('tNext').textContent=nx?`${nx[1]} at ${sgFor(nx[0])} SGT`:'Session over — log the day';}
 $('steps').addEventListener('change',ev=>{const i=ev.target.dataset.i;if(i==null)return;const k='orb.steps.'+etParts(new Date()).date;const t=ls.get(k,{});t[i]=ev.target.checked;ls.set(k,t);renderSteps()});
@@ -244,20 +272,22 @@ function calc(){
     .map(([k,v,h])=>`<div class="${h?'hot':''}"><span>${k}</span><b>${esc(v)}</b></div>`).join('');
   if(edited||JSON.stringify(T)!==JSON.stringify(DEF)){ls.set('orb.ticket',T);edited=true}
   drawLadder();}
-function drawLadder(){const svg=$('ladder');const W=svg.clientWidth||600,H=svg.clientHeight||440;if(!C.fl&&C.fl!==0)return;
-  const cs=getComputedStyle(document.documentElement);
-  const lv=[{p:C.tgt,t:'Target',c:'var(--up)'},{p:C.be,t:'Breakeven trigger',c:'var(--or)'},{p:C.fl,t:'Fill',c:'var(--ink)'},{p:C.stop,t:'Stop',c:'var(--dn)'}];
+function drawLadder(){const svg=$('ladder');const W=svg.clientWidth||600,H=svg.clientHeight||440;if(!Number.isFinite(C.fl))return;
+  const nar=W<520;
+  const lv=[{p:C.tgt,t:'Target',c:'var(--up)'},{p:C.be,t:nar?'BE trigger':'Breakeven trigger',c:'var(--or)'},{p:C.fl,t:'Fill',c:'var(--ink)'},{p:C.stop,t:'Stop',c:'var(--dn)'}];
   const ps=[...lv.map(x=>x.p),T.rh,T.rl].filter(Number.isFinite);if(ps.length<3){svg.innerHTML='';return}
-  const lo=Math.min(...ps),hi=Math.max(...ps),pad=(hi-lo)*0.12||10,y=p=>20+(H-40)*(1-(p-(lo-pad))/((hi+pad)-(lo-pad)));
-  const x0=Math.max(70,W*0.14),x1=W*0.55;
-  let s=`<rect x="${x0}" y="${Math.min(y(T.rh),y(T.rl))}" width="${x1-x0}" height="${Math.abs(y(T.rl)-y(T.rh))}" fill="var(--sky)" opacity=".55" rx="6"/>`;
-  s+=`<text x="${x0+10}" y="${(y(T.rh)+y(T.rl))/2+5}" fill="var(--ink)" font-size="14" font-weight="600">Opening range ${f2(C.rng)} pts</text>`;
-  for(const [p,t] of [[T.rh,'Range high'],[T.rl,'Range low']])s+=`<text x="8" y="${y(p)+5}" fill="var(--mut)" font-size="13">${f2(p)}</text>`;
-  const zone=(a,b,c)=>`<rect x="${x1+10}" y="${Math.min(y(a),y(b))}" width="${W*0.06}" height="${Math.abs(y(a)-y(b))}" fill="${c}" opacity=".35" rx="4"/>`;
+  const lo=Math.min(...ps),hi=Math.max(...ps),pad=(hi-lo)*0.12||10,y=p=>24+(H-48)*(1-(p-(lo-pad))/((hi+pad)-(lo-pad)));
+  const x0=8,x1=nar?W*0.40:W*0.45,zx=x1+8,zw=nar?14:W*0.05;
+  const ty=Math.min(y(T.rh),y(T.rl)),bh=Math.abs(y(T.rl)-y(T.rh));
+  let s=`<rect x="${x0}" y="${ty}" width="${x1-x0}" height="${bh}" fill="var(--sky)" opacity=".55" rx="6"/>`;
+  s+=`<text x="${x0+8}" y="${ty+17}" fill="var(--ink)" font-size="13">High ${f2(T.rh)}</text><text x="${x0+8}" y="${ty+bh-8}" fill="var(--ink)" font-size="13">Low ${f2(T.rl)}</text>`;
+  if(bh>64)s+=`<text x="${x0+8}" y="${ty+bh/2+5}" fill="var(--ink)" font-size="14" font-weight="600">Range ${f2(C.rng)} pts</text>`;
+  const zone=(a,b,c)=>`<rect x="${zx}" y="${Math.min(y(a),y(b))}" width="${zw}" height="${Math.abs(y(a)-y(b))}" fill="${c}" opacity=".4" rx="4"/>`;
   s+=zone(C.fl,C.tgt,'var(--up)')+zone(C.fl,C.stop,'var(--dn)');
-  let last=-99;for(const l of lv){let yy=y(l.p);const ly=Math.abs(yy-last)<20?last+20:yy;last=ly;
-    s+=`<line x1="${x0}" x2="${W-8}" y1="${yy}" y2="${yy}" stroke="${l.c}" stroke-width="${l.t==='Fill'?3:2}" ${l.t==='Breakeven trigger'?'stroke-dasharray="6 5"':''}/>`;
-    s+=`<text x="${x1+W*0.06+20}" y="${ly-6}" fill="${l.c}" font-size="14" font-weight="600">${esc(l.t)} ${f2(l.p)}</text>`;}
+  const order=[...lv].sort((a,b)=>y(a.p)-y(b.p));let last=-99;
+  for(const l of order){const yy=y(l.p);let ly=yy-6;if(ly-last<18)ly=last+18;last=ly;
+    s+=`<line x1="${x0}" x2="${W-8}" y1="${yy}" y2="${yy}" stroke="${l.c}" stroke-width="${l.t==='Fill'?3:2}" ${l.c==='var(--or)'?'stroke-dasharray="6 5"':''}/>`;
+    s+=`<text x="${W-8}" y="${ly}" text-anchor="end" fill="${l.c}" font-size="${nar?13:14}" font-weight="600">${esc(l.t)} ${f2(l.p)}</text>`;}
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;}
 const ro=new ResizeObserver(drawLadder);ro.observe($('ladder'));
 /* kill switch */
@@ -281,12 +311,13 @@ function renderJournal(){
     .map(([k,v])=>`<div><b>${esc(v)}</b><span>${k}</span></div>`).join('');
   const n=tr.length;$('ckBar').style.width=Math.min(100,100*n/60)+'%';
   $('ckText').textContent=n>=60?((avg>0&&dd>-1500&&viol/rows.length<=0.1)?'Checkpoint reached: criteria met. CONTINUE.':'Checkpoint reached: criteria not met. STOP and review.'):`${n} of 60 trades to the first checkpoint.`;
-  const svg=$('eq'),W=svg.clientWidth||600,H=160;let s='';
+  const svg=$('eq'),W=svg.clientWidth||600,H=curve.length>1?160:40;let s='';
   if(curve.length>1){const lo=Math.min(0,...curve),hi=Math.max(0,...curve),sp=(hi-lo)||1,X=i=>10+(W-20)*i/(curve.length-1),Y=v=>10+(H-30)*(1-(v-lo)/sp);
     s=`<line x1="10" x2="${W-10}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)"/><polyline fill="none" stroke="var(--or)" stroke-width="3" points="${curve.map((v,i)=>X(i)+','+Y(v)).join(' ')}"/><text x="${W-12}" y="${Y(curve.at(-1))-8}" text-anchor="end" fill="var(--ink)" font-size="14" font-weight="600">${esc(usd(curve.at(-1)))}</text>`}
-  else s=`<text x="10" y="40" fill="var(--mut)" font-size="14">The equity line appears after two logged days.</text>`;
+  else s=`<text x="0" y="24" fill="var(--mut)" font-size="14">The equity line appears after two logged days.</text>`;
+  svg.style.height=curve.length>1?'160px':'40px';
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
-  $('jRows').innerHTML=rows.length?[...rows].reverse().map(r=>{const p=+r.pnl_usd||0;return `<tr><td>${esc(r.date)}</td><td>${esc(isNT(r)?r.exit_reason.replace('NO_TRADE:','No trade: '):r.exit_reason)}</td><td>${esc(r.side||'')}</td><td>${esc(r.qty||'')}</td><td>${esc(r.entry??'')}</td><td>${esc(r.exit??'')}</td><td class="${p>0?'p':p<0?'n':''}">${isNT(r)?'':esc(usd(p))}</td><td>${esc(r.followed_rules)}</td><td style="white-space:normal">${esc(r.notes||'')}</td><td><button type="button" data-del="${esc(r.id)}" aria-label="Delete ${esc(r.date)}">Delete</button></td></tr>`}).join(''):`<tr><td colspan="10" class="note">No days logged yet. Log every session, including no-trade days.</td></tr>`;}
+  $('jRows').innerHTML=rows.length?[...rows].reverse().map(r=>{const p=+r.pnl_usd||0;return `<tr><td>${esc(r.date)}</td><td>${esc(isNT(r)?r.exit_reason.replace('NO_TRADE:','No trade: '):r.exit_reason)}</td><td>${esc(r.side||'')}</td><td>${esc(r.qty||'')}</td><td>${esc(r.entry??'')}</td><td>${esc(r.exit??'')}</td><td class="${p>0?'p':p<0?'n':''}">${isNT(r)?'':esc(usd(p))}</td><td>${esc(r.followed_rules)}</td><td style="white-space:normal">${esc(r.notes||'')}</td><td><button type="button" data-del="${esc(r.id)}" aria-label="Delete ${esc(r.date)}">Delete</button></td></tr>`}).join(''):`<tr><td colspan="10" class="note empty">No days logged yet. Log every session, including no-trade days.</td></tr>`;}
 const ero=new ResizeObserver(()=>{if(!$('v-journal').hidden)renderJournal()});ero.observe($('eq'));
 function jPreview(){const r=$('jReason').value;if(r.startsWith('NT')){$('jPnl').textContent='No-trade day: P&L $0.';return}
   const p=pnlOf($('jSide').value,+$('jQty').value,+$('jEntry').value,+$('jExit').value);$('jPnl').textContent=Number.isFinite(p)&&$('jEntry').value&&$('jExit').value?`P&L after commission: ${usd(p)}`:''}
