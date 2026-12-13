@@ -1,6 +1,6 @@
 # params.yaml — all thresholds. Mirrors rules/rulebook.md. Do not edit without an approved CHANGELOG entry.
 # Tags: B = Brooks-stated, C = community proxy, G = my guess, MFFU = prop-firm rule
-version: "0.7"
+version: "0.8"
 frozen: false
 
 instrument:
@@ -93,7 +93,7 @@ orb_atr:                      # paper-trading candidate (v0.6); multiples of pri
   target_atr: 0.16
   breakeven_at_atr: 0.08      # move stop to entry + 1 tick when price reaches +this
   kill_stale_bars: 3          # exit at the close of the 3rd consecutive 5m bar without a new favourable extreme
-  risk_usd: 150   # v0.7: paper only (was 125)
+  risk_usd: 175   # v0.8: paper only (v0.6 125, v0.7 150)
   max_contracts: 3
   max_losses_per_day: 2
   stop_day_after_win: true

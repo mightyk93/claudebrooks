@@ -3,7 +3,7 @@
 A rules engine and research lab for intraday **MNQ (Micro E-mini Nasdaq-100) futures** on the 5-minute chart.
 Code finds the setups and Claude helps test and journal them. **A human places every order.** Claude never sizes live trades or places orders.
 
-> **Status (2026-12-13): no strategy has a proven edge after costs.** The ORB is being **paper traded** (rules v0.7) as a forward test. Do not pay for an evaluation until the paper checkpoint passes.
+> **Status (2026-12-13): no strategy has a proven edge after costs.** The ORB is being **paper traded** (rules v0.8) as a forward test. Do not pay for an evaluation until the paper checkpoint passes.
 
 ## Objective
 - Small, steady days: **+$50 to $200 a day**, sized up to 10 MNQ (= 1 NQ) once an edge is proven. Right now the size is 1–3 MNQ.
@@ -13,7 +13,7 @@ Code finds the setups and Claude helps test and journal them. **A human places e
 ## Current plan: paper trade the ORB
 | Item | Where |
 |---|---|
-| Rules (v0.7) | `rules/rulebook.md` §3b, numbers in `rules/params.yaml` (`orb_atr`) |
+| Rules (v0.8) | `rules/rulebook.md` §3b, numbers in `rules/params.yaml` (`orb_atr`) |
 | Cockpit: ticket, price ladder, kill switch, session plan with USD news, journal | [ORB paper cockpit](https://claude.ai/artifact/XBH8uS2KkwEhUduE8YotQN) (source `docs/orb_cockpit.html`) |
 | TradingView indicator: levels and one alert | `tradingview/orb_atr.pine` (also in the cockpit's Commands tab) |
 | News | ShowMyTrades USD calendar, refreshed into the cockpit every weekday at 08:45 ET (`src/brooks/paper/calendar_fetch.py`) |
@@ -23,7 +23,7 @@ Code finds the setups and Claude helps test and journal them. **A human places e
 - The opening range is the 09:30–09:45 ET high and low; skip the day if it is wider than 0.27 × ATR.
 - Enter on the first 5m close beyond the range, between 09:50 and 11:00 ET.
 - Stop 0.08 ATR, target 0.16 ATR. At +0.08 ATR move the stop to entry + 1 tick, and exit after 3 five-minute bars with no new extreme.
-- Size min(3, floor($150 ÷ stop $)). One win and done; stop after 2 losses or −$240.
+- Size min(3, floor($175 ÷ stop $)). One win and done; stop after 2 losses or −$240.
 
 ### Daily checklist (09:30–11:00 ET = 22:30–00:00 SGT)
 - [ ] Before the open: check the cockpit's session plan for news (FOMC, CPI, NFP, 10:00 releases). FOMC day: no entries after 13:30.
@@ -50,7 +50,7 @@ Details per folder in `strategies/README.md`; every number is in `docs/evidence_
 ## Essentials for a new MNQ trader
 - **Contract maths:** MNQ moves in 0.25-point ticks; 1 tick = $0.50 and 1 point = $2. NQ is 10× that. Costs are about $1.20 per round turn per micro, plus slippage.
 - **Volatility changes everything:** MNQ's daily range (ATR) is now about 860 points, against about 245 in 2021–2024. Fixed-point stops from old playbooks no longer fit.
-- **Risk first:** risk $100–150 per trade and halve it after 3 losses in a row. Size from your distance to the drawdown floor, not from your balance.
+- **Risk first:** risk $100–175 per trade and halve it after 3 losses in a row. Size from your distance to the drawdown floor, not from your balance.
 - **MFFU Pro 50K basics:**
   - $2,000 end-of-day trailing drawdown, which locks at $50,100.
   - +$3,000 profit target, 50% consistency rule and at least 2 trading days.
