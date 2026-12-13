@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ORB paper cockpit</title>
-<meta name="claude:search" content="A dark trading terminal and cockpit for paper trading an MNQ 15-minute opening range breakout. The terminal replays simulated MNQ candles with a TradingView-style chart, a 1 to 3 contract order ticket with hotkeys, trailing drawdown and profit target meters for a 50K prop account, and a position, history and equity blotter whose simulated trades can be logged to the journal or replayed on the chart. The ORB indicator draws the range, signals and planned levels. Enter the daily ATR and opening range to get the trade ticket, a price ladder with stop, target and breakeven, a kill-switch counter, a session timeline in New York and Singapore time that shows this week's USD economic calendar events, and a trade journal that imports TradingView paper trading exports, with stats and CSV export. Also lists the rules, the strategies tested and the command-line steps.">
+<meta name="claude:search" content="A dark trading terminal and cockpit for paper trading an MNQ 15-minute opening range breakout. The terminal replays simulated MNQ candles with a TradingView-style chart, a 1 to 3 contract order ticket with hotkeys, trailing drawdown and profit target meters for a 50K prop account, and a position, history and equity blotter whose simulated trades can be logged to the journal or replayed on the chart. A random replay button jumps to a random past date and time. The ORB indicator draws the range, signals and planned levels. Enter the daily ATR and opening range to get the trade ticket, a price ladder with stop, target and breakeven, a kill-switch counter, a session timeline in New York and Singapore time that shows this week's USD economic calendar events, and a trade journal that imports TradingView paper trading exports, with stats and CSV export. Also lists the rules, the strategies tested and the command-line steps.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -172,7 +172,7 @@ footer{font-size:14px;color:var(--mut)}
     <div class="px"><b id="xPx">—</b><span id="xChg">—</span><small id="xClock">09:30 ET · simulated</small></div>
     <div class="meter"><div class="mh"><span>Trailing drawdown</span><b id="ddTxt">—</b></div><div class="mbar sg"><i id="ddBar"></i></div><small id="ddSub">—</small></div>
     <div class="meter"><div class="mh"><span>Profit target</span><b id="ptTxt">—</b></div><div class="mbar"><i id="ptBar" class="acc"></i></div><small id="ptSub">—</small></div>
-    <div class="ctl"><a class="btn" href="#today" style="min-height:38px;padding:4px 12px;font-size:14px">Live session</a>
+    <div class="ctl"><button type="button" id="bRand" style="min-height:38px;padding:4px 12px;font-size:14px">Random replay</button><a class="btn" href="#today" style="min-height:38px;padding:4px 12px;font-size:14px">Live session</a>
       <div class="seg" role="group" aria-label="Timeframe" id="tfSeg"><button type="button" data-tf="1">1m</button><button type="button" data-tf="5" aria-pressed="true">5m</button><button type="button" data-tf="15">15m</button></div>
       <div class="seg" role="group" aria-label="Replay speed" id="spSeg"><button type="button" id="xPlay" class="acc">Play</button><button type="button" data-sp="1">1x</button><button type="button" data-sp="5" aria-pressed="true">5x</button><button type="button" data-sp="20">20x</button></div>
     </div>
@@ -600,16 +600,17 @@ const PL={};
 const flatPos=()=>({q:0,avg:0,stop:null,tgt:null,inQ:0,inSum:0,outQ:0,outSum:0,real:0,comm:0,risk0:0,side:0,be:false,t0:''});
 pos=flatPos();
 
-function genSession(k,open,atr){const r=rng32(A.seed+k*7919),sig=atr/45,drift=gauss(r)*atr*0.12/390,date=addWd(A.d0,k);
+function genSession(k,open,atr,seed,d0){const r=rng32((seed??A.seed)+k*7919),sig=atr/45,drift=gauss(r)*atr*0.12/390,date=addWd(d0??A.d0,k);
   const [y,mo,d]=date.split('-').map(Number);let p=q(open+gauss(r)*atr*0.06);const bars=[],ticks=[];
   for(let m=0;m<390;m++){const u=1+1.3*Math.exp(-m/25)+0.5*Math.exp(-(389-m)/30),o=p;let h=o,l=o;
     for(let i=0;i<4;i++){p=q(p+gauss(r)*sig*u/2+drift);ticks.push(p);if(p>h)h=p;if(p<l)l=p}
     bars.push({time:Date.UTC(y,mo-1,d,9,30+m)/1000,m,open:o,high:h,low:l,close:p,v:Math.round(150*u*(0.5+r()))})}
   return{k,date,bars,ticks}}
-function buildAll(){let c=26350;const all=[];for(let k=-15;k<=A.day;k++){const s=genSession(k,c,A.atr);all.push(s);c=s.bars[389].close}
+function chain(seed,d0,k){let c=26350;const all=[];for(let i=-15;i<=k;i++){const g=genSession(i,c,A.atr,seed,d0);all.push(g);c=g.bars[389].close}return all}
+function buildAll(rep){const all=rep?chain(rep.rs,rep.rd0,0):chain(A.seed,A.d0,A.day);
   const cur=all.pop(),hist=all.slice(-15),trs=[];
   for(let i=1;i<hist.length;i++){const pc=hist[i-1].bars[389].close;let h=-1e9,l=1e9;for(const b of hist[i].bars){if(b.high>h)h=b.high;if(b.low<l)l=b.low}trs.push(Math.max(h,pc)-Math.min(l,pc))}
-  SS={cur,prev:hist.slice(-2),atr:trs.slice(-14).reduce((a,b)=>a+b,0)/14,j:-1,over:false,orb:{},marks:[],dayStart:A.bal,dayN:0};
+  SS={cur,prev:hist.slice(-2),atr:trs.slice(-14).reduce((a,b)=>a+b,0)/14,j:-1,over:false,orb:{},marks:[],dayStart:A.bal,dayN:0,rep:rep||null};
   last=hist[hist.length-1].bars[389].close;pos=flatPos()}
 const clockOf=j=>{const m=570+Math.max(0,Math.floor(j/4));return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
 function curBars(){const c=SS.cur,j=SS.j;if(j<0)return[];const m=Math.min(389,Math.floor(j/4)),out=c.bars.slice(0,m),b=c.bars[m],tk=c.ticks.slice(m*4,j+1);
@@ -648,7 +649,7 @@ function mark(k,txt){const m=Math.min(389,Math.floor(Math.max(0,SS.j)/4));SS.mar
 function step(){if(!SS.cur||SS.over||A.failed){pause();return}
   SS.j++;const c=SS.cur,j=SS.j;last=c.ticks[j];
   if(j%4===0&&j>0)minuteClosed(j/4);
-  tickChart();checkOrders();beCheck();
+  if(!FF)tickChart();checkOrders();beCheck();
   if(Math.floor(j/4)>=379&&pos.q)flatten('Flat 15:49');
   mtm();
   if(j>=c.ticks.length-1)endSession()}
@@ -659,7 +660,7 @@ function minuteClosed(mm){const c=SS.cur,o=SS.orb;killCheck(mm);
     const side=c5>o.h&&p5<=o.h?1:c5<o.l&&p5>=o.l?-1:0;
     if(side){o.side=side;o.at=clockOf(mm*4);const S=q(R.stop*SS.atr),n=Math.min(R.maxq,Math.floor(R.risk/(S*PV)));o.n=n;o.pe=c.bars[mm].open;o.ps=q(o.pe-side*S);o.pt=q(o.pe+side*R.tgt*SS.atr);o.pb=q(o.pe+side*S);
       SS.marks.push({t:c.bars[mm-5].time,m:mm-5,k:'sig',txt:n<1?'NO TRADE':(side>0?'LONG ':'SHORT ')+n});drawLines();applyMarks();orbInfo();
-      toast(`ORB ${side>0?'LONG':'SHORT'} signal at ${o.at}: ${side>0?'buy':'sell'} at the next open`);if($('oPause').checked)pause()}}
+      if(!FF){toast(`ORB ${side>0?'LONG':'SHORT'} signal at ${o.at}: ${side>0?'buy':'sell'} at the next open`);if($('oPause').checked)pause()}}}
   if(mm===91)orbInfo()}
 function killCheck(mm){if(!pos.q||mm%5!==0)return;const c=SS.cur,s=Math.sign(pos.q);let ex=s>0?-1e9:1e9;for(let i=mm-5;i<mm;i++)ex=s>0?Math.max(ex,c.bars[i].high):Math.min(ex,c.bars[i].low);
   if(pos.ext==null){pos.ext=ex;pos.stale=0;return}if(s>0?ex>pos.ext:ex<pos.ext){pos.ext=ex;pos.stale=0}else pos.stale++;
@@ -697,7 +698,7 @@ function be(){if(!pos.q){toast('No open position');return}const s=Math.sign(pos.
 function flatten(why){if(!pos.q){if(why==='Flatten')toast('Already flat');return}const s=Math.sign(pos.q);fill(-s,Math.abs(pos.q),last-s*TICK,why)}
 function closeOne(){if(!pos.q)return;const s=Math.sign(pos.q);fill(-s,1,last-s*TICK,'Partial')}
 function closeTrade(why){const e=pos.inSum/pos.inQ,x=pos.outSum/pos.outQ,net=pos.real-pos.comm;
-  A.trades.push({k:A.day,id:'s'+Date.now().toString(36)+Math.floor(Math.random()*1e4),atr:Math.round(SS.atr*4)/4,rng:SS.orb.h!=null?SS.orb.h-SS.orb.l:'',d:SS.cur.date,t0:pos.t0,t1:clockOf(SS.j),side:pos.side,q:pos.inQ,e:q(e*100)/100,x:q(x*100)/100,pts:(x-e)*pos.side,net:Math.round(net*100)/100,r:pos.risk0?net/pos.risk0:null,why,eq:A.bal,fl:A.floor});
+  A.trades.push({k:A.day,...(SS.rep||{}),id:'s'+Date.now().toString(36)+Math.floor(Math.random()*1e4),atr:Math.round(SS.atr*4)/4,rng:SS.orb.h!=null?SS.orb.h-SS.orb.l:'',d:SS.cur.date,t0:pos.t0,t1:clockOf(SS.j),side:pos.side,q:pos.inQ,e:q(e*100)/100,x:q(x*100)/100,pts:(x-e)*pos.side,net:Math.round(net*100)/100,r:pos.risk0?net/pos.risk0:null,why,eq:A.bal,fl:A.floor});
   if(A.trades.length>300)A.trades=A.trades.slice(-300);SS.dayN++;pos=flatPos();drawLines();saveSim();renderHist();drawEq()}
 function mtm(){const un=pos.q?(last-pos.avg)*pos.q*PV:0,eq=A.bal+un;
   if(!A.failed&&eq<=A.floor){A.failed=true;flatten('Floor');saveSim();over('fail');return}
@@ -711,7 +712,7 @@ function meters(eq){const buf=eq-A.floor,fr=Math.max(0,Math.min(1,buf/R.dd)),i=$
 function price(){const pc=SS.prev[SS.prev.length-1].bars[389].close,ch=last-pc,b=$('xPx');
   b.className=last>(b._v??last)?'up':last<(b._v??last)?'dn':b.className;b._v=last;b.textContent=fmtP(last);
   $('xChg').innerHTML=`<span class="${ch>=0?'p':'n'}">${ch>=0?'+':'−'}${fmtP(Math.abs(ch))} (${(ch/pc*100).toFixed(2)}%)</span>`;
-  $('xClock').textContent=`${SS.j<0?'09:30':clockOf(SS.j)} ET · sim day ${A.day+1} (${SS.cur.date})`}
+  $('xClock').textContent=`${SS.j<0?'09:30':clockOf(SS.j)} ET · ${SS.rep?'replay':'sim day '+(A.day+1)} (${SS.cur.date})`}
 
 /* blotter */
 function renderPos(un){if(un==null)un=pos.q?(last-pos.avg)*pos.q*PV:0;const P=$('pPos');
@@ -733,17 +734,17 @@ $('pHist').onclick=e=>{const rv=e.target.dataset.rev;if(rv){const t=A.trades.fin
 /* review: rebuild a past sim session and show its trades */
 let REV=null;
 function review(t){if(!candles){toast('The chart is not available');return}pause();
-  const k=t.k??wdDiff(A.d0,t.d);if(k>A.day||k<0){toast('That session is no longer available');return}
-  let c=26350,ses=[];for(let i=-15;i<=k;i++){const g=genSession(i,c,A.atr);ses.push(g);c=g.bars[389].close}ses=ses.slice(-2);
+  const k=t.rs?0:(t.k??wdDiff(A.d0,t.d));if(!t.rs&&(k>A.day||k<0)){toast('That session is no longer available');return}
+  const ses=(t.rs?chain(t.rs,t.rd0,0):chain(A.seed,A.d0,k)).slice(-2);
   REV={k};const data=agg(ses.flatMap(x=>x.bars));candles.setData(data.map(cnd));vol.setData(data.map(vb));
   const day=ses[1],tOf=hm=>{const [h,m]=hm.split(':').map(Number);return day.bars[Math.max(0,Math.min(389,h*60+m-570))]},mk=[];
-  for(const x of A.trades.filter(x=>(x.k??wdDiff(A.d0,x.d))===k)){const a=tOf(x.t0),b=tOf(x.t1);
+  for(const x of A.trades.filter(x=>t.rs?x.rs===t.rs:!x.rs&&(x.k??wdDiff(A.d0,x.d))===k)){const a=tOf(x.t0),b=tOf(x.t1);
     mk.push({time:a.time-(a.m%tf)*60,position:x.side>0?'belowBar':'aboveBar',color:x.side>0?'#089981':'#F23645',shape:x.side>0?'arrowUp':'arrowDown',text:(x.side>0?'B ':'S ')+x.q+' '+x.t0});
     mk.push({time:b.time-(b.m%tf)*60,position:x.side>0?'aboveBar':'belowBar',color:'#D1D4DC',shape:'square',text:x.why+' '+sgn$(x.net)})}
   candles.setMarkers(mk.sort((a,b)=>a.time-b.time));for(const key in PL){candles.removePriceLine(PL[key]);delete PL[key]}
   let h=-1e9,l=1e9;for(let i=0;i<15;i++){h=Math.max(h,day.bars[i].high);l=Math.min(l,day.bars[i].low)}line('rh',h,'#8A8E99',2,'OR high',1);line('rl',l,'#8A8E99',2,'OR low',1);
   const e=tOf(t.t0).time;chart.timeScale().setVisibleRange({from:e-90*60,to:e+150*60});
-  $('over').hidden=true;$('revBar').hidden=false;$('revTxt').textContent=`Reviewing sim day ${k+1} (${t.d}), trade at ${t.t0}–${t.t1} ET. Trading is paused.`;
+  $('over').hidden=true;$('revBar').hidden=false;$('revTxt').textContent=`Reviewing ${t.rs?'the replay of '+t.d:'sim day '+(k+1)+' ('+t.d+')'}, trade at ${t.t0}–${t.t1} ET. Trading is paused.`;
   $('chart').scrollIntoView({block:'center'})}
 function endReview(){if(!REV)return;REV=null;$('revBar').hidden=true;for(const key in PL){candles.removePriceLine(PL[key]);delete PL[key]}renderChart();if(SS.over)over('end');else if(SS.j<0)over(A.failed?'fail':'ready')}
 function drawEq(){const sv=$('eqSvg');if(!sv||$('pEq').hidden)return;const W=sv.clientWidth||600,H=200,pad=40;
@@ -763,8 +764,15 @@ function over(kind){const o=$('over');o.hidden=false;
   if(kind==='end'){const d=A.days[A.days.length-1];$('ovT').textContent=`Session over: ${sgn$(d.pnl)} today`;$('ovP').textContent=`End-of-day balance ${usd(A.bal)}. Drawdown floor now ${usd(A.floor)}${A.floor>=R.lock?' (locked)':''}.`;$('ovB').textContent='Next session';$('ovB').dataset.a='next'}
   if(kind==='fail'){$('ovT').textContent='Floor breached: evaluation failed';$('ovP').textContent=`Equity reached the drawdown floor (${usd(A.floor)}). In a real MFFU evaluation the account would be closed here.`;$('ovB').textContent='Reset account';$('ovB').dataset.a='reset'}}
 function endSession(){pause();SS.over=true;const pnl=A.bal-SS.dayStart;A.days.push({d:SS.cur.date,pnl:Math.round(pnl*100)/100,n:SS.dayN});
-  A.floor=Math.min(R.lock,Math.max(A.floor,A.bal-R.dd));A.day++;saveSim();mtm();over('end')}
-function nextSession(){if(!SS.over&&SS.j>=0&&!A.failed){if(pos.q)flatten('Flat 15:49');endSession()}buildAll();PLclear();renderChart();termUI();over('ready')}
+  A.floor=Math.min(R.lock,Math.max(A.floor,A.bal-R.dd));if(!SS.rep)A.day++;saveSim();mtm();over('end')}
+let FF=false;
+function randomReplay(){endReview();pause();if(pos.q){toast('Close your position first');return}
+  if(!SS.over&&SS.j>=0&&SS.dayN&&!SS.rep)endSession();
+  const rep={rs:Math.floor(Math.random()*2**31),rd0:addWd(etParts(new Date()).date,-(10+Math.floor(Math.random()*480)))};
+  buildAll(rep);const m0=Math.floor(Math.random()*301);FF=true;try{for(let j=0;j<m0*4;j++)step()}finally{FF=false}
+  PLclear();renderChart();termUI();renderPos();$('over').hidden=true;
+  toast(`Replay: ${SS.cur.date} from ${clockOf(Math.max(0,SS.j))} ET. Press Play.`)}
+function nextSession(){if(!SS.over&&SS.j>=0&&!A.failed){if(pos.q)flatten('Flat 15:49');endSession()}buildAll(null);PLclear();renderChart();termUI();over('ready')}
 function PLclear(){if(!candles)return;for(const k in PL){candles.removePriceLine(PL[k]);delete PL[k]}}
 function resetAcct(){pause();const a=parseFloat($('xAtr').value);A=newAcct(a>=50?a:860);saveSim();buildAll();if(candles)PLclear();renderChart();termUI();over('ready');toast('Account reset to $50,000')}
 function play(){endReview();if(SS.over||A.failed)return;$('over').hidden=true;playing=true;clearInterval(timer);timer=setInterval(step,SPD[spd]);$('xPlay').textContent='Pause'}
@@ -788,6 +796,7 @@ $('bOrb').onclick=()=>{const S=q(R.stop*SS.atr),Tg=q(R.tgt*SS.atr),n=Math.min(R.
 $('bBuy').onclick=()=>market(1);$('bSell').onclick=()=>market(-1);$('bBE').onclick=be;$('bFlat').onclick=()=>flatten('Flatten');
 $('pPos').onclick=e=>{if(e.target.id==='bOne')closeOne();if(e.target.id==='bFl2')flatten('Flatten')};
 $('revBack').onclick=endReview;
+$('bRand').onclick=randomReplay;
 $('oInd').onchange=drawLines;
 $('bHk').onclick=()=>{document.body.classList.toggle('hk');$('bHk').textContent=document.body.classList.contains('hk')?'Hide hotkeys (?)':'Show hotkeys (?)'};
 $('xPlay').onclick=()=>playing?pause():(SS.over?toast('Session over: start the next session'):play());
