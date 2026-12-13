@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ORB paper cockpit</title>
-<meta name="claude:search" content="A cockpit for paper trading an MNQ 15-minute opening range breakout. Enter the daily ATR and opening range to get the trade ticket, a price ladder with stop, target and breakeven, a kill-switch counter, a session timeline in New York and Singapore time that can merge economic calendar events read from a screenshot, and a trade journal with stats and CSV export. Also lists the rules, the strategies tested and the command-line steps.">
+<meta name="claude:search" content="A cockpit for paper trading an MNQ 15-minute opening range breakout. Enter the daily ATR and opening range to get the trade ticket, a price ladder with stop, target and breakeven, a kill-switch counter, a session timeline in New York and Singapore time that shows this week's USD economic calendar events, and a trade journal with stats and CSV export. Also lists the rules, the strategies tested and the command-line steps.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -148,11 +148,15 @@ footer{font-size:14px;color:var(--mut)}
     <svg id="ladder" class="ladder" role="img" aria-label="Price ladder with opening range, entry, stop, breakeven and target"></svg>
     <h3 style="margin-top:22px">Session plan</h3>
     <div class="cal">
-      <a class="btn" href="https://www.marketwatch.com/economy-politics/calendar" target="_blank" rel="noopener">Open MarketWatch calendar</a>
-      <button type="button" class="acc" id="shotB" hidden>Read screenshot</button><input type="file" id="shot" accept="image/png,image/jpeg,image/webp" multiple hidden>
-      <details id="calTxt" hidden><summary>Or paste the calendar as text</summary><textarea id="calPaste" rows="4" aria-label="Calendar text"></textarea><button type="button" id="calGo" style="margin-top:8px">Read text</button></details>
-      <p id="calMsg" class="note" aria-live="polite" style="flex-basis:100%;margin:0">Take a screenshot of the calendar page, then tap Read screenshot. You can also paste a screenshot here.</p>
+      <p id="calSrc" class="note" style="flex-basis:100%;margin:0">USD events, high and medium impact plus holidays, from the ShowMyTrades calendar API. Claude refreshes them each weekday at 08:45 ET.</p>
       <details id="calWeek"><summary id="calSum">This week's calendar: none read yet</summary><div id="calList"></div><button type="button" id="calClear" style="margin-top:10px">Clear calendar</button></details>
+      <details id="calBak"><summary>Backup: read a screenshot</summary>
+        <div class="cal" style="margin-top:0">
+          <a class="btn" href="https://www.marketwatch.com/economy-politics/calendar" target="_blank" rel="noopener">Open MarketWatch calendar</a>
+          <button type="button" class="acc" id="shotB" hidden>Read screenshot</button><input type="file" id="shot" accept="image/png,image/jpeg,image/webp" multiple hidden>
+          <details id="calTxt" hidden><summary>Or paste the calendar as text</summary><textarea id="calPaste" rows="4" aria-label="Calendar text"></textarea><button type="button" id="calGo" style="margin-top:8px">Read text</button></details>
+          <p id="calMsg" class="note" aria-live="polite" style="flex-basis:100%;margin:0">Use this only if the daily update is missing. Take a screenshot of the calendar page, then tap Read screenshot.</p>
+        </div></details>
     </div>
     <ol class="steps" id="steps"></ol>
   </div>
@@ -252,19 +256,20 @@ function sgFor(etMin){ /* convert an ET clock time today to Singapore time using
   const now=new Date(),e=etParts(now);const d=new Date(now.getTime()+(etMin-e.min)*60000);return fmtT('Asia/Singapore',d)}
 const hmOf=t=>{const m=/^(\d{1,2}):(\d{2})$/.exec(t||'');return m?+m[1]*60+ +m[2]:null};
 function ruleFor(ev){const m=hmOf(ev.time_et),n=String(ev.event).toLowerCase();
+  if(ev.impact==='holiday')return['US holiday','Market closed or shortened: check the CME hours; no trade if closed.','hi'];
   if(m==null)return['No time given','Check the source.','lo'];
   if(/fomc|federal funds|fed (rate|interest)|interest rate decision|rate decision/.test(n)&&m>=840&&m<=870)return['FOMC','No entries after 13:30, flat by 13:58 (CLI: add --fomc).','hi'];
   if(m===600)return['10:00 release','Skip signals closing 10:00 or 10:05.','hi'];
   if(m>=570&&m<=660)return['Inside signal window','Expect a jump at this time; consider standing aside.','hi'];
   if(m<570&&/cpi|consumer price|nonfarm|payroll|ppi|producer price|retail sales|gdp|pce|jobless/.test(n))return['Before the open','Big report: the opening range may be too wide; the range filter decides.','mid'];
-  if(m>660&&m<960)return['After entries close','Matters only if a trade is still open.','lo'];
+  if(m>660&&m<960)return['After entries close','Matters only if a trade is still open.',ev.impact==='high'?'mid':'lo'];
   return['Outside the session','No action.','lo']}
 function renderSteps(){const now=new Date(),e=etParts(now);const ticks=ls.get('orb.steps.'+e.date,{});
   let cur=-1;STEPS.forEach((s,i)=>{if(e.min>=s[0])cur=i});
   const hhmm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
   const items=STEPS.map((s,i)=>({m:s[0],k:0,h:`<li class="${i===cur?'now':ticks[i]?'done':''}"><input type="checkbox" data-i="${i}" ${ticks[i]?'checked':''} aria-label="Done: ${esc(s[1])}"><div><time>${hhmm(s[0])} ET · ${sgFor(s[0])} SGT</time><span class="dash"> — </span><b>${esc(s[1])}</b><small>${esc(s[2])}</small></div></li>`}));
   for(const ev of CAL.events.filter(x=>x.date===e.date)){const m=hmOf(ev.time_et);const r=ruleFor(ev);
-    items.push({m:m??-1,k:1,h:`<li class="ev ${r[2]}"><span class="mk" aria-hidden="true">!</span><div><time>${m!=null?hhmm(m)+' ET · '+sgFor(m)+' SGT':'Time not shown'}</time><span class="dash"> — </span><b>${esc(ev.event)}</b><small>${esc(r[0])}: ${esc(r[1])}${ev.forecast?' Forecast '+esc(ev.forecast)+'.':''}</small></div></li>`})}
+    items.push({m:m??-1,k:1,h:`<li class="ev ${r[2]}"><span class="mk" aria-hidden="true">!</span><div><time>${m!=null?hhmm(m)+' ET · '+sgFor(m)+' SGT':'Time not shown'}</time><span class="dash"> — </span><b>${esc(ev.event)}</b><small>${ev.impact?esc(ev.impact[0].toUpperCase()+ev.impact.slice(1))+' impact. ':''}${esc(r[0])}: ${esc(r[1])}${ev.forecast?' Forecast '+esc(ev.forecast)+'.':''}${ev.actual?' Actual '+esc(ev.actual)+'.':''}</small></div></li>`})}
   items.sort((a,b)=>a.m-b.m||a.k-b.k);
   $('steps').innerHTML=items.map(x=>x.h).join('');
   $('tNY').textContent=fmtT('America/New_York',now);$('tSG').textContent=fmtT('Asia/Singapore',now);
@@ -392,15 +397,15 @@ $('cmds').addEventListener('click',async ev=>{const i=ev.target.dataset.cp;if(i=
 let CAL=Object.assign({events:[],read_at:''},ls.get('orb.cal',{})),calDoc=null,sample=null;
 const keyOf=x=>(x.date+'|'+x.time_et+'|'+String(x.event).toLowerCase().replace(/[^a-z0-9]/g,''));
 function renderCal(){const today=etParts(new Date()).date;const ev=[...CAL.events].sort((a,b)=>(a.date+a.time_et)<(b.date+b.time_et)?-1:1);
-  $('calSum').textContent=ev.length?`This week's calendar: ${ev.length} events, ${ev.filter(x=>x.date===today).length} today (read ${CAL.read_at||'—'})`:"This week's calendar: none read yet";
-  $('calList').innerHTML=ev.length?ev.map(x=>{const r=ruleFor(x);return `<div class="cl"><b>${esc(x.date.slice(5))}</b><span>${esc(x.time_et||'—')}</span><span>${esc(x.event)}${r[2]==='hi'?' <span class="tag">'+esc(r[0])+'</span>':''}</span><button type="button" data-k="${esc(keyOf(x))}" aria-label="Remove ${esc(x.event)}">Remove</button></div>`}).join(''):'<p class="note">Nothing yet.</p>';
+  $('calSum').textContent=ev.length?`This week's calendar: ${ev.length} events, ${ev.filter(x=>x.date===today).length} today (${CAL.source==='showmytrades'?'updated':'read'} ${CAL.read_at||'—'})`:"This week's calendar: none read yet";
+  $('calList').innerHTML=ev.length?ev.map(x=>{const r=ruleFor(x);return `<div class="cl"><b>${esc(x.date.slice(5))}</b><span>${esc(x.time_et||'—')}</span><span>${esc(x.event)}${x.impact==='high'?' <span class="tag">high</span>':''}${r[2]==='hi'?' <span class="tag">'+esc(r[0])+'</span>':''}</span><button type="button" data-k="${esc(keyOf(x))}" aria-label="Remove ${esc(x.event)}">Remove</button></div>`}).join(''):'<p class="note">Nothing yet.</p>';
   renderSteps()}
 async function saveCal(){ls.set('orb.cal',CAL);if(calDoc){try{await calDoc.set(CAL)}catch(e){toast('Calendar saved in this browser only')}}}
 function mergeEvents(list){const today=new Date(etParts(new Date()).date+'T00:00:00Z'),cut=new Date(today-7*864e5).toISOString().slice(0,10);
   const ok=(Array.isArray(list)?list:[]).filter(x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&typeof x.event==='string'&&x.event.trim()).slice(0,300)
-    .map(x=>({date:x.date,time_et:/^\d{1,2}:\d{2}$/.test(x.time_et||'')?String(x.time_et).padStart(5,'0'):'',event:String(x.event).trim().slice(0,120),period:String(x.period||'').slice(0,30),forecast:String(x.forecast||'').slice(0,30),previous:String(x.previous||'').slice(0,30)}));
+    .map(x=>({date:x.date,time_et:/^\d{1,2}:\d{2}$/.test(x.time_et||'')?String(x.time_et).padStart(5,'0'):'',event:String(x.event).trim().slice(0,120),period:String(x.period||'').slice(0,30),forecast:String(x.forecast||'').slice(0,30),previous:String(x.previous||'').slice(0,30),impact:['high','medium','low','holiday'].includes(x.impact)?x.impact:'',actual:String(x.actual||'').slice(0,30)}));
   const m=new Map(CAL.events.filter(x=>x.date>=cut).map(x=>[keyOf(x),x]));for(const x of ok)m.set(keyOf(x),x);
-  CAL={events:[...m.values()],read_at:etParts(new Date()).date+' '+fmtT('America/New_York',new Date())+' ET'};return ok.length}
+  CAL={events:[...m.values()],read_at:etParts(new Date()).date+' '+fmtT('America/New_York',new Date())+' ET',source:'screenshot'};return ok.length}
 const PROMPT=src=>`${src} Times on that page are US Eastern Time. Today is ${etParts(new Date()).date} (Eastern); use it to work out the full date of each day heading. Extract every event row, including Fed speakers. Reply with only a JSON array, one object per row: {"date":"YYYY-MM-DD","time_et":"HH:MM" (24-hour, "" if no time is shown),"event":string,"period":string or "","forecast":string or "","previous":string or ""}. Example: [{"date":"2026-12-15","time_et":"08:30","event":"Empire State manufacturing survey","period":"Dec.","forecast":"5.0","previous":"18.7"}]. If it is not an economic calendar, reply [].`;
 const ERR={not_granted:'Claude access was declined for this page.',sampling_disabled:'Claude is not available for this account.',rate_limited:'Too many requests just now; try again in a minute.',image_rejected:'That image could not be read; try a PNG or JPEG screenshot.',invalid_json:'Could not read a table from it; try a clearer or tighter screenshot.',refused:'Claude declined this input.',images_unavailable:'Images cannot be sent from this view; paste the text instead.'};
 async function readCal(opts,src){$('calMsg').textContent='Reading the calendar… (uses your Claude usage)';$('shotB').disabled=$('calGo').disabled=true;
@@ -416,7 +421,7 @@ document.addEventListener('paste',ev=>{if($('v-today').hidden||!sample||$('shotB
 $('calList').addEventListener('click',async ev=>{const k=ev.target.dataset.k;if(!k)return;CAL.events=CAL.events.filter(x=>keyOf(x)!==k);await saveCal();renderCal()});
 $('calClear').onclick=async ev=>{if(ev.target.dataset.armed!=='1'){ev.target.dataset.armed='1';ev.target.textContent='Tap again to clear';setTimeout(()=>{ev.target.dataset.armed='';ev.target.textContent='Clear calendar'},3000);return}
   CAL={events:[],read_at:''};await saveCal();renderCal();ev.target.dataset.armed='';ev.target.textContent='Clear calendar'};
-(async()=>{try{sample=await window.claude?.use?.('sample');if(!sample){$('calMsg').textContent='Reading screenshots needs Claude in the page: open the cockpit on claude.ai. The calendar link still works.';return}
+(async()=>{try{sample=await window.claude?.use?.('sample');if(!sample){$('calMsg').textContent='Reading screenshots needs Claude in the page: open the cockpit on claude.ai.';return}
   $('calTxt').hidden=false;const lim=await sample.limits().catch(()=>null);
   if(lim?.images){maxImg=lim.images.maxCount||1;$('shotB').hidden=false;$('shot').accept=lim.images.mediaTypes.join(',')}
   else $('calMsg').textContent='Screenshots cannot be sent from this view; paste the calendar as text instead.';}catch(e){}})();
@@ -431,7 +436,7 @@ $('store').textContent='Saved in this browser only until account storage connect
   if(!u||!d){$('store').textContent='Account storage unavailable here: entries are saved in this browser only. Copy the CSV regularly.';return}
   uid=await u.id();db=d;coll=db.collection('data/users/'+uid);
   calDoc=db.collection('data/users/'+uid+'/lists/cal').doc('week');
-  calDoc.onSnapshot(sn=>{if(sn.exists){const v=sn.data();if(Array.isArray(v.events)){CAL={events:v.events.map(x=>Object.assign({},x)),read_at:v.read_at||''};ls.set('orb.cal',CAL);renderCal()}}
+  calDoc.onSnapshot(sn=>{if(sn.exists){const v=sn.data();if(Array.isArray(v.events)){CAL={events:v.events.map(x=>Object.assign({},x)),read_at:v.read_at||'',source:v.source||''};ls.set('orb.cal',CAL);renderCal()}}
     else if(!sn.metadata?.fromCache&&CAL.events.length){calDoc.set(CAL).catch(()=>{})}},()=>{});
   const timer=setTimeout(()=>{$('store').textContent='Account storage is slow to answer; showing this browser’s copy.'},10000);
   coll.onSnapshot(snap=>{clearTimeout(timer);const remote=snap.docs.map(s=>s.data());
