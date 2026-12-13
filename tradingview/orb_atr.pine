@@ -3,7 +3,7 @@
 // Use on MNQ, 5-minute chart, exchange time. Draws levels and fires alerts only:
 // it places no orders. ISM days are automatic; kill switch, day limits and FOMC stay manual.
 // For news on the chart: chart Settings > Events > Economic events (filter: USD / high impact).
-indicator("ORB ATR levels (v0.6)", overlay=true, max_lines_count=100, max_labels_count=100)
+indicator("ORB ATR levels (v0.6)", overlay=true, max_lines_count=500, max_labels_count=500, max_boxes_count=200)
 
 atrN     = input.int(14, "ATR sessions")
 maxRange = input.float(0.27, "Skip if range > ATR x")
@@ -83,26 +83,35 @@ if longSig or shortSig
     done := true
 
 // entry at the next bar's open
-var line lE = na
-var line lS = na
-var line lT = na
-var line lB = na
 if done and na(entry) and not (longSig or shortSig) and side != 0
     entry := open
     stp := entry - side * stopX * atr
     tgt := entry + side * tgtX * atr
     be  := entry + side * beX * atr
     qty = math.min(maxQty, math.floor(riskUsd / (stopX * atr * 2)))
-    lE := line.new(bar_index, entry, bar_index + 20, entry, color=color.blue, width=2)
-    lS := line.new(bar_index, stp, bar_index + 20, stp, color=color.red, width=2)
-    lT := line.new(bar_index, tgt, bar_index + 20, tgt, color=color.green, width=2)
-    lB := line.new(bar_index, be, bar_index + 20, be, color=color.orange, style=line.style_dashed)
-    label.new(bar_index, tgt, (side == 1 ? "LONG " : "SHORT ") + str.tostring(qty) + " MNQ\nentry " + str.tostring(entry, format.mintick) + "  stop " + str.tostring(stp, format.mintick) + "  target " + str.tostring(tgt, format.mintick) + "\nBE: stop to entry + 1 tick at " + str.tostring(be, format.mintick), style=side == 1 ? label.style_label_down : label.style_label_up, color=color.new(color.blue, 80), textcolor=color.black, size=size.small)
+    oneLot = stopX * atr * 2
+    if qty < 1
+        label.new(bar_index, side == 1 ? high : low, "NO TRADE\n1 MNQ risks $" + str.tostring(oneLot, "#") + " > $" + str.tostring(riskUsd, "#"), style=side == 1 ? label.style_label_down : label.style_label_up, color=color.new(color.gray, 0), textcolor=color.white, size=size.normal)
+        entry := na
+        side := 0
+    else
+        r = bar_index + 24
+        line.new(bar_index, entry, r, entry, color=color.aqua, width=3)
+        line.new(bar_index, stp, r, stp, color=color.red, width=3)
+        line.new(bar_index, tgt, r, tgt, color=color.lime, width=3)
+        line.new(bar_index, be, r, be, color=color.orange, width=2, style=line.style_dashed)
+        label.new(r, entry, "IN " + str.tostring(entry, format.mintick), style=label.style_label_left, color=color.aqua, textcolor=color.black, size=size.normal)
+        label.new(r, stp, "STOP " + str.tostring(stp, format.mintick), style=label.style_label_left, color=color.red, textcolor=color.white, size=size.normal)
+        label.new(r, tgt, "TARGET " + str.tostring(tgt, format.mintick), style=label.style_label_left, color=color.lime, textcolor=color.black, size=size.normal)
+        label.new(r, be, "BE", style=label.style_label_left, color=color.orange, textcolor=color.black, size=size.small)
+        label.new(bar_index, side == 1 ? low : high, (side == 1 ? "LONG " : "SHORT ") + str.tostring(qty), style=side == 1 ? label.style_label_up : label.style_label_down, color=side == 1 ? color.lime : color.red, textcolor=side == 1 ? color.black : color.white, size=size.large)
 
-inOR = t >= 570 and t < 960 and not na(orH) and t >= 585
-plot(inOR ? orH : na, "OR high", color=color.gray, style=plot.style_linebr)
-plot(inOR ? orL : na, "OR low", color=color.gray, style=plot.style_linebr)
-bgcolor(t == 580 and not na(atr) and not rangeOk ? color.new(color.red, 85) : na, title="Range too wide")
+var box orBox = na
+if t == 580 and not na(orH)
+    orBox := box.new(bar_index - 2, orH, bar_index + 18, orL, border_color=color.new(color.yellow, 30), bgcolor=color.new(color.yellow, 88), border_width=1)
+bgcolor(t == 580 and not na(atr) and not rangeOk ? color.new(color.red, 70) : na, title="Range too wide")
+if t == 580 and not na(atr) and not rangeOk
+    label.new(bar_index, orH, "RANGE TOO WIDE", style=label.style_label_down, color=color.gray, textcolor=color.white, size=size.normal)
 
 hitBE = not na(entry) and (side == 1 ? high >= be : low <= be) and t < 960
 alertcondition(t == 580 and not na(atr) and not rangeOk, "Range too wide", "ORB: range > 0.27 ATR, no trade today")
