@@ -14,7 +14,7 @@ Code finds the setups and Claude helps test and journal them. **A human places e
 | Item | Where |
 |---|---|
 | Rules (v0.8) | `rules/rulebook.md` §3b, numbers in `rules/params.yaml` (`orb_atr`) |
-| Cockpit: ticket, price ladder, kill switch, session plan with USD news, journal | [ORB paper cockpit](https://claude.ai/artifact/XBH8uS2KkwEhUduE8YotQN) (source `docs/orb_cockpit.html`) |
+| Cockpit: practice terminal (simulated MNQ chart, 1–3 MNQ ticket with hotkeys, MFFU drawdown and target meters), ticket, price ladder, kill switch, session plan with USD news, journal | [ORB paper cockpit](https://claude.ai/artifact/XBH8uS2KkwEhUduE8YotQN) (source `docs/orb_cockpit.html`) |
 | TradingView indicator: levels and one alert | `tradingview/orb_atr.pine` (also in the cockpit's Commands tab) |
 | News | ShowMyTrades USD calendar, refreshed into the cockpit every weekday at 08:45 ET (`src/brooks/paper/calendar_fetch.py`) |
 | Command-line helper | `python -m brooks.paper plan|manage|log|summary`, guide: `docs/paper_trading_orb.md` |
