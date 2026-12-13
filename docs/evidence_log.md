@@ -204,3 +204,16 @@ Script `strategies/playbook_shared/12_playbook_v2_management.py`; tables in the 
 Script `strategies/playbook_shared/13_orb_atr.py`; table in `strategies/playbook_orb_15m/README.md`.
 Candidate (range 0.27 / stop 0.08 / target 0.16 daily ATR, BE + 15-min kill, ~$120 risk): 491 trades, 26.7% wins,
 −$0.62/day, max DD −$2,269. All five one-step sensitivity rows negative (−$0.29 to −$4.37/day). No edge; not taken to validation.
+
+## 2026-12-13 — ORB ATR: stop size vs risk cap (in-sample 2021–2024)
+Why: at late-2026 volatility (ATR ≈ 860 pts) the v0.6 stop (0.08 ATR ≈ 69 pts) makes 1 MNQ risk ≈ $138 > $125 cap → size 0, no trades.
+Script: `strategies/playbook_shared/14_orb_atr_sizing.py`. Target 2× stop, BE at 1× stop, other v0.6 rules unchanged.
+In-sample ATR: median 245, p90 372, max 552 — current ATR is outside the tested range.
+
+| risk cap | stop 0.04 | stop 0.05 | stop 0.06 | stop 0.08 (v0.6) |
+|---|---|---|---|---|
+| $125 | −$4.96/day, DD −$5,253 | −$3.15, −$4,325 | −$2.87, −$3,296 | **−$0.62, −$2,269** |
+| $150 | −$5.16, −$5,439 | −$3.69, −$5,070 | −$3.56, −$4,057 | −$0.96, −$3,064 |
+| $200 | −$5.16, −$5,439 | −$3.87, −$5,070 | −$4.61, −$5,093 | −$2.71, −$4,306 |
+
+Result: tighter stops and bigger caps are both worse. No variant has an edge. No rule change.
