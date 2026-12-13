@@ -125,7 +125,7 @@ button.new{background:#089981;border-color:#089981;color:#fff}button.new:hover{b
 .drop{display:grid;justify-items:center;gap:8px;padding:22px;border:2px dashed var(--line);border-radius:10px;text-align:center}.drop.on{border-color:var(--or);background:rgba(41,98,255,.08)}
 .mrh{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.mrb{display:flex;gap:8px}.mrb button{min-width:96px}
 .rules .mr[role=button]{cursor:pointer;outline:1px dashed var(--mut)}.rules .mr.pick{outline:2px solid #F23645;background:rgba(242,54,69,.12)}
-.mrf[hidden]{display:none}#rMine{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}.mrf{display:grid;gap:10px;margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.rules .mrnew{display:grid;gap:8px;align-content:start;padding:16px;border-radius:10px;background:var(--pale);outline:1px dashed #089981}.rules .mrnew div{padding:0;background:none;border-radius:0}.mrnew .h span{white-space:nowrap}.mrnew .h{display:flex;align-items:center;gap:6px;font-weight:600;font-size:18px}.mrnew input{margin:0;min-height:38px;font-weight:600}.mrnew textarea{margin:0;min-height:96px}.mrnew .b{display:flex;gap:8px}#rMine{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}.mrf{display:grid;gap:10px;margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
 button.buy{background:#089981;border-color:#089981;color:#fff}button.buy:hover{background:#0BB396;border-color:#0BB396}
 button.sell{background:#F23645;border-color:#F23645;color:#fff}button.sell:hover{background:#FF4D5C;border-color:#FF4D5C}
 button.ghost{border-color:var(--line)}
@@ -342,7 +342,6 @@ footer{font-size:14px;color:var(--mut)}
   <div style="margin-top:32px"><div class="mrh"><h2>Your rules</h2><div class="mrb"><button type="button" class="new" id="rNew">New</button><button type="button" class="del" id="rDel">Delete</button></div></div>
     <p class="note">Your own rules and reminders, saved to your account. They do not change <code>rulebook.md</code>, the ORB signal or the sizing.</p>
     <p class="note" id="rHint" hidden>Tap the rules to remove, then press Delete.</p>
-    <form id="rForm" class="mrf" hidden><label>Title<input id="rTitle" maxlength="80" autocomplete="off"></label><label>Rules, one per line<textarea id="rBody" rows="4"></textarea></label><div style="display:flex;gap:8px"><button type="submit" class="new">Save rule</button><button type="button" class="ghost" id="rCancel">Cancel</button></div></form>
     <div class="rules" id="rMine"></div></div>
 </div></section>
 
@@ -950,17 +949,18 @@ buildAll();$('oSL').value=q(R.stop*SS.atr);$('oTP').value=q(R.tgt*SS.atr);setQty
 termUI();over(A.failed?'fail':'ready');renderPos();
 
 /* ---------- personal rules ---------- */
-let MR=ls.get('orb.rules',{items:[],savedAt:0}),ruleDoc=null,mrSel=false;const mrPick=new Set();
+let MR=ls.get('orb.rules',{items:[],savedAt:0}),ruleDoc=null,mrSel=false,mrNew=false;const mrPick=new Set();
 function mrSave(){MR.savedAt=Date.now();ls.set('orb.rules',MR);if(ruleDoc)ruleDoc.set(JSON.parse(JSON.stringify(MR))).catch(()=>{})}
-function mrRender(){const it=MR.items||[];$('rMine').innerHTML=it.length?it.map(r=>{const on=mrPick.has(r.id);return `<div class="mr${on?' pick':''}" data-id="${esc(r.id)}"${mrSel?` role="button" tabindex="0" aria-pressed="${on}"`:''}><h3>${esc(r.title)}</h3><ul>${(r.lines||[]).map(l=>`<li>${esc(l)}</li>`).join('')}</ul></div>`}).join(''):'<p class="note">No rules of your own yet. Press New to add one.</p>';
+function mrRender(){const it=MR.items||[];const nc=mrNew?`<form class="mrnew" id="rForm"><div class="h"><span>${it.length+7} ·</span><input id="rTitle" maxlength="80" autocomplete="off" placeholder="Rule title" aria-label="Rule title"></div><textarea id="rBody" placeholder="One rule per line, e.g.&#10;Walk away after 2 losses&#10;No trades before 09:50" aria-label="Rules, one per line"></textarea><div class="b"><button type="submit" class="new">Save</button><button type="button" class="ghost" id="rCancel">Cancel</button></div></form>`:'';
+  $('rMine').innerHTML=(it.length?it.map((r,i)=>{const on=mrPick.has(r.id);return `<div class="mr${on?' pick':''}" data-id="${esc(r.id)}"${mrSel?` role="button" tabindex="0" aria-pressed="${on}"`:''}><h3>${i+7} · ${esc(r.title)}</h3><ul>${(r.lines||[]).map(l=>`<li>${esc(l)}</li>`).join('')}</ul></div>`}).join(''):mrNew?'':'<p class="note">No rules of your own yet. Press New to add one.</p>')+nc;
   const b=$('rDel');b.textContent=!mrSel?'Delete':!mrPick.size?'Cancel':b.dataset.armed==='1'?`Tap again to delete ${mrPick.size}`:`Delete ${mrPick.size}`;$('rHint').hidden=!mrSel}
-$('rNew').onclick=()=>{mrSel=false;mrPick.clear();$('rDel').dataset.armed='';$('rForm').hidden=false;$('rTitle').focus();mrRender()};
-$('rCancel').onclick=()=>{$('rForm').reset();$('rForm').hidden=true};
-$('rForm').onsubmit=e=>{e.preventDefault();const t=$('rTitle').value.trim(),ln=$('rBody').value.split('\n').map(x=>x.trim()).filter(Boolean);
+$('rNew').onclick=()=>{mrSel=false;mrPick.clear();$('rDel').dataset.armed='';mrNew=true;mrRender();$('rTitle').focus()};
+$('rMine').addEventListener('click',e=>{if(e.target.id==='rCancel'){mrNew=false;mrRender()}});
+$('rMine').addEventListener('submit',e=>{e.preventDefault();const t=$('rTitle').value.trim(),ln=$('rBody').value.split('\n').map(x=>x.trim()).filter(Boolean);
   if(!t||!ln.length){toast('Add a title and at least one line');return}
   MR.items=(MR.items||[]).concat([{id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:t.slice(0,80),lines:ln.slice(0,12).map(x=>x.slice(0,200)),at:new Date().toISOString().slice(0,10)}]);
-  mrSave();$('rForm').reset();$('rForm').hidden=true;mrRender();toast('Rule added')};
-$('rDel').onclick=()=>{const b=$('rDel');if(!mrSel){if(!(MR.items||[]).length){toast('No rules of your own to delete');return}mrSel=true;$('rForm').hidden=true;mrRender();return}
+  mrNew=false;mrSave();mrRender();toast('Rule added')});
+$('rDel').onclick=()=>{const b=$('rDel');if(!mrSel){if(!(MR.items||[]).length){toast('No rules of your own to delete');return}mrSel=true;mrNew=false;mrRender();return}
   if(!mrPick.size){mrSel=false;mrRender();return}
   if(b.dataset.armed!=='1'){b.dataset.armed='1';mrRender();setTimeout(()=>{if(b.dataset.armed==='1'){b.dataset.armed='';mrRender()}},3000);return}
   b.dataset.armed='';const n=mrPick.size;MR.items=MR.items.filter(r=>!mrPick.has(r.id));mrPick.clear();mrSel=false;mrSave();mrRender();toast(`${n} rule${n>1?'s':''} deleted`)};
