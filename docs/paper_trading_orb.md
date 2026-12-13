@@ -9,7 +9,7 @@ The tool never places orders; **you** place every order on a sim account.
 - Signal = first 5m close beyond the range (bars closing 09:50–11:00; skip 10:00/10:05 closes on ISM days). Enter market at the next bar open.
 - Stop 0.08 ATR, target 0.16 ATR (typically ~19 / ~38 pts), move stop to entry + 1 tick at +0.08 ATR,
   exit at the close of the 3rd 5m bar with no new favourable extreme. Flat by 15:50 ET (FOMC days 13:58, no entries after 13:30).
-- Size min(3, floor($125 / stop $)). One win and done; stop after 2 losses or −$240.
+- Size min(3, floor($150 / stop $) (v0.7)). One win and done; stop after 2 losses or −$240.
 
 ## Daily routine (ET)
 1. **Before 09:45:** export the last ~25 sessions of 5m bars (or 1m) from TradingView/Tradovate to CSV (columns `time,open,high,low,close`; naive times are read as New York time, unix seconds as UTC).

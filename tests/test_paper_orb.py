@@ -50,7 +50,7 @@ def test_wide_range_skips_and_qty_scales():
     pl = orb.plan_today(make_bars(days, today, bars), today, p, atr=250.0)
     assert pl.status == "skip_wide_range"
     pl = orb.plan_today(make_bars(days, today, [(20000, 20010, 19995, 20002)] * 3), today, p, atr=400.0)
-    assert pl.qty == 1 and pl.stop_pts == pytest.approx(32.0)      # 0.08*400; $125/($64) -> 1
+    assert pl.qty == 2 and pl.stop_pts == pytest.approx(32.0)      # 0.08*400; $150/($64) -> 2
 
 
 def test_atr_is_causal_and_needs_history():

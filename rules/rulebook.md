@@ -50,13 +50,13 @@ Mirror for bear bars.
 3. Enter on stop beyond that reversal bar. [B]
 4. Prefer when context = range. [B]
 
-### 3b. ORB (paper trading, v0.6) — `orb_atr` in params.yaml
+### 3b. ORB (paper trading, v0.7) — `orb_atr` in params.yaml
 Long and short, 5-min closed bars, NY time. ATR = mean true range of the prior 14 completed RTH sessions.
 1. Range = high/low of 09:30–09:45. Skip the day if range > 0.27 ATR.
 2. Signal = first 5m bar closing beyond the range (previous 5m close was inside/at the level), bar closes 09:50–11:00, once per side. Skip signals closing 10:00/10:05 on ISM days.
 3. Entry = market at the next bar's open. Stop 0.08 ATR, target 0.16 ATR from entry.
 4. Management: at +0.08 ATR move stop to entry + 1 tick; exit at the close of the 3rd consecutive 5m bar with no new favourable extreme.
-5. Size = min(3, floor($125 / stop $)). One win and done; stop after 2 losses or −$240; flat by 15:50 (FOMC days 13:58, no entries after 13:30).
+5. Size = min(3, floor($150 / stop $)) (v0.7, paper only; was $125). One win and done; stop after 2 losses or −$240; flat by 15:50 (FOMC days 13:58, no entries after 13:30).
 Evidence: `strategies/playbook_orb_15m/`. In-sample ATR version −$0.62/day, 491 trades; this is a forward test, not a validated edge.
 
 ## 4. Orders and exits

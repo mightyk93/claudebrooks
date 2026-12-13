@@ -1,16 +1,16 @@
 //@version=5
-// ORB (ATR units) levels for the paper test, rules v0.6 orb_atr (rules/params.yaml).
+// ORB (ATR units) levels for the paper test, rules v0.7 orb_atr (rules/params.yaml).
 // Use on MNQ, 5-minute chart, exchange time. Draws levels and fires alerts only:
 // it places no orders. ISM days are automatic; kill switch, day limits and FOMC stay manual.
 // For news on the chart: chart Settings > Events > Economic events (filter: USD / high impact).
-indicator("ORB ATR levels (v0.6)", overlay=true, max_lines_count=500, max_labels_count=500, max_boxes_count=200)
+indicator("ORB ATR levels (v0.7)", overlay=true, max_lines_count=500, max_labels_count=500, max_boxes_count=200)
 
 atrN     = input.int(14, "ATR sessions")
 maxRange = input.float(0.27, "Skip if range > ATR x")
 stopX    = input.float(0.08, "Stop ATR x")
 tgtX     = input.float(0.16, "Target ATR x")
 beX      = input.float(0.08, "Breakeven at ATR x")
-riskUsd  = input.float(125, "Risk per trade $")
+riskUsd  = input.float(150, "Risk per trade $")
 maxQty   = input.int(3, "Max contracts")
 autoIsm  = input.bool(true, "Skip 10:00 / 10:05 signal closes on ISM days (1st and 3rd business day, automatic)")
 tz = "America/New_York"

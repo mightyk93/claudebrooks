@@ -1,4 +1,4 @@
-"""Paper-trading ORB advisor (rules v0.6, `orb_atr` in params.yaml). Deterministic. A human places every order.
+"""Paper-trading ORB advisor (rules v0.7, `orb_atr` in params.yaml). Deterministic. A human places every order.
 
 Input: OHLC bars CSV (1-min or 5-min; TradingView/Tradovate export). Time column: unix seconds (UTC), ISO with
 offset, or naive (treated as America/New_York). Bars still forming at `now` are dropped (closed bars only).
