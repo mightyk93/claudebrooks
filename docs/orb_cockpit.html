@@ -908,16 +908,19 @@ for(const ev of ['mouseup','touchend','touchcancel'])document.addEventListener(e
 
 /* ---------- ICT Silver Bullet / NY AM indicator (same logic as tradingview/ict_fvg_silver_bullet.pine) ---------- */
 const IC={risk:200,maxq:3,minFvg:4,disp:1.5,pad:2,rr:2,cancel:3,chop:3,maxT:2,dayLoss:400};
-let IMK=[],ICT={st:0};const ictCfg=ls.get('orb.ict',{on:false,pause:true});$('iInd').checked=ictCfg.on;$('iPause').checked=ictCfg.pause;
+let IMK=[],IFV=[],ICT={st:0};const ictCfg=ls.get('orb.ict',{on:false,pause:true});$('iInd').checked=ictCfg.on;$('iPause').checked=ictCfg.pause;
 const b5=(bars,from,to,step)=>{const o=[];for(let k=from;k+step<=to;k+=step){const w=bars.slice(k,k+step);let h=-1e9,l=1e9;for(const x of w){if(x.high>h)h=x.high;if(x.low<l)l=x.low}o.push({m:k,time:w[0].time,open:w[0].open,high:h,low:l,close:w[w.length-1].close})}return o};
 function ictRun(mm){const c=SS.cur,pv=SS.prev[SS.prev.length-1],B=b5(c.bars,0,mm,5),F=b5(c.bars,0,mm,15),PB=pv?b5(pv.bars,0,390,5):[],ev=[];
   const lv=[];if(pv){let h=-1e9,l=1e9,ph=-1e9,pl=1e9;pv.bars.forEach((x,i)=>{h=Math.max(h,x.high);l=Math.min(l,x.low);if(i>=270){ph=Math.max(ph,x.high);pl=Math.min(pl,x.low)}});
     lv.push({p:h,hi:1,from:0,n:'PDH'},{p:l,hi:0,from:0,n:'PDL'},{p:ph,hi:1,from:0,n:'PD PM high'},{p:pl,hi:0,from:0,n:'PD PM low'})}
   for(let j=2;j+2<F.length;j++){const x=F[j],w=F.slice(j-2,j+3);if(w.every(y=>y.high<=x.high))lv.push({p:x.high,hi:1,from:F[j+2].m+15,n:'15m high'});if(w.every(y=>y.low>=x.low))lv.push({p:x.low,hi:0,from:F[j+2].m+15,n:'15m low'})}
-  let amH=-1e9,amL=1e9,st=0,dir=0,sw=0,rg=0,mss=null,mssI=-1,swI=-1,fv=null,S={},lastSH=null,lastSL=null,trades=0,wins=0,lossRun=0,pnl=0;
+  let amH=-1e9,amL=1e9,st=0,dir=0,sw=0,rg=0,mss=null,mssI=-1,swI=-1,fv=null,S={},lastSH=null,lastSL=null,trades=0,wins=0,lossRun=0,pnl=0;const FG=[];
   const all=PB.concat(B),off=PB.length,body=x=>Math.abs(x.close-x.open);
   for(let i=0;i<B.length;i++){const b=B[i],m=b.m,gi=off+i;
     if(m===270){lv.push({p:amH,hi:1,from:270,n:'AM high'},{p:amL,hi:0,from:270,n:'AM low'})}
+    for(const g of FG)if(g.end==null&&i>g.i&&(g.dir>0?b.low<=g.bot:b.high>=g.top))g.end=i;
+    if(i>=2&&(st===1||m<120||(m>=270&&m<330))){const p2=B[i-2];if(b.low>p2.high&&b.low-p2.high>=IC.minFvg)FG.push({i0:i-2,i,top:b.low,bot:p2.high,dir:1,kind:'cand'});
+      if(b.high<p2.low&&p2.low-b.high>=IC.minFvg)FG.push({i0:i-2,i,top:p2.low,bot:b.high,dir:-1,kind:'cand'})}
     if(m<270){amH=Math.max(amH,b.high);amL=Math.min(amL,b.low)}
     if(i>=4){const k=i-2,x=B[k],w=B.slice(k-2,k+3);if(w.every(y=>y.high<=x.high))lastSH=x.high;if(w.every(y=>y.low>=x.low))lastSL=x.low}
     const win=(m<120)||(m>=270&&m<330),can=trades<IC.maxT&&wins<1&&lossRun<2&&pnl>-IC.dayLoss&&m<360;
@@ -929,7 +932,8 @@ function ictRun(mm){const c=SS.cur,pv=SS.prev[SS.prev.length-1],B=b5(c.bars,0,mm
       else{sw=Math.max(sw,b.high);rg=Math.min(rg,b.low);if(i>=2&&b.high<B[i-2].low&&B[i-2].low-b.high>=IC.minFvg)fv={top:B[i-2].low,bot:b.high,i};if(mssI<0)mss=lastSL}
       if(mssI>=0&&i===mssI+1){if(!fv)st=0;else{const hi=dir>0?rg:sw,lo=dir>0?sw:rg,eq=(hi+lo)/2,e=dir>0?fv.top:fv.bot,sp=q(sw-dir*IC.pad),risk=Math.abs(e-sp),
           n=risk>0?Math.min(IC.maxq,Math.floor(IC.risk/(risk*PV))):0;
-        if(dir>0?fv.bot>eq:fv.top<eq){st=0;ev.push({i,k:'info',dir,txt:'FVG not in '+(dir>0?'discount':'premium')})}
+        const g=FG.find(x=>x.i===fv.i&&x.dir===dir);if(g){g.kind='setup';g.eq=eq}
+        if(dir>0?fv.bot>eq:fv.top<eq){st=0;if(g)g.kind='rej';ev.push({i,k:'info',dir,txt:`FVG not in ${dir>0?'discount':'premium'} (50% = ${fmtP(q(eq))})`})}
         else if(n<1){st=0;ev.push({i,k:'info',dir,txt:'NO TRADE: 1 MNQ risks '+usd(risk*PV)})}
         else{S={dir,ent:q(e),stp:sp,tgt:q(e+dir*IC.rr*risk),be:q(e+dir*risk),n,risk,pend:i,fv,at:clockOf((m+5)*4)};st=2;ev.push({i,k:'setup',dir,txt:`${dir>0?'BUY':'SELL'} LMT ${n} @ ${fmtP(S.ent)}`})}}}
       else if(mssI<0&&mss!=null&&(dir>0?b.close>mss&&b.close>b.open:b.close<mss&&b.close<b.open)&&disp){mssI=i;ev.push({i,k:'mss',dir,txt:'MSS'})}
@@ -944,13 +948,14 @@ function ictRun(mm){const c=SS.cur,pv=SS.prev[SS.prev.length-1],B=b5(c.bars,0,mm
         if(S.stale>=IC.chop){S.exit=b.close;S.why='Chop'}else if(m+5>=380){S.exit=b.close;S.why='Flat'}}}
     if(st===3&&S.exit!=null){const p=(S.exit-S.ent)*dir*S.n*PV-1.24*S.n;pnl+=p;trades++;if(S.why==='TP')wins++;lossRun=p<0?lossRun+1:0;st=0;
       ev.push({i,k:'exit',dir,txt:`${S.why} ${p>=0?'+':'−'}${usd(Math.abs(p)).replace('−','')}`})}}
-  return {B,ev,st,S}}
+  return {B,ev,st,S,FG}}
 function ictUpdate(mm,live){IMK=[];ICT={st:0};const on=$('iInd').checked;
-  if(!SS.cur||mm<5||REV){ictLines();ictInfo();return}const r=ictRun(mm);ICT=r;
+  if(!SS.cur||mm<5||REV){IFV=[];ictLines();ictInfo();dQ();return}const r=ictRun(mm);ICT=r;
   const C={sweep:['#8A8E99','circle'],mss:['#2962FF','square'],info:['#8A8E99','circle'],exit:['#D1D4DC','square']};
   IMK=r.ev.map(e=>{const b=r.B[e.i],set=e.k==='setup';return{time:b.time-(b.m%tf)*60,position:set?(e.dir>0?'belowBar':'aboveBar'):(e.dir>0?'belowBar':'aboveBar'),
     color:set?(e.dir>0?'#089981':'#F23645'):C[e.k][0],shape:set?(e.dir>0?'arrowUp':'arrowDown'):C[e.k][1],text:e.txt}});
-  ictLines();ictInfo();
+  IFV=(r.FG||[]).map(g=>{const t1=r.B[g.i0].time,n=(g.end??Math.min(r.B.length-1,g.i+12))-g.i0+1;return Object.assign({},g,{t1,t2:t1+Math.max(3,n)*300})});
+  ictLines();ictInfo();dQ();
   if(live&&on&&!FF){const e=r.ev.filter(x=>x.i===r.B.length-1&&x.k==='setup')[0];if(e){toast(`ICT ${e.dir>0?'BUY':'SELL'} setup: ${e.txt.replace(/^(BUY|SELL) /,'')}`);if($('iPause').checked)pause()}}
   if(live)applyMarks()}
 function ictLines(){const on=$('iInd').checked&&(ICT.st===2||ICT.st===3),S=ICT.S||{},d=S.dir,n=S.n,r$=on?S.risk*n*PV:0;
@@ -1126,6 +1131,13 @@ function dRender(){const sv=$('draw');if(!candles||!sv)return;const W=$('chart')
   const lbl=(x,y,t,c,bg)=>{y=y<14?y+22:y;const tx=mk('text',{x,y,fill:bg?'#0B0E11':c,'font-size':12,'font-family':'JetBrains Mono, monospace','font-weight':600},t.length>48?t.slice(0,46)+'…':t);sv.append(tx);
     if(bg){const b=tx.getBBox();sv.insertBefore(mk('rect',{x:b.x-4,y:b.y-2,width:b.width+8,height:b.height+4,rx:4,fill:c}),tx)}};
   sv.setAttribute('viewBox',`0 0 ${W} ${H}`);sv.replaceChildren();
+  if($('iInd').checked)for(const g of IFV){const x1=xOfT(g.t1),x2=xOfT(g.t2),y1=candles.priceToCoordinate(g.top),y2=candles.priceToCoordinate(g.bot);if(x1==null||x2==null||y1==null||y2==null)continue;
+    const c=g.kind==='rej'?'#8A8E99':g.dir>0?'#14B8A6':'#FF9F0A',set=g.kind==='setup',x=Math.min(x1,x2),y=Math.min(y1,y2),w=Math.max(2,Math.abs(x2-x1)),h=Math.max(2,Math.abs(y2-y1));
+    sv.append(mk('rect',{x,y,width:w,height:h,fill:c,'fill-opacity':set?.28:g.kind==='rej'?.12:.14,stroke:c,'stroke-width':set?1.5:1,'stroke-dasharray':set?'':'4 3'}));
+    if(set){const ce=candles.priceToCoordinate((g.top+g.bot)/2);if(ce!=null)sv.append(mk('line',{x1:x,x2:x+w,y1:ce,y2:ce,stroke:c,'stroke-width':1,'stroke-dasharray':'2 2'}))}
+    const t=set?`FVG entry · CE ${fmtP(q((g.top+g.bot)/2))}`:g.kind==='rej'?`FVG · not in ${g.dir>0?'discount':'premium'}`:`FVG ${(g.top-g.bot).toFixed(1)} pts`;
+    sv.append(mk('text',{x:x+3,y:g.dir>0?y+h+12:Math.max(12,y-4),fill:c,'font-size':11,'font-family':'JetBrains Mono, monospace'},t));
+    if(g.kind==='rej'&&g.eq!=null){const ye=candles.priceToCoordinate(g.eq);if(ye!=null){sv.append(mk('line',{x1:x,x2:x+w+60,y1:ye,y2:ye,stroke:'#8A8E99','stroke-width':1,'stroke-dasharray':'6 4'}));sv.append(mk('text',{x:x+w+4,y:ye-3,fill:'#8A8E99','font-size':11,'font-family':'JetBrains Mono, monospace'},'50%'))}}}
   for(const d of dTmp?DR.concat([dTmp]):DR){const y1=candles.priceToCoordinate(d.p1);if(y1==null)continue;
     if(d.type==='line'){sv.append(mk('line',{x1:0,x2:W,y1,y2:y1,stroke:d.color,'stroke-width':1.5}));if(d.note)lbl(8,y1-6,d.note,d.color)}
     else if(d.type==='box'){const x1=xOfT(d.t1),x2=xOfT(d.t2),y2=candles.priceToCoordinate(d.p2);if(x1==null||x2==null||y2==null)continue;

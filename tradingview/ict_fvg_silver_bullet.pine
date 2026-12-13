@@ -57,6 +57,12 @@ disp = body >= dispMult * nz(avgBody[1], body)
 bullGap = low > high[2] and low - high[2] >= minFvg
 bearGap = high < low[2] and low[2] - high >= minFvg
 
+// potential FVGs inside the windows (dashed); the one used for an entry is redrawn solid
+if inWin and bullGap
+    box.new(bar_index - 2, low, bar_index + 6, high[2], border_color=color.new(color.teal, 40), border_style=line.style_dashed, bgcolor=color.new(color.teal, 90), text="FVG " + str.tostring(low - high[2], "#.#"), text_size=size.tiny, text_color=color.teal, text_halign=text.align_left, text_valign=text.align_bottom)
+if inWin and bearGap
+    box.new(bar_index - 2, low[2], bar_index + 6, high, border_color=color.new(color.orange, 40), border_style=line.style_dashed, bgcolor=color.new(color.orange, 90), text="FVG " + str.tostring(low[2] - high, "#.#"), text_size=size.tiny, text_color=color.orange, text_halign=text.align_left, text_valign=text.align_top)
+
 var float lastSH = na
 var float lastSL = na
 if not na(ph)
@@ -199,7 +205,7 @@ if st == 1 and bar_index > sweepBar
             int q = risk > 0 ? math.min(lowBuffer ? 1 : maxQty, math.floor(riskUsd / (risk * pv))) : 0
             if not okZone
                 st := 0
-                label.new(bar_index, dir == 1 ? low : high, "FVG not in " + (dir == 1 ? "discount" : "premium"), style=dir == 1 ? label.style_label_up : label.style_label_down, color=color.new(color.gray, 0), textcolor=color.white, size=size.small)
+                label.new(bar_index, dir == 1 ? low : high, "FVG not in " + (dir == 1 ? "discount" : "premium") + " (50% = " + str.tostring(eq, format.mintick) + ")", style=dir == 1 ? label.style_label_up : label.style_label_down, color=color.new(color.gray, 0), textcolor=color.white, size=size.small)
             else if q < 1
                 st := 0
                 label.new(bar_index, dir == 1 ? low : high, "NO TRADE: 1 MNQ risks $" + str.tostring(risk * pv, "#"), style=dir == 1 ? label.style_label_up : label.style_label_down, color=color.new(color.gray, 0), textcolor=color.white, size=size.normal)
