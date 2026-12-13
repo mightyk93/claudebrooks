@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ORB paper cockpit</title>
-<meta name="claude:search" content="A dark trading terminal and cockpit for paper trading an MNQ 15-minute opening range breakout. The terminal replays simulated MNQ candles with a TradingView-style chart, a 1 to 3 contract order ticket with hotkeys, trailing drawdown and profit target meters for a 50K prop account, and a position, history and equity blotter. Enter the daily ATR and opening range to get the trade ticket, a price ladder with stop, target and breakeven, a kill-switch counter, a session timeline in New York and Singapore time that shows this week's USD economic calendar events, and a trade journal with stats and CSV export. Also lists the rules, the strategies tested and the command-line steps.">
+<meta name="claude:search" content="A dark trading terminal and cockpit for paper trading an MNQ 15-minute opening range breakout. The terminal replays simulated MNQ candles with a TradingView-style chart, a 1 to 3 contract order ticket with hotkeys, trailing drawdown and profit target meters for a 50K prop account, and a position, history and equity blotter whose simulated trades can be logged to the journal. Enter the daily ATR and opening range to get the trade ticket, a price ladder with stop, target and breakeven, a kill-switch counter, a session timeline in New York and Singapore time that shows this week's USD economic calendar events, and a trade journal with stats and CSV export. Also lists the rules, the strategies tested and the command-line steps.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -256,6 +256,7 @@ footer{font-size:14px;color:var(--mut)}
 <section id="v-journal" class="band" hidden><div class="wrap">
   <h2>Journal</h2>
   <p class="note" id="store">Connecting storage…</p>
+  <div class="seg" role="group" aria-label="Which trades" id="jSrc" style="max-width:340px;margin-top:14px"><button type="button" data-s="paper" aria-pressed="true">Paper trades</button><button type="button" data-s="sim" aria-pressed="false">Sim trades</button></div>
   <div class="kpis" id="kpis"></div>
   <div style="margin-top:14px"><div class="note" id="ckText"></div><div class="bar"><i id="ckBar" style="width:0"></i></div></div>
   <svg id="eq" class="eq" role="img" aria-label="Cumulative profit by day"></svg>
@@ -420,24 +421,26 @@ let rows=[],db=null,uid=null,coll=null;
 const COLS=['date','side','atr','range_pts','signal_close_et','qty','entry','exit','exit_reason','pnl_usd','followed_rules','notes'];
 const isNT=r=>String(r.exit_reason).startsWith('NO_TRADE');
 const pnlOf=(side,qty,en,ex)=>qty*((ex-en)*(side==='long'?1:-1)*PV-COMM);
+let jSrc='paper';
+const isSim=r=>r.source==='sim';
 function renderJournal(){
   rows.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.ts||0)-(b.ts||0));
-  const tr=rows.filter(r=>!isNT(r)),days=[...new Set(rows.map(r=>r.date))];
-  const byDay={};for(const r of rows)byDay[r.date]=(byDay[r.date]||0)+(+r.pnl_usd||0);
+  const V=rows.filter(r=>jSrc==='sim'?isSim(r):!isSim(r));const tr=V.filter(r=>!isNT(r)),days=[...new Set(V.map(r=>r.date))];
+  const byDay={};for(const r of V)byDay[r.date]=(byDay[r.date]||0)+(+r.pnl_usd||0);
   let eq=0,pk=0,dd=0;const curve=days.map(d=>{eq+=byDay[d];pk=Math.max(pk,eq);dd=Math.min(dd,eq-pk);return eq});
-  const wins=tr.filter(r=>r.pnl_usd>0).length,viol=rows.filter(r=>String(r.followed_rules).toUpperCase().startsWith('N')).length;
+  const wins=tr.filter(r=>r.pnl_usd>0).length,viol=V.filter(r=>String(r.followed_rules).toUpperCase().startsWith('N')).length;
   const tot=tr.reduce((s,r)=>s+(+r.pnl_usd||0),0),avg=tr.length?tot/tr.length:0;
-  $('kpis').innerHTML=[['Days logged',days.length],['Trades',tr.length],['Win rate',tr.length?Math.round(100*wins/tr.length)+'%':'—'],['Total',usd(tot)],['Avg per trade',tr.length?usd(avg):'—'],['Max drawdown',usd(dd)],['Rule breaks',rows.length?Math.round(100*viol/rows.length)+'%':'—']]
+  $('kpis').innerHTML=[['Days logged',days.length],['Trades',tr.length],['Win rate',tr.length?Math.round(100*wins/tr.length)+'%':'—'],['Total',usd(tot)],['Avg per trade',tr.length?usd(avg):'—'],['Max drawdown',usd(dd)],['Rule breaks',V.length?Math.round(100*viol/V.length)+'%':'—']]
     .map(([k,v])=>`<div><b>${esc(v)}</b><span>${k}</span></div>`).join('');
   const n=tr.length;$('ckBar').style.width=Math.min(100,100*n/60)+'%';
-  $('ckText').textContent=n>=60?((avg>0&&dd>-1500&&viol/rows.length<=0.1)?'Checkpoint reached: criteria met. CONTINUE.':'Checkpoint reached: criteria not met. STOP and review.'):`${n} of 60 trades to the first checkpoint.`;
+  $('ckText').textContent=jSrc==='sim'?'Sim trades are practice: they do not count toward the 60-trade checkpoint.':n>=60?((avg>0&&dd>-1500&&viol/V.length<=0.1)?'Checkpoint reached: criteria met. CONTINUE.':'Checkpoint reached: criteria not met. STOP and review.'):`${n} of 60 trades to the first checkpoint.`;
   const svg=$('eq'),W=svg.clientWidth||600,H=curve.length>1?160:40;let s='';
   if(curve.length>1){const lo=Math.min(0,...curve),hi=Math.max(0,...curve),sp=(hi-lo)||1,X=i=>10+(W-20)*i/(curve.length-1),Y=v=>10+(H-30)*(1-(v-lo)/sp);
     s=`<line x1="10" x2="${W-10}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)"/><polyline fill="none" stroke="var(--or)" stroke-width="3" points="${curve.map((v,i)=>X(i)+','+Y(v)).join(' ')}"/><text x="${W-12}" y="${Y(curve.at(-1))-8}" text-anchor="end" fill="var(--ink)" font-size="14" font-weight="600">${esc(usd(curve.at(-1)))}</text>`}
   else s=`<text x="0" y="24" fill="var(--mut)" font-size="14">The equity line appears after two logged days.</text>`;
   svg.style.height=curve.length>1?'160px':'40px';
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
-  $('jRows').innerHTML=rows.length?[...rows].reverse().map(r=>{const p=+r.pnl_usd||0;return `<tr><td>${esc(r.date)}</td><td>${esc(isNT(r)?r.exit_reason.replace('NO_TRADE:','No trade: '):r.exit_reason)}</td><td>${esc(r.side||'')}</td><td>${esc(r.qty||'')}</td><td>${esc(r.entry??'')}</td><td>${esc(r.exit??'')}</td><td class="${p>0?'p':p<0?'n':''}">${isNT(r)?'':esc(usd(p))}</td><td>${esc(r.followed_rules)}</td><td style="white-space:normal">${esc(r.notes||'')}</td><td><button type="button" data-del="${esc(r.id)}" aria-label="Delete ${esc(r.date)}">Delete</button></td></tr>`}).join(''):`<tr><td colspan="10" class="note empty">No days logged yet. Log every session, including no-trade days.</td></tr>`;}
+  $('jRows').innerHTML=V.length?[...V].reverse().map(r=>{const p=+r.pnl_usd||0;return `<tr><td>${esc(r.date)}</td><td>${esc(isNT(r)?r.exit_reason.replace('NO_TRADE:','No trade: '):r.exit_reason)}</td><td>${esc(r.side||'')}</td><td>${esc(r.qty||'')}</td><td>${esc(r.entry??'')}</td><td>${esc(r.exit??'')}</td><td class="${p>0?'p':p<0?'n':''}">${isNT(r)?'':esc(usd(p))}</td><td>${esc(r.followed_rules)}</td><td style="white-space:normal">${esc(r.notes||'')}</td><td><button type="button" data-del="${esc(r.id)}" aria-label="Delete ${esc(r.date)}">Delete</button></td></tr>`}).join(''):`<tr><td colspan="10" class="note empty">No days logged yet. Log every session, including no-trade days.</td></tr>`;}
 const ero=new ResizeObserver(()=>{if(!$('v-journal').hidden)renderJournal()});ero.observe($('eq'));
 function jPreview(){const r=$('jReason').value;if(r.startsWith('NT')){$('jPnl').textContent='No-trade day: P&L $0.';return}
   const p=pnlOf($('jSide').value,+$('jQty').value,+$('jEntry').value,+$('jExit').value);$('jPnl').textContent=Number.isFinite(p)&&$('jEntry').value&&$('jExit').value?`P&L after commission: ${usd(p)}`:''}
@@ -456,8 +459,9 @@ $('jf').addEventListener('submit',async ev=>{ev.preventDefault();const reason=$(
 $('jRows').addEventListener('click',async ev=>{const id=ev.target.dataset.del;if(!id)return;const r=rows.find(x=>x.id===id);
   if(ev.target.dataset.armed!=='1'){ev.target.dataset.armed='1';ev.target.textContent='Confirm';setTimeout(()=>{ev.target.dataset.armed='';ev.target.textContent='Delete'},3000);return}
   rows=rows.filter(x=>x.id!==id);renderJournal();try{if(coll)await coll.doc(id).delete();else ls.set('orb.journal',rows);toast('Deleted '+r.date)}catch(e){toast('Delete failed')}});
-const csv=()=>[COLS.join(',')].concat(rows.map(r=>COLS.map(c=>{const v=String(r[c]??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(','))).join('\n');
+const csv=()=>[COLS.join(',')].concat(rows.filter(r=>!isSim(r)).map(r=>COLS.map(c=>{const v=String(r[c]??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(','))).join('\n');
 $('cpCsv').onclick=async()=>{try{await navigator.clipboard.writeText(csv());toast('CSV copied')}catch(e){toast('Copy blocked by the browser')}};
+$('jSrc').onclick=e=>{const v=e.target.dataset.s;if(!v)return;jSrc=v;for(const b of $('jSrc').children)b.setAttribute('aria-pressed',b.dataset.s===v);renderJournal()};
 let dl=null;$('dlCsv').onclick=async()=>{try{await dl.save({filename:'paper_orb.csv',data:csv()});}catch(e){toast('Download declined')}};
 
 /* ---------- strategies ---------- */
@@ -529,6 +533,7 @@ const sgn$=x=>(x>0?'+':'')+usd(x);
 function addWd(s,k){const d=new Date(s+'T12:00:00Z');let n=Math.abs(k);const st=Math.sign(k);while(n>0){d.setUTCDate(d.getUTCDate()+st);const w=d.getUTCDay();if(w&&w<6)n--}return d.toISOString().slice(0,10)}
 const newAcct=atr=>({v:1,bal:R.start,floor:R.start-R.dd,trades:[],days:[],failed:false,seed:Math.floor(Math.random()*2**31),day:0,atr:atr||860,d0:etParts(new Date()).date,savedAt:0});
 let A=ls.get('orb.sim',null);if(!A||A.v!==1)A=newAcct();
+const fixIds=()=>{for(const t of A.trades)if(!t.id)t.id='s'+t.d+t.t1+Math.floor(Math.random()*1e6)};fixIds();
 let SS={},pos=null,last=0,chart=null,candles=null,vol=null,simDoc=null,timer=null,playing=false,spd=5,tf=5,unit='p',termOn=false;
 const PL={};
 const flatPos=()=>({q:0,avg:0,stop:null,tgt:null,inQ:0,inSum:0,outQ:0,outSum:0,real:0,comm:0,risk0:0,side:0,be:false,t0:''});
@@ -623,7 +628,7 @@ function be(){if(!pos.q){toast('No open position');return}const s=Math.sign(pos.
 function flatten(why){if(!pos.q){if(why==='Flatten')toast('Already flat');return}const s=Math.sign(pos.q);fill(-s,Math.abs(pos.q),last-s*TICK,why)}
 function closeOne(){if(!pos.q)return;const s=Math.sign(pos.q);fill(-s,1,last-s*TICK,'Partial')}
 function closeTrade(why){const e=pos.inSum/pos.inQ,x=pos.outSum/pos.outQ,net=pos.real-pos.comm;
-  A.trades.push({d:SS.cur.date,t0:pos.t0,t1:clockOf(SS.j),side:pos.side,q:pos.inQ,e:q(e*100)/100,x:q(x*100)/100,pts:(x-e)*pos.side,net:Math.round(net*100)/100,r:pos.risk0?net/pos.risk0:null,why,eq:A.bal,fl:A.floor});
+  A.trades.push({id:'s'+Date.now().toString(36)+Math.floor(Math.random()*1e4),atr:Math.round(SS.atr*4)/4,rng:SS.orb.h!=null?SS.orb.h-SS.orb.l:'',d:SS.cur.date,t0:pos.t0,t1:clockOf(SS.j),side:pos.side,q:pos.inQ,e:q(e*100)/100,x:q(x*100)/100,pts:(x-e)*pos.side,net:Math.round(net*100)/100,r:pos.risk0?net/pos.risk0:null,why,eq:A.bal,fl:A.floor});
   if(A.trades.length>300)A.trades=A.trades.slice(-300);SS.dayN++;pos=flatPos();drawLines();saveSim();renderHist();drawEq()}
 function mtm(){const un=pos.q?(last-pos.avg)*pos.q*PV:0,eq=A.bal+un;
   if(!A.failed&&eq<=A.floor){A.failed=true;flatten('Floor');saveSim();over('fail');return}
@@ -647,7 +652,15 @@ function renderPos(un){if(un==null)un=pos.q?(last-pos.avg)*pos.q*PV:0;const P=$(
 function renderHist(){const T=A.trades.slice().reverse(),P=$('pHist');
   if(!T.length){P.innerHTML='<p class="note" style="margin:0">No simulated trades yet.</p>';return}
   const w=T.filter(t=>t.net>0).length,tot=T.reduce((a,t)=>a+t.net,0);
-  P.innerHTML=`<p class="note" style="margin:0 0 8px">${T.length} trades · win rate ${Math.round(w/T.length*100)}% · net ${sgn$(tot)} · avg ${sgn$(tot/T.length)}</p><div class="scroll"><table class="stack"><thead><tr><th>Day</th><th>Time</th><th>Side</th><th>Qty</th><th>Entry</th><th>Exit</th><th>Points</th><th>Net</th><th>R</th><th>Exit by</th></tr></thead><tbody>${T.slice(0,100).map(t=>`<tr><td>${esc(t.d.slice(5))}</td><td class="num">${esc(t.t0)}–${esc(t.t1)}</td><td>${t.side>0?'Long':'Short'}</td><td class="num">${t.q}</td><td class="num">${fmtP(t.e)}</td><td class="num">${fmtP(t.x)}</td><td class="num">${f2(t.pts)}</td><td class="num ${t.net>=0?'p':'n'}">${sgn$(t.net)}</td><td class="num">${t.r==null?'—':t.r.toFixed(2)}</td><td>${esc(t.why)}</td></tr>`).join('')}</tbody></table></div>`}
+  const un=T.filter(t=>!t.lg).length;
+  P.innerHTML=`<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 8px"><p class="note" style="margin:0;flex:1">${T.length} trades · win rate ${Math.round(w/T.length*100)}% · net ${sgn$(tot)} · avg ${sgn$(tot/T.length)}</p><button type="button" id="bLogAll" ${un?'':'disabled'}>${un?`Log ${un} to journal`:'All logged'}</button></div><div class="scroll"><table class="stack"><thead><tr><th>Day</th><th>Time</th><th>Side</th><th>Qty</th><th>Entry</th><th>Exit</th><th>Points</th><th>Net</th><th>R</th><th>Exit by</th><th>Journal</th></tr></thead><tbody>${T.slice(0,100).map(t=>`<tr><td>${esc(t.d.slice(5))}</td><td class="num">${esc(t.t0)}–${esc(t.t1)}</td><td>${t.side>0?'Long':'Short'}</td><td class="num">${t.q}</td><td class="num">${fmtP(t.e)}</td><td class="num">${fmtP(t.x)}</td><td class="num">${f2(t.pts)}</td><td class="num ${t.net>=0?'p':'n'}">${sgn$(t.net)}</td><td class="num">${t.r==null?'—':t.r.toFixed(2)}</td><td>${esc(t.why)}</td><td>${t.lg?'Logged':`<button type="button" data-log="${esc(t.id)}" style="min-height:36px;padding:4px 10px;font-size:14px">Log</button>`}</td></tr>`).join('')}</tbody></table></div>`}
+const WHY={TP:'TP',SL:'SL',BE:'BE','Flat 15:49':'FLAT',Floor:'FLAT'};
+async function logSim(list){let n=0;for(const t of list){if(t.lg)continue;
+    const r={id:t.id,ts:Date.now()+n,source:'sim',date:t.d,side:t.side>0?'long':'short',qty:t.q,entry:t.e,exit:t.x,exit_reason:WHY[t.why]||'MANUAL',pnl_usd:t.net,
+      atr:t.atr??'',range_pts:t.rng??'',signal_close_et:'',followed_rules:'Y',notes:`SIM ${t.t0}–${t.t1}, exit by ${t.why}`};
+    rows=rows.filter(x=>x.id!==r.id);rows.push(r);try{await save(r);t.lg=true;n++}catch(e){toast('Could not save to the journal');break}}
+  saveSim();renderHist();if(!$('v-journal').hidden)renderJournal();if(n)toast(`Logged ${n} sim trade${n>1?'s':''} to the journal (Sim trades view)`)}
+$('pHist').onclick=e=>{if(e.target.id==='bLogAll')logSim(A.trades);const id=e.target.dataset.log;if(id)logSim(A.trades.filter(t=>t.id===id))};
 function drawEq(){const sv=$('eqSvg');if(!sv||$('pEq').hidden)return;const W=sv.clientWidth||600,H=200,pad=40;
   const pts=[{eq:R.start,fl:R.start-R.dd}].concat(A.trades.map(t=>({eq:t.eq,fl:t.fl})));
   const vals=pts.flatMap(p=>[p.eq,p.fl]),lo=Math.min(...vals)-100,hi=Math.max(...vals,R.start+R.target*0.2)+100;
@@ -715,7 +728,7 @@ $('store').textContent='Saved in this browser only until account storage connect
   calDoc=db.collection('data/users/'+uid+'/lists/cal').doc('week');
   simDoc=db.collection('data/users/'+uid+'/lists/sim').doc('acct');
   simDoc.onSnapshot(sn=>{if(!sn.exists){if(!sn.metadata?.fromCache)saveSim();return}const v=JSON.parse(JSON.stringify(sn.data()||{}));
-    if(v.v===1&&(v.savedAt||0)>(A.savedAt||0)&&!pos.q&&SS.j<0){A=v;ls.set('orb.sim',A);buildAll();if(candles){PLclear();renderChart()}termUI();over(A.failed?'fail':'ready')}},()=>{});
+    if(v.v===1&&(v.savedAt||0)>(A.savedAt||0)&&!pos.q&&SS.j<0){A=v;fixIds();ls.set('orb.sim',A);buildAll();if(candles){PLclear();renderChart()}termUI();over(A.failed?'fail':'ready')}},()=>{});
   calDoc.onSnapshot(sn=>{if(sn.exists){const v=sn.data();if(Array.isArray(v.events)){CAL={events:v.events.map(x=>Object.assign({},x)),read_at:v.read_at||'',source:v.source||''};ls.set('orb.cal',CAL);renderCal()}}
     else if(!sn.metadata?.fromCache&&CAL.events.length){calDoc.set(CAL).catch(()=>{})}},()=>{});
   const timer=setTimeout(()=>{$('store').textContent='Account storage is slow to answer; showing this browser’s copy.'},10000);
