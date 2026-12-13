@@ -124,8 +124,12 @@ button.new{background:#089981;border-color:#089981;color:#fff}button.new:hover{b
 #dpop .swb{width:26px;height:26px;min-height:0!important;padding:0;border-radius:50%;border:2px solid transparent}#dpop .swb[aria-pressed=true]{border-color:#fff}
 .drop{display:grid;justify-items:center;gap:8px;padding:22px;border:2px dashed var(--line);border-radius:10px;text-align:center}.drop.on{border-color:var(--or);background:rgba(41,98,255,.08)}
 .mrh{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.mrb{display:flex;gap:8px}.mrb button{min-width:96px}
-.rules .mr[role=button]{cursor:pointer;outline:1px dashed var(--mut)}.rules .mr.pick{outline:2px solid #F23645;background:rgba(242,54,69,.12)}
-.rules .mrnew{display:grid;gap:8px;align-content:start;padding:16px;border-radius:10px;background:var(--pale);outline:1px dashed #089981}.rules .mrnew div{padding:0;background:none;border-radius:0}.mrnew .h span{white-space:nowrap}.mrnew .h{display:flex;align-items:center;gap:6px;font-weight:600;font-size:18px}.mrnew input{margin:0;min-height:38px;font-weight:600}.mrnew textarea{margin:0;min-height:96px}.mrnew .b{display:flex;gap:8px}#rMine{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}.mrf{display:grid;gap:10px;margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.us{margin-top:18px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.us .rules{margin-top:10px}
+.us[role=button]{cursor:pointer;outline:1px dashed var(--mut)}.us.pick{outline:2px solid #F23645;background:rgba(242,54,69,.08)}
+.ush{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.ush h3{flex:1;font-size:19px;margin:0}.ush small{color:var(--mut);font:13px var(--mono)}
+.us.ed{outline:1px dashed #089981}.us.ed .ti{flex:1;margin:0;min-height:42px;font-size:17px;font-weight:600}.us.ed textarea{margin:0;min-height:96px;width:100%}.us.ed .rules h3{margin-bottom:8px}
+.sth{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;font-size:19px}
+.uchk{grid-column:1/-1;margin:4px 0 0;padding:0;list-style:none;font-size:14px}.uchk .ok{color:var(--up)}.uchk .no{color:var(--dn)}
 button.buy{background:#089981;border-color:#089981;color:#fff}button.buy:hover{background:#0BB396;border-color:#0BB396}
 button.sell{background:#F23645;border-color:#F23645;color:#fff}button.sell:hover{background:#FF4D5C;border-color:#FF4D5C}
 button.ghost{border-color:var(--line)}
@@ -329,6 +333,7 @@ footer{font-size:14px;color:var(--mut)}
 
 <section id="v-rules" class="band" hidden><div class="wrap">
   <h2>The rules, in order</h2>
+  <h3 class="sth">ORB · 15m range, ATR version <span class="chip live">Paper trading</span></h3>
   <p class="note">From <code>rules/rulebook.md</code> §3b and <code>orb_atr</code> in <code>rules/params.yaml</code>. ATR = mean true range of the prior 14 RTH sessions.</p>
   <div class="rules">
     <div><h3>1 · Range</h3><ul><li>High and low of 09:30–09:45 ET.</li><li>Skip the day if wider than 0.27 × ATR.</li></ul></div>
@@ -339,16 +344,19 @@ footer{font-size:14px;color:var(--mut)}
     <div><h3>6 · Checkpoint</h3><ul><li>After 60 trades: continue only if average $/trade &gt; 0, max drawdown better than −$1,500 and rule breaks ≤ 10%.</li><li>Backtest (in-sample): ~0.45 trades/day, 27% wins, −$0.6/day.</li></ul></div>
   </div>
   <p class="note" style="margin-top:16px">Check the calendar yourself for 10:00 releases (JOLTS, consumer sentiment) and FOMC/CPI/NFP days. Confirm MFFU limits in their help centre before any live use.</p>
-  <div style="margin-top:32px"><div class="mrh"><h2>Your rules</h2><div class="mrb"><button type="button" class="new" id="rNew">New</button><button type="button" class="del" id="rDel">Delete</button></div></div>
-    <p class="note">Your own rules and reminders, saved to your account. They do not change <code>rulebook.md</code>, the ORB signal or the sizing.</p>
-    <p class="note" id="rHint" hidden>Tap the rules to remove, then press Delete.</p>
-    <div class="rules" id="rMine"></div></div>
+  <div style="margin-top:32px"><div class="mrh"><h2>Your strategies</h2><div class="mrb"><button type="button" class="new" id="rNew">New</button><button type="button" class="del" id="rDel">Delete</button></div></div>
+    <p class="note">Build your own rule set with the same six steps. Saved to your account and listed under Strategies. They do not change <code>rulebook.md</code>, the ORB signal or the sizing.</p>
+    <p class="note" id="rHint" hidden>Tap the strategies to remove, then press Delete.</p>
+    <div id="rMine"></div></div>
 </div></section>
 
 <section id="v-strategies" class="band" hidden><div class="wrap">
   <h2>Nothing tested so far has an edge after costs</h2>
   <p class="note">Every strategy folder in <code>strategies/</code> of the repo, with its verdict. In-sample 2021–2024, validation 2025–mid-2026; the holdout is untouched.</p>
   <div class="strats" id="strats"></div>
+  <h2 style="margin-top:32px">Your strategies</h2>
+  <p class="note"><b>Validate</b> checks that each of the six steps is filled in and that the rules fit the account (closed-bar signal, a stop, max 3 MNQ, risk within $175, flat before 16:00 ET, a checkpoint). It is not a backtest: ask Claude to backtest a strategy by its title. You can validate once per saved version; Edit &amp; save opens it again.</p>
+  <div class="strats" id="ustrats"></div>
 </div></section>
 
 <section id="v-commands" class="band" hidden><div class="wrap">
@@ -948,24 +956,52 @@ document.addEventListener('keydown',e=>{if(!termOn||e.ctrlKey||e.metaKey||e.altK
 buildAll();$('oSL').value=q(R.stop*SS.atr);$('oTP').value=q(R.tgt*SS.atr);setQty(Math.max(1,Math.min(3,Math.floor(R.risk/(q(R.stop*SS.atr)*PV)))));
 termUI();over(A.failed?'fail':'ready');renderPos();
 
-/* ---------- personal rules ---------- */
-let MR=ls.get('orb.rules',{items:[],savedAt:0}),ruleDoc=null,mrSel=false,mrNew=false;const mrPick=new Set();
+/* ---------- your strategies (six fixed steps) ---------- */
+const SECS=['Range','Signal','Entry','Exits','Day limits','Checkpoint'];
+const HINT=['e.g. High and low of 09:30–09:45 ET','e.g. First 5m bar closing beyond the range, 09:50–11:00','e.g. Market at the next bar open; size = min(3, floor($175 ÷ stop $))','e.g. Stop 0.08 × ATR, target 0.16 × ATR','e.g. One win and done; flat by 15:50 ET','e.g. After 60 trades: continue only if average $/trade > 0'];
+let MR=ls.get('orb.rules',{items:[],savedAt:0}),ruleDoc=null,mrSel=false,mrEdit=null;const mrPick=new Set();
+const fixMR=()=>{MR.items=(MR.items||[]).map(r=>r.secs?r:{id:r.id,title:r.title,secs:[r.lines||[],[],[],[],[],[]],ver:1,edited:r.at||''})};fixMR();
 function mrSave(){MR.savedAt=Date.now();ls.set('orb.rules',MR);if(ruleDoc)ruleDoc.set(JSON.parse(JSON.stringify(MR))).catch(()=>{})}
-function mrRender(){const it=MR.items||[];const nc=mrNew?`<form class="mrnew" id="rForm"><div class="h"><span>${it.length+7} ·</span><input id="rTitle" maxlength="80" autocomplete="off" placeholder="Rule title" aria-label="Rule title"></div><textarea id="rBody" placeholder="One rule per line, e.g.&#10;Walk away after 2 losses&#10;No trades before 09:50" aria-label="Rules, one per line"></textarea><div class="b"><button type="submit" class="new">Save</button><button type="button" class="ghost" id="rCancel">Cancel</button></div></form>`:'';
-  $('rMine').innerHTML=(it.length?it.map((r,i)=>{const on=mrPick.has(r.id);return `<div class="mr${on?' pick':''}" data-id="${esc(r.id)}"${mrSel?` role="button" tabindex="0" aria-pressed="${on}"`:''}><h3>${i+7} · ${esc(r.title)}</h3><ul>${(r.lines||[]).map(l=>`<li>${esc(l)}</li>`).join('')}</ul></div>`}).join(''):mrNew?'':'<p class="note">No rules of your own yet. Press New to add one.</p>')+nc;
-  const b=$('rDel');b.textContent=!mrSel?'Delete':!mrPick.size?'Cancel':b.dataset.armed==='1'?`Tap again to delete ${mrPick.size}`:`Delete ${mrPick.size}`;$('rHint').hidden=!mrSel}
-$('rNew').onclick=()=>{mrSel=false;mrPick.clear();$('rDel').dataset.armed='';mrNew=true;mrRender();$('rTitle').focus()};
-$('rMine').addEventListener('click',e=>{if(e.target.id==='rCancel'){mrNew=false;mrRender()}});
-$('rMine').addEventListener('submit',e=>{e.preventDefault();const t=$('rTitle').value.trim(),ln=$('rBody').value.split('\n').map(x=>x.trim()).filter(Boolean);
-  if(!t||!ln.length){toast('Add a title and at least one line');return}
-  MR.items=(MR.items||[]).concat([{id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:t.slice(0,80),lines:ln.slice(0,12).map(x=>x.slice(0,200)),at:new Date().toISOString().slice(0,10)}]);
-  mrNew=false;mrSave();mrRender();toast('Rule added')});
-$('rDel').onclick=()=>{const b=$('rDel');if(!mrSel){if(!(MR.items||[]).length){toast('No rules of your own to delete');return}mrSel=true;mrNew=false;mrRender();return}
+const today=()=>new Date().toISOString().slice(0,10);
+function edHTML(r){return `<form class="us ed" id="rForm" data-id="${r?esc(r.id):''}"><div class="ush"><input class="ti" id="rTitle" maxlength="80" autocomplete="off" placeholder="Strategy title, e.g. ORB 30m, VWAP version" aria-label="Strategy title" value="${r?esc(r.title):''}"></div>
+  <div class="rules">${SECS.map((n,k)=>`<div><h3>${k+1} · ${n}</h3><textarea data-s="${k}" aria-label="${n}, one rule per line" placeholder="One rule per line&#10;${esc(HINT[k])}">${r?esc((r.secs[k]||[]).join('\n')):''}</textarea></div>`).join('')}</div>
+  <div class="mrb" style="margin-top:12px"><button type="submit" class="new">Save</button><button type="button" class="ghost" data-a="cancel">Cancel</button></div></form>`}
+function mrRender(){const it=MR.items||[];
+  $('rMine').innerHTML=it.map(r=>{if(mrEdit===r.id)return edHTML(r);const on=mrPick.has(r.id);
+    return `<div class="us${on?' pick':''}" data-id="${esc(r.id)}"${mrSel?` role="button" tabindex="0" aria-pressed="${on}"`:''}><div class="ush"><h3>${esc(r.title)}</h3><small>v${r.ver} · ${esc(r.edited||'')}</small>${mrSel?'':`<button type="button" data-a="edit" data-id="${esc(r.id)}">Edit</button>`}</div>
+    <div class="rules">${SECS.map((n,k)=>`<div><h3>${k+1} · ${n}</h3>${(r.secs[k]||[]).length?`<ul>${r.secs[k].map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`:'<p class="note" style="margin:0">Not set</p>'}</div>`).join('')}</div></div>`}).join('')
+    +(mrEdit==='new'?edHTML(null):'')+(!it.length&&mrEdit!=='new'?'<p class="note">No strategies of your own yet. Press New to build one.</p>':'');
+  const b=$('rDel');b.textContent=!mrSel?'Delete':!mrPick.size?'Cancel':b.dataset.armed==='1'?`Tap again to delete ${mrPick.size}`:`Delete ${mrPick.size}`;$('rHint').hidden=!mrSel;usRender()}
+function usRender(){const el=$('ustrats');if(!el)return;const it=MR.items||[];
+  el.innerHTML=it.length?it.map(r=>{const v=r.val&&r.val.ver===r.ver?r.val:null,bad=v?v.checks.filter(c=>!c[1]).length:0;
+    return `<div class="st"><div><b>${esc(r.title)}</b><small>Your strategy · v${r.ver} · edited ${esc(r.edited||'')}</small></div><div>${esc((r.secs[1]||[])[0]||'No signal written yet.')}</div>
+    ${v?`<span class="chip ${bad?'bad':'live'}">${bad?bad+' issue'+(bad>1?'s':''):'Checks passed'}</span>`:`<button type="button" class="acc" data-val="${esc(r.id)}">Validate</button>`}
+    ${v?`<ul class="uchk">${v.checks.map(c=>`<li class="${c[1]?'ok':'no'}">${c[1]?'✓':'✗'} ${esc(c[0])}</li>`).join('')}<li class="note">Validated ${esc(v.at)} for v${v.ver}. Edit &amp; save to validate again.</li></ul>`:''}</div>`}).join('')
+    :'<p class="note">None yet. Build one under Rules → Your strategies.</p>'}
+function checks(r){const S=r.secs.map(x=>x.join(' ').toLowerCase()),all=S.join(' '),tm=t=>[...t.matchAll(/\b(\d{1,2}):(\d{2})\b/g)].map(m=>+m[1]*60+ +m[2]);
+  const usd=[...S[2].matchAll(/\$\s?(\d[\d,]*)/g)].map(m=>+m[1].replace(/,/g,'')),qty=[...all.matchAll(/(\d+)\s*(?:mnq|contracts?)/g)].map(m=>+m[1]).concat([...all.matchAll(/min\(\s*(\d+)/g)].map(m=>+m[1]));
+  const flat=tm(S[4]).filter(x=>x>=12*60);
+  return [['All six steps filled in',S.every(x=>x.trim())],['Range has a time window',tm(S[0]).length>0],['Signal uses a closed bar',/clos/.test(S[1])],
+    ['Entry says how size is set',/size|contract|mnq|\$/.test(S[2])],['Risk within $175 per trade',usd.every(x=>x<=175)],['Max 3 MNQ',qty.every(x=>x<=3)],
+    ['Exits include a stop',/stop/.test(S[3])],['Flat before 16:00 ET',/flat/.test(S[4])&&flat.length>0&&flat.every(x=>x<16*60)],['Checkpoint has a trade count',/\d/.test(S[5])]]}
+$('ustrats').onclick=e=>{const id=e.target.dataset.val;if(!id)return;const r=(MR.items||[]).find(x=>x.id===id);if(!r||(r.val&&r.val.ver===r.ver))return;
+  const c=checks(r);r.val={ver:r.ver,at:today(),checks:c,ok:c.every(x=>x[1])};mrSave();usRender();toast(r.val.ok?'Checks passed':'Validated: see the issues listed')};
+$('rNew').onclick=()=>{mrSel=false;mrPick.clear();$('rDel').dataset.armed='';mrEdit='new';mrRender();$('rTitle').focus()};
+$('rMine').addEventListener('click',e=>{const a=e.target.dataset.a;
+  if(a==='cancel'){mrEdit=null;mrRender();return}
+  if(a==='edit'){mrEdit=e.target.dataset.id;mrRender();$('rTitle').focus();return}
+  if(!mrSel)return;const c=e.target.closest('.us');if(!c)return;const id=c.dataset.id;mrPick.has(id)?mrPick.delete(id):mrPick.add(id);$('rDel').dataset.armed='';mrRender()});
+$('rMine').addEventListener('submit',e=>{e.preventDefault();const f=e.target,t=$('rTitle').value.trim();
+  const secs=SECS.map((n,k)=>f.querySelector(`[data-s="${k}"]`).value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,12).map(x=>x.slice(0,200)));
+  if(!t){toast('Give the strategy a title');return}if(!secs.some(x=>x.length)){toast('Write at least one rule');return}
+  const id=f.dataset.id;if(id){const r=MR.items.find(x=>x.id===id);if(r){Object.assign(r,{title:t.slice(0,80),secs,ver:(r.ver||1)+1,edited:today()});delete r.val}}
+  else MR.items=(MR.items||[]).concat([{id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:t.slice(0,80),secs,ver:1,edited:today()}]);
+  mrEdit=null;mrSave();mrRender();toast(id?'Saved: validate it again under Strategies':'Strategy added: see the Strategies tab')});
+$('rDel').onclick=()=>{const b=$('rDel');if(!mrSel){if(!(MR.items||[]).length){toast('No strategies of your own to delete');return}mrSel=true;mrEdit=null;mrRender();return}
   if(!mrPick.size){mrSel=false;mrRender();return}
   if(b.dataset.armed!=='1'){b.dataset.armed='1';mrRender();setTimeout(()=>{if(b.dataset.armed==='1'){b.dataset.armed='';mrRender()}},3000);return}
-  b.dataset.armed='';const n=mrPick.size;MR.items=MR.items.filter(r=>!mrPick.has(r.id));mrPick.clear();mrSel=false;mrSave();mrRender();toast(`${n} rule${n>1?'s':''} deleted`)};
-$('rMine').onclick=e=>{if(!mrSel)return;const c=e.target.closest('.mr');if(!c)return;const id=c.dataset.id;mrPick.has(id)?mrPick.delete(id):mrPick.add(id);$('rDel').dataset.armed='';mrRender()};
-$('rMine').onkeydown=e=>{const c=e.target.closest('.mr');if(mrSel&&c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();c.click()}};
+  b.dataset.armed='';const n=mrPick.size;MR.items=MR.items.filter(r=>!mrPick.has(r.id));mrPick.clear();mrSel=false;mrSave();mrRender();toast(`${n} strateg${n>1?'ies':'y'} deleted`)};
+$('rMine').onkeydown=e=>{const c=e.target.closest&&e.target.closest('.us');if(mrSel&&c&&!c.classList.contains('ed')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();c.click()}};
 mrRender();
 
 /* ---------- boot ---------- */
@@ -981,7 +1017,7 @@ $('store').textContent='Saved in this browser only until account storage connect
   simDoc=db.collection('data/users/'+uid+'/lists/sim').doc('acct');
   ruleDoc=db.collection('data/users/'+uid+'/lists/rules').doc('mine');
   ruleDoc.onSnapshot(sn=>{if(!sn.exists){if(!sn.metadata?.fromCache&&(MR.items||[]).length)mrSave();return}const v=JSON.parse(JSON.stringify(sn.data()||{}));
-    if(Array.isArray(v.items)&&(v.savedAt||0)>(MR.savedAt||0)){MR=v;ls.set('orb.rules',MR);mrRender()}},()=>{});
+    if(Array.isArray(v.items)&&(v.savedAt||0)>(MR.savedAt||0)){MR=v;fixMR();ls.set('orb.rules',MR);if(!mrEdit)mrRender();else usRender()}},()=>{});
   simDoc.onSnapshot(sn=>{if(!sn.exists){if(!sn.metadata?.fromCache)saveSim();return}const v=JSON.parse(JSON.stringify(sn.data()||{}));
     migrate(v);if(v.v===2&&(v.savedAt||0)>(A.savedAt||0)&&!pos.q&&SS.j<0){A=v;fixIds();ls.set('orb.sim',A);buildAll();if(candles){PLclear();renderChart()}termUI();over(A.failed?'fail':'ready')}},()=>{});
   calDoc.onSnapshot(sn=>{if(sn.exists){const v=sn.data();if(Array.isArray(v.events)){CAL={events:v.events.map(x=>Object.assign({},x)),read_at:v.read_at||'',source:v.source||''};ls.set('orb.cal',CAL);renderCal()}}
