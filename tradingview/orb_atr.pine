@@ -1,7 +1,8 @@
 //@version=5
 // ORB (ATR units) levels for the paper test, rules v0.6 orb_atr (rules/params.yaml).
 // Use on MNQ, 5-minute chart, exchange time. Draws levels and fires alerts only:
-// it places no orders. Kill switch, day limits and FOMC/ISM days are still manual.
+// it places no orders. ISM days are automatic; kill switch, day limits and FOMC stay manual.
+// For news on the chart: chart Settings > Events > Economic events (filter: USD / high impact).
 indicator("ORB ATR levels (v0.6)", overlay=true, max_lines_count=100, max_labels_count=100)
 
 atrN     = input.int(14, "ATR sessions")
@@ -11,7 +12,7 @@ tgtX     = input.float(0.16, "Target ATR x")
 beX      = input.float(0.08, "Breakeven at ATR x")
 riskUsd  = input.float(125, "Risk per trade $")
 maxQty   = input.int(3, "Max contracts")
-skip10   = input.bool(false, "ISM day: skip signals closing 10:00 / 10:05")
+autoIsm  = input.bool(true, "Skip 10:00 / 10:05 signal closes on ISM days (1st and 3rd business day, automatic)")
 tz = "America/New_York"
 
 if timeframe.period != "5"
@@ -61,6 +62,18 @@ else if t > 570 and t < 585
     orL := math.min(orL, low)
 
 rangeOk = not na(atr) and (orH - orL) <= maxRange * atr
+// ISM day = 1st or 3rd weekday of the month (same rule as the cockpit and CLI)
+dom = dayofmonth(time, tz)
+y = year(time, tz)
+mo = month(time, tz)
+bd = 0
+for d = 1 to dom
+    wd = dayofweek(timestamp(tz, y, mo, d, 12, 0))
+    if wd != dayofweek.saturday and wd != dayofweek.sunday
+        bd += 1
+todayWd = dayofweek(time, tz)
+isIsm = todayWd != dayofweek.saturday and todayWd != dayofweek.sunday and (bd == 1 or bd == 3)
+skip10 = autoIsm and isIsm
 closeT = t + 5
 sigWin = closeT >= 590 and closeT <= 660 and not (skip10 and (closeT == 600 or closeT == 605))
 longSig  = rangeOk and sigWin and not done and side == 0 and close > orH and close[1] <= orH
