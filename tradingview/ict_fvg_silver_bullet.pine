@@ -1,0 +1,286 @@
+//@version=5
+// ICT 5m/15m FVG Silver Bullet & NY AM (strategy v1 from the ORB cockpit).
+// Levels, labels and alerts only: it places no orders. Use on MNQ, 5-minute chart.
+//
+// How the rules are turned into code (read before trusting a signal):
+//  - Liquidity pools: London (02:00-05:00 ET) and pre-market (07:00-09:30 ET) high and low.
+//    At 09:30 the nearest untaken high above price is BSL and the nearest low below is SSL.
+//    At 14:00, a side already swept is replaced by the NY AM (09:30-14:00) high or low.
+//  - Windows: NY AM 09:30-11:30 ET and PM Silver Bullet 14:00-15:00 ET. No new entries after 15:30.
+//  - Sweep: price trades beyond the pool. MSS: a 5m close beyond the last confirmed 5m swing
+//    (pivot 2 bars each side) in the other direction, with a displacement body >= x * average body.
+//  - FVG: 3-bar gap of at least "Min FVG size" formed after the sweep, up to one bar after the MSS bar.
+//    Longs need the entry in discount (below 50% of sweep low to leg high); shorts in premium.
+//  - Limit at the FVG proximal edge (or 50% CE). Stop 2 pts beyond the sweep swing (or FVG far edge).
+//    Size = min(3, floor($200 / stop $)). Target 2R, breakeven at 1R.
+//  - Cancel the limit after 3 bars (15 min), when price reaches the target first, or at 15:30.
+//  - Exit on 3 bars without a new favourable extreme, and flat at 15:50.
+//  - Day: max 2 trades, stop after a target hit or 2 losses in a row, or -$400.
+//    Wins, losses and the day's $ are this script's own estimate from bar highs and lows, not your fills.
+// One TradingView alert covers everything: Condition = this indicator, "Any alert() function call".
+indicator("ICT FVG Silver Bullet + NY AM (alerts)", overlay=true, max_lines_count=500, max_labels_count=500, max_boxes_count=500)
+
+riskUsd    = input.float(200, "Risk per trade $")
+maxQty     = input.int(3, "Max contracts", minval=1, maxval=3)
+lowBuffer  = input.bool(false, "Trailing buffer below $1,000 (cap at 1 MNQ)")
+minFvg     = input.float(4.0, "Min FVG size, points")
+dispMult   = input.float(1.5, "Displacement: body >= x * avg body (20)")
+entryMode  = input.string("Proximal edge", "Entry at", options=["Proximal edge", "50% (CE)"])
+stopMode   = input.string("Swing", "Stop beyond", options=["Swing", "FVG far edge"])
+stopPad    = input.float(2.0, "Stop buffer, points")
+rr         = input.float(2.0, "Target R:R")
+cancelBars = input.int(3, "Cancel unfilled limit after N bars")
+chopBars   = input.int(3, "Chop exit after N bars without progress")
+maxTrades  = input.int(2, "Max trades per day")
+dayLoss    = input.float(400, "Daily loss limit $")
+comm       = input.float(1.24, "Round-trip cost per contract $")
+showPools  = input.bool(true, "Show liquidity pools and killzones")
+pv = 2.0
+tz = "America/New_York"
+
+if timeframe.period != "5"
+    runtime.error("Use a 5-minute chart")
+
+t  = hour(time, tz) * 60 + minute(time, tz)   // bar open, ET minutes
+tc = t + 5                                   // bar close, ET minutes
+newDay = dayofmonth(time, tz) != dayofmonth(time[1], tz)
+amWin = t >= 570 and t < 690
+pmWin = t >= 840 and t < 900
+inWin = amWin or pmWin
+
+// ---- series used every bar
+ph = ta.pivothigh(high, 2, 2)
+pl = ta.pivotlow(low, 2, 2)
+body = math.abs(close - open)
+avgBody = ta.sma(body, 20)
+disp = body >= dispMult * nz(avgBody[1], body)
+bullGap = low > high[2] and low - high[2] >= minFvg
+bearGap = high < low[2] and low[2] - high >= minFvg
+
+var float lastSH = na
+var float lastSL = na
+if not na(ph)
+    lastSH := ph
+if not na(pl)
+    lastSL := pl
+
+// ---- liquidity pools
+var float lonH = na
+var float lonL = na
+var float preH = na
+var float preL = na
+var float amH = na
+var float amL = na
+var float bslLvl = na
+var float sslLvl = na
+var bool bslTaken = false
+var bool sslTaken = false
+
+// ---- day and setup state (st: 0 idle, 1 swept, 2 limit working, 3 in trade)
+var int trades = 0
+var int wins = 0
+var int lossRun = 0
+var float dayPnl = 0.0
+var int st = 0
+var int dir = 0
+var float swExt = na
+var float rngExt = na
+var float mssLvl = na
+var int sweepBar = na
+var int mssBar = na
+var float fTop = na
+var float fBot = na
+var int fBar = na
+var float ent = na
+var float stp = na
+var float tgt = na
+var float beLvl = na
+var int qty = 0
+var int pendBar = na
+var int fillBar = na
+var float ext = na
+var int stale = 0
+var bool beDone = false
+
+if newDay
+    lonH := na
+    lonL := na
+    preH := na
+    preL := na
+    amH := na
+    amL := na
+    bslLvl := na
+    sslLvl := na
+    bslTaken := false
+    sslTaken := false
+    trades := 0
+    wins := 0
+    lossRun := 0
+    dayPnl := 0.0
+    st := 0
+    dir := 0
+
+if t >= 120 and t < 300
+    lonH := na(lonH) ? high : math.max(lonH, high)
+    lonL := na(lonL) ? low : math.min(lonL, low)
+if t >= 420 and t < 570
+    preH := na(preH) ? high : math.max(preH, high)
+    preL := na(preL) ? low : math.min(preL, low)
+
+if t == 570
+    float a = na(lonH) or lonH <= open ? na : lonH
+    float b = na(preH) or preH <= open ? na : preH
+    bslLvl := na(a) ? b : na(b) ? a : math.min(a, b)
+    float c = na(lonL) or lonL >= open ? na : lonL
+    float d = na(preL) or preL >= open ? na : preL
+    sslLvl := na(c) ? d : na(d) ? c : math.max(c, d)
+if t == 840
+    if bslTaken or na(bslLvl)
+        bslLvl := amH
+        bslTaken := false
+    if sslTaken or na(sslLvl)
+        sslLvl := amL
+        sslTaken := false
+if t >= 570 and t < 840
+    amH := na(amH) ? high : math.max(amH, high)
+    amL := na(amL) ? low : math.min(amL, low)
+
+canTrade = trades < maxTrades and wins < 1 and lossRun < 2 and dayPnl > -dayLoss and t < 930
+
+// ---- 1. sweep
+bslHit = t >= 570 and not bslTaken and not na(bslLvl) and high > bslLvl
+sslHit = t >= 570 and not sslTaken and not na(sslLvl) and low < sslLvl
+if bslHit
+    bslTaken := true
+if sslHit
+    sslTaken := true
+if st == 0 and inWin and canTrade and (bslHit or sslHit)
+    dir := sslHit ? 1 : -1
+    st := 1
+    swExt := dir == 1 ? low : high
+    rngExt := dir == 1 ? high : low
+    sweepBar := bar_index
+    mssBar := na
+    fBar := na
+    label.new(bar_index, dir == 1 ? low : high, dir == 1 ? "SSL sweep" : "BSL sweep", style=dir == 1 ? label.style_label_up : label.style_label_down, color=color.new(color.gray, 0), textcolor=color.white, size=size.small)
+    alert((dir == 1 ? "SSL" : "BSL") + " swept: watch for a 5m MSS and FVG", alert.freq_once_per_bar_close)
+
+// ---- 2. MSS and FVG, then the limit order
+if st == 1 and bar_index > sweepBar
+    if dir == 1
+        swExt := math.min(swExt, low)
+        rngExt := math.max(rngExt, high)
+        if bullGap
+            fTop := low
+            fBot := high[2]
+            fBar := bar_index
+        if na(mssBar)
+            mssLvl := lastSH
+    else
+        swExt := math.max(swExt, high)
+        rngExt := math.min(rngExt, low)
+        if bearGap
+            fTop := low[2]
+            fBot := high
+            fBar := bar_index
+        if na(mssBar)
+            mssLvl := lastSL
+    if not na(mssBar) and bar_index == mssBar + 1
+        if na(fBar)
+            st := 0
+        else
+            float hiR = dir == 1 ? rngExt : swExt
+            float loR = dir == 1 ? swExt : rngExt
+            float eq = (hiR + loR) / 2
+            float e = entryMode == "Proximal edge" ? (dir == 1 ? fTop : fBot) : (fTop + fBot) / 2
+            float s = stopMode == "Swing" ? swExt - dir * stopPad : (dir == 1 ? fBot : fTop) - dir * stopPad
+            float risk = math.abs(e - s)
+            okZone = dir == 1 ? e <= eq : e >= eq
+            int q = risk > 0 ? math.min(lowBuffer ? 1 : maxQty, math.floor(riskUsd / (risk * pv))) : 0
+            if not okZone
+                st := 0
+                label.new(bar_index, dir == 1 ? low : high, "FVG not in " + (dir == 1 ? "discount" : "premium"), style=dir == 1 ? label.style_label_up : label.style_label_down, color=color.new(color.gray, 0), textcolor=color.white, size=size.small)
+            else if q < 1
+                st := 0
+                label.new(bar_index, dir == 1 ? low : high, "NO TRADE: 1 MNQ risks $" + str.tostring(risk * pv, "#"), style=dir == 1 ? label.style_label_up : label.style_label_down, color=color.new(color.gray, 0), textcolor=color.white, size=size.normal)
+            else
+                ent := e
+                stp := s
+                tgt := e + dir * rr * risk
+                beLvl := e + dir * risk
+                qty := q
+                st := 2
+                pendBar := bar_index
+                box.new(fBar - 2, fTop, fBar + 12, fBot, border_color=color.new(dir == 1 ? color.teal : color.orange, 20), bgcolor=color.new(dir == 1 ? color.teal : color.orange, 85))
+                line.new(bar_index, ent, bar_index + 18, ent, color=color.aqua, width=2)
+                line.new(bar_index, stp, bar_index + 18, stp, color=color.red, width=2)
+                line.new(bar_index, tgt, bar_index + 18, tgt, color=color.lime, width=2)
+                line.new(bar_index, beLvl, bar_index + 18, beLvl, color=color.orange, width=1, style=line.style_dashed)
+                label.new(bar_index, dir == 1 ? low : high, (dir == 1 ? "LONG " : "SHORT ") + str.tostring(qty) + " limit " + str.tostring(ent, format.mintick), style=dir == 1 ? label.style_label_up : label.style_label_down, color=dir == 1 ? color.lime : color.red, textcolor=color.black, size=size.normal)
+                alert((dir == 1 ? "LONG " : "SHORT ") + str.tostring(qty) + " MNQ: limit " + str.tostring(ent, format.mintick) + ", stop " + str.tostring(stp, format.mintick) + ", target " + str.tostring(tgt, format.mintick), alert.freq_once_per_bar_close)
+    else if na(mssBar)
+        brk = dir == 1 ? close > mssLvl and close > open : close < mssLvl and close < open
+        if not na(mssLvl) and brk and disp
+            mssBar := bar_index
+            label.new(bar_index, dir == 1 ? high : low, "MSS", style=dir == 1 ? label.style_label_down : label.style_label_up, color=color.new(color.blue, 0), textcolor=color.white, size=size.small)
+    if st == 1 and (not inWin or bar_index - sweepBar > 24)
+        st := 0
+
+// ---- 3. working limit: fill or cancel
+if st == 2 and bar_index > pendBar
+    filled = dir == 1 ? low <= ent : high >= ent
+    reached = dir == 1 ? high >= tgt : low <= tgt
+    if filled
+        st := 3
+        fillBar := bar_index
+        ext := ent
+        stale := 0
+        beDone := false
+        alert("Limit filled at " + str.tostring(ent, format.mintick) + ": stop " + str.tostring(stp, format.mintick), alert.freq_once_per_bar_close)
+    else if reached or bar_index - pendBar >= cancelBars or t >= 930
+        st := 0
+        alert("Cancel the limit at " + str.tostring(ent, format.mintick) + (reached ? ": price reached the target first" : ": not filled in time"), alert.freq_once_per_bar_close)
+
+// ---- 4. in trade: stop, target, breakeven, chop, flat
+if st == 3
+    float exitPx = na
+    string why = ""
+    hitStop = dir == 1 ? low <= stp : high >= stp
+    hitTgt = dir == 1 ? high >= tgt : low <= tgt
+    if hitStop
+        exitPx := stp
+        why := beDone ? "Breakeven" : "Stop"
+    else if bar_index > fillBar and hitTgt
+        exitPx := tgt
+        why := "Target"
+    else if bar_index > fillBar
+        fav = dir == 1 ? high > ext : low < ext
+        if fav
+            ext := dir == 1 ? high : low
+            stale := 0
+        else
+            stale += 1
+        if not beDone and (dir == 1 ? high >= beLvl : low <= beLvl)
+            beDone := true
+            stp := ent
+            alert("1R reached: move the stop to breakeven " + str.tostring(ent, format.mintick), alert.freq_once_per_bar_close)
+        if stale >= chopBars
+            exitPx := close
+            why := "Chop exit"
+    if na(exitPx) and tc >= 950
+        exitPx := close
+        why := "Flat 15:50"
+    if not na(exitPx)
+        pnl = (exitPx - ent) * dir * qty * pv - comm * qty
+        dayPnl += pnl
+        trades += 1
+        if why == "Target"
+            wins += 1
+        lossRun := pnl < 0 ? lossRun + 1 : 0
+        st := 0
+        label.new(bar_index, dir == 1 ? high : low, why + " " + (pnl >= 0 ? "+$" : "-$") + str.tostring(math.abs(pnl), "#"), style=dir == 1 ? label.style_label_down : label.style_label_up, color=pnl >= 0 ? color.lime : color.red, textcolor=color.black, size=size.small)
+        alert(why + ": exit now. Estimated " + (pnl >= 0 ? "+$" : "-$") + str.tostring(math.abs(pnl), "#"), alert.freq_once_per_bar_close)
+
+plot(showPools and t >= 570 and t < 960 and not bslTaken ? bslLvl : na, "BSL", color.new(color.red, 20), 1, plot.style_linebr)
+plot(showPools and t >= 570 and t < 960 and not sslTaken ? sslLvl : na, "SSL", color.new(color.green, 20), 1, plot.style_linebr)
+bgcolor(showPools and inWin ? color.new(color.blue, 93) : na, title="Killzones")
