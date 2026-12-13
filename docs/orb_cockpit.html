@@ -89,7 +89,8 @@ pre{background:var(--pale);padding:12px 14px;border-radius:8px;font-size:14px;ma
 .mbar i.warn{background:var(--warn)}.mbar i.bad{background:var(--dn);animation:pulse 1s infinite}.mbar i.acc{background:var(--or)}
 @keyframes pulse{50%{opacity:.4}}
 .meter small{display:block;font:13px var(--mono);color:var(--mut)}
-.ctl{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.ctl .seg button{min-height:38px;padding:4px 10px;font-size:14px;flex:none}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center}.stk{display:grid;gap:6px}.stk>*{justify-content:center;text-align:center}
+.inst .seg{margin-top:6px}.inst .seg button{min-height:30px;padding:2px 10px;font-size:13px;flex:none}.inst .seg button[aria-pressed=true]{background:var(--or);border-color:var(--or);color:#fff}.ctl .seg button{min-height:38px;padding:4px 10px;font-size:14px;flex:none}
 .ctl .seg button[aria-pressed=true]{background:var(--or);border-color:var(--or);color:#fff}
 .tgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(350px,30%);gap:14px;margin-top:14px}
 .chartbox{position:relative;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;min-height:480px}
@@ -190,12 +191,11 @@ footer{font-size:14px;color:var(--mut)}
 
 <section id="v-terminal" class="band term" hidden><div class="wrap">
   <div class="tel">
-    <div class="inst"><b>MNQ</b><span>$2/pt · $0.50/tick</span></div>
+    <div class="inst"><b>MNQ</b><span>$2/pt · $0.50/tick</span><div class="seg" role="group" aria-label="Timeframe" id="tfSeg"><button type="button" data-tf="1">1m</button><button type="button" data-tf="5" aria-pressed="true">5m</button><button type="button" data-tf="15">15m</button></div></div>
     <div class="px"><b id="xPx">—</b><span id="xChg">—</span><small id="xClock">09:30 ET · simulated</small></div>
     <div class="meter"><div class="mh"><span>Trailing drawdown</span><b id="ddTxt">—</b></div><div class="mbar sg"><i id="ddBar"></i></div><small id="ddSub">—</small></div>
     <div class="meter"><div class="mh"><span>Profit target</span><b id="ptTxt">—</b></div><div class="mbar"><i id="ptBar" class="acc"></i></div><small id="ptSub">—</small></div>
-    <div class="ctl"><button type="button" id="bRand" style="min-height:38px;padding:4px 12px;font-size:14px">Random replay</button><a class="btn" href="#today" style="min-height:38px;padding:4px 12px;font-size:14px">Live session</a>
-      <div class="seg" role="group" aria-label="Timeframe" id="tfSeg"><button type="button" data-tf="1">1m</button><button type="button" data-tf="5" aria-pressed="true">5m</button><button type="button" data-tf="15">15m</button></div>
+    <div class="ctl"><div class="stk"><button type="button" id="bRand" style="min-height:38px;padding:4px 12px;font-size:14px">Random replay</button><a class="btn" href="#today" style="min-height:38px;padding:4px 12px;font-size:14px">Live session</a></div>
       <div class="seg" role="group" aria-label="Replay speed" id="spSeg"><button type="button" id="xPlay" class="acc">Play</button><button type="button" data-sp="0.5">0.5x</button><button type="button" data-sp="1">1x</button><button type="button" data-sp="5" aria-pressed="true">5x</button></div>
     </div>
   </div>
@@ -486,7 +486,7 @@ function renderJournal(){
   else s=`<text x="0" y="24" fill="var(--mut)" font-size="14">The equity line appears after two logged days.</text>`;
   svg.style.height=curve.length>1?'160px':'40px';
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
-  $('jRows').innerHTML=V.length?[...V].reverse().map(r=>{const p=+r.pnl_usd||0;return `<tr><td>${esc(r.date)}</td><td>${esc(isNT(r)?r.exit_reason.replace('NO_TRADE:','No trade: '):r.exit_reason)}</td><td>${esc(r.side||'')}</td><td>${esc(r.qty||'')}</td><td>${esc(r.entry??'')}</td><td>${esc(r.exit??'')}</td><td class="${p>0?'p':p<0?'n':''}">${isNT(r)?'':esc(usd(p))}</td><td>${esc(r.followed_rules)}</td><td style="white-space:normal">${esc(r.notes||'')}</td><td><button type="button" data-del="${esc(r.id)}" aria-label="Delete ${esc(r.date)}">Delete</button></td></tr>`}).join(''):`<tr><td colspan="10" class="note empty">No days logged yet. Log every session, including no-trade days.</td></tr>`;}
+  $('jRows').innerHTML=V.length?[...V].reverse().map(r=>{const p=+r.pnl_usd||0;return `<tr><td>${esc(r.date)}</td><td>${esc(isNT(r)?r.exit_reason.replace('NO_TRADE:','No trade: '):r.exit_reason)}</td><td>${esc(r.side||'')}</td><td>${esc(r.qty||'')}</td><td>${esc(r.entry??'')}</td><td>${esc(r.exit??'')}</td><td class="${p>0?'p':p<0?'n':''}">${isNT(r)?'':esc(usd(p))}</td><td>${esc(r.followed_rules)}</td><td style="white-space:normal">${esc(r.notes||'')}</td><td style="white-space:nowrap">${r.sim?`<button type="button" data-jrev="${esc(r.id)}">Review${(r.drawings||[]).length?' · '+r.drawings.length+' drawing'+(r.drawings.length>1?'s':''):''}</button> `:''}<button type="button" data-del="${esc(r.id)}" aria-label="Delete ${esc(r.date)}">Delete</button></td></tr>`}).join(''):`<tr><td colspan="10" class="note empty">No days logged yet. Log every session, including no-trade days.</td></tr>`;}
 const ero=new ResizeObserver(()=>{if(!$('v-journal').hidden)renderJournal()});ero.observe($('eq'));
 function jPreview(){const r=$('jReason').value;if(r.startsWith('NT')){$('jPnl').textContent='No-trade day: P&L $0.';return}
   const p=pnlOf($('jSide').value,+$('jQty').value,+$('jEntry').value,+$('jExit').value);$('jPnl').textContent=Number.isFinite(p)&&$('jEntry').value&&$('jExit').value?`P&L after commission: ${usd(p)}`:''}
@@ -502,6 +502,9 @@ $('jf').addEventListener('submit',async ev=>{ev.preventDefault();const reason=$(
   r.pnl_usd=nt?0:Math.round(pnlOf(r.side,r.qty,r.entry,r.exit)*100)/100;
   rows.push(r);renderJournal();try{await save(r);toast('Saved')}catch(e){toast('Could not save: '+(e.message||e))}
   $('jEntry').value=$('jExit').value=$('jNotes').value='';jPreview();});
+$('jRows').addEventListener('click',ev=>{const id=ev.target.dataset.jrev;if(!id)return;const r=rows.find(x=>x.id===id);if(!r||!r.sim)return;
+  const t=Object.assign({id:r.id,d:r.date},A.trades.find(x=>x.id===id)||{},r.sim,{drawings:r.drawings||[]});
+  if(!sesOf(t)){toast('That sim session is no longer stored');return}location.hash='terminal';setTimeout(()=>review(t),80)});
 $('jRows').addEventListener('click',async ev=>{const id=ev.target.dataset.del;if(!id)return;const r=rows.find(x=>x.id===id);
   if(ev.target.dataset.armed!=='1'){ev.target.dataset.armed='1';ev.target.textContent='Confirm';setTimeout(()=>{ev.target.dataset.armed='';ev.target.textContent='Delete'},3000);return}
   rows=rows.filter(x=>x.id!==id);renderJournal();try{if(coll)await coll.doc(id).delete();else ls.set('orb.journal',rows);toast('Deleted '+r.date)}catch(e){toast('Delete failed')}});
@@ -785,18 +788,23 @@ function renderHist(){const T=A.trades.slice().reverse(),P=$('pHist');
   const un=T.filter(t=>!t.lg).length;
   P.innerHTML=`<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 8px"><p class="note" style="margin:0;flex:1">${T.length} trades · win rate ${Math.round(w/T.length*100)}% · net ${sgn$(tot)} · avg ${sgn$(tot/T.length)}</p><button type="button" id="bLogAll" ${un?'':'disabled'}>${un?`Log ${un} to journal`:'All logged'}</button></div><div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Time (ET)</th><th>Side</th><th>Qty</th><th>Entry</th><th>Exit</th><th>Points</th><th>Net</th><th>R</th><th>Exit by</th><th>Journal</th><th></th></tr></thead><tbody>${T.slice(0,100).map(t=>`<tr><td>${esc(t.d)}</td><td class="num">${esc(t.t0)}–${esc(t.t1)}</td><td>${t.side>0?'Long':'Short'}</td><td class="num">${t.q}</td><td class="num">${fmtP(t.e)}</td><td class="num">${fmtP(t.x)}</td><td class="num">${f2(t.pts)}</td><td class="num ${t.net>=0?'p':'n'}">${sgn$(t.net)}</td><td class="num">${t.r==null?'—':t.r.toFixed(2)}</td><td>${esc(t.why)}</td><td>${t.lg?'Logged':`<button type="button" data-log="${esc(t.id)}" style="min-height:36px;padding:4px 10px;font-size:14px">Log</button>`}</td><td><button type="button" data-rev="${esc(t.id)}" style="min-height:36px;padding:4px 10px;font-size:14px">Review</button></td></tr>`).join('')}</tbody></table></div>`}
 const WHY={TP:'TP',SL:'SL',BE:'BE','Flat 15:49':'FLAT',Floor:'FLAT'};
-async function logSim(list){let n=0;for(const t of list){if(t.lg)continue;
+async function logSim(list){let n=0;for(const t of list){if(t.lg)continue;const ses=sesOf(t),dr=ses?drIn(winOf(ses)):[];
     const r={id:t.id,ts:Date.now()+n,source:'sim',date:t.d,side:t.side>0?'long':'short',qty:t.q,entry:t.e,exit:t.x,exit_reason:WHY[t.why]||'MANUAL',pnl_usd:t.net,
-      atr:t.atr??'',range_pts:t.rng??'',signal_close_et:'',followed_rules:'Y',notes:`SIM ${t.t0}–${t.t1}, exit by ${t.why}`};
+      atr:t.atr??'',range_pts:t.rng??'',signal_close_et:'',followed_rules:'Y',notes:`SIM ${t.t0}–${t.t1}, exit by ${t.why}`,drawings:dr,
+      sim:Object.assign({k:t.k??null,t0:t.t0,t1:t.t1,side:t.side,q:t.q,why:t.why,net:t.net},t.rs?{rs:t.rs,rd0:t.rd0}:{})};
     rows=rows.filter(x=>x.id!==r.id);rows.push(r);try{await save(r);t.lg=true;n++}catch(e){toast('Could not save to the journal');break}}
   saveSim();renderHist();if(!$('v-journal').hidden)renderJournal();if(n)toast(`Logged ${n} sim trade${n>1?'s':''} to the journal (Sim trades view)`)}
 $('pHist').onclick=e=>{const rv=e.target.dataset.rev;if(rv){const t=A.trades.find(x=>x.id===rv);if(t)review(t)}if(e.target.id==='bLogAll')logSim(A.trades);const id=e.target.dataset.log;if(id)logSim(A.trades.filter(t=>t.id===id))};
 /* review: rebuild a past sim session and show its trades */
 let REV=null;
+function sesOf(t){const k=t.rs?0:(t.k??wdDiff(A.d0,t.d));if(!t.rs&&(k>A.day||k<0))return null;return (t.rs?chain(t.rs,t.rd0,0):chain(A.seed,A.d0,k)).slice(-2)}
+const winOf=ses=>[ses[0].bars[0].time,ses[1].bars[ses[1].bars.length-1].time+3600];
+const drIn=w=>DR.filter(d=>Math.max(d.t1,d.t2??d.t1)>=w[0]-(d.type==='line'?7*86400:0)&&Math.min(d.t1,d.t2??d.t1)<=w[1]).map(d=>Object.assign({},d));
+let drT=0;function drSync(){if(!REV||!REV.w)return;const r=rows.find(x=>x.id===REV.id);if(!r)return;clearTimeout(drT);drT=setTimeout(()=>{r.drawings=drIn(REV.w);save(r).catch(()=>{});if(!$('v-journal').hidden)renderJournal()},600)}
 function review(t){if(!candles){toast('The chart is not available');return}pause();
-  const k=t.rs?0:(t.k??wdDiff(A.d0,t.d));if(!t.rs&&(k>A.day||k<0)){toast('That session is no longer available');return}
-  const ses=(t.rs?chain(t.rs,t.rd0,0):chain(A.seed,A.d0,k)).slice(-2);
-  REV={k};const data=agg(ses.flatMap(x=>x.bars));candles.setData(data.map(cnd));vol.setData(data.map(vb));
+  const k=t.rs?0:(t.k??wdDiff(A.d0,t.d)),ses=sesOf(t);if(!ses){toast('That session is no longer available');return}
+  for(const d of t.drawings||[])if(!DR.some(z=>z.id===d.id))DR.push(Object.assign({},d));ls.set('orb.draw',DR);
+  REV={k,id:t.id,w:winOf(ses)};const data=agg(ses.flatMap(x=>x.bars));CD=data.map(b=>({time:b.time}));candles.setData(data.map(cnd));vol.setData(data.map(vb));dQ();
   const day=ses[1],tOf=hm=>{const [h,m]=hm.split(':').map(Number);return day.bars[Math.max(0,Math.min(389,h*60+m-570))]},mk=[];
   for(const x of A.trades.filter(x=>t.rs?x.rs===t.rs:!x.rs&&(x.k??wdDiff(A.d0,x.d))===k)){const a=tOf(x.t0),b=tOf(x.t1);
     mk.push({time:a.time-(a.m%tf)*60,position:x.side>0?'belowBar':'aboveBar',color:x.side>0?'#089981':'#F23645',shape:x.side>0?'arrowUp':'arrowDown',text:(x.side>0?'B ':'S ')+x.q+' '+x.t0});
@@ -876,7 +884,7 @@ for(const ev of ['mouseup','touchend','touchcancel'])document.addEventListener(e
 
 /* drawing tools: horizontal line, box, note */
 let DR=ls.get('orb.draw',[]),dTool='',dCol='#FFD60A',dTmp=null,CD=[],dRaf=0;
-const DCOLS=['#FFD60A','#FF9F0A','#14B8A6','#22C55E'],dSave=()=>ls.set('orb.draw',DR);
+const DCOLS=['#FFD60A','#FF9F0A','#14B8A6','#22C55E'],dSave=()=>{ls.set('orb.draw',DR);drSync()};
 const xyOf=e=>{const t=(e.touches&&e.touches[0])||(e.changedTouches&&e.changedTouches[0])||e,b=$('chart').getBoundingClientRect();return [t.clientX-b.left,t.clientY-b.top]};
 function xOfT(t){const n=CD.length;if(!n||!chart)return null;const ts=chart.timeScale(),st=tf*60;t-=(Math.floor(t/60)%tf)*60;
   if(t>CD[n-1].time)return ts.logicalToCoordinate(n-1+(t-CD[n-1].time)/st);if(t<CD[0].time)return ts.logicalToCoordinate(-(CD[0].time-t)/st);
