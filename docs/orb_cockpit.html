@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ORB paper cockpit</title>
-<meta name="claude:search" content="A dark trading terminal and cockpit for paper trading an MNQ 15-minute opening range breakout. The terminal replays simulated MNQ candles with a TradingView-style chart, a 1 to 3 contract order ticket with hotkeys, trailing drawdown and profit target meters for a 50K prop account, and a position, history and equity blotter whose simulated trades can be logged to the journal or replayed on the chart. A random replay button jumps to a random past date and time. The ORB indicator draws the range, signals and planned levels. Enter the daily ATR and opening range to get the trade ticket, a price ladder with stop, target and breakeven, a kill-switch counter, a session timeline in New York and Singapore time that shows this week's USD economic calendar events, and a trade journal that imports TradingView paper trading exports, with stats and CSV export. Also lists the rules, the strategies tested and the command-line steps.">
+<meta name="claude:search" content="A dark trading terminal and cockpit for paper trading an MNQ 15-minute opening range breakout. The terminal replays simulated MNQ candles with a TradingView-style chart, a 1 to 3 contract order ticket with hotkeys and click-to-trade limit and stop orders from a plus button on the chart, trailing drawdown and profit target meters for a 50K prop account, and a position, history and equity blotter whose simulated trades can be logged to the journal or replayed on the chart. A random replay button jumps to a random past date and time. The ORB indicator draws the range, signals and planned levels. Enter the daily ATR and opening range to get the trade ticket, a price ladder with stop, target and breakeven, a kill-switch counter, a session timeline in New York and Singapore time that shows this week's USD economic calendar events, and a trade journal that imports TradingView paper trading exports, with stats and CSV export. Also lists the rules, the strategies tested and the command-line steps.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -95,7 +95,11 @@ pre{background:var(--pale);padding:12px 14px;border-radius:8px;font-size:14px;ma
 .chartbox{position:relative;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;min-height:480px}
 #chart{position:absolute;inset:0}
 .over{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;background:rgba(11,14,17,.84);z-index:5;padding:20px}
-#revBar[hidden]{display:none!important}.over[hidden]{display:none}.over b{font-size:20px}.over p{margin:0;color:var(--mut);max-width:44ch}
+#revBar[hidden]{display:none!important}.over[hidden]{display:none}
+#plus{position:absolute;z-index:4;width:22px;height:22px;min-height:0;padding:0;border-radius:4px;border:1px solid var(--or);background:#131722;color:var(--ink);font:600 16px/1 var(--mono);display:none}
+#plus:hover{background:var(--or);color:#fff}
+#omenu{position:absolute;z-index:6;display:grid;gap:4px;padding:6px;background:#1E222D;border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.5);min-width:200px}
+#omenu[hidden]{display:none}#omenu button{min-height:40px;font-size:14px;text-align:left;font-family:var(--mono)}.over b{font-size:20px}.over p{margin:0;color:var(--mut);max-width:44ch}
 .ticket{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:12px;align-content:start}
 .ticket h3{font-size:16px}
 .qty{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.qty button{font-family:var(--mono)}
@@ -180,6 +184,7 @@ footer{font-size:14px;color:var(--mut)}
   <div id="revBar" hidden style="margin-top:14px;padding:10px 14px;border-radius:10px;background:var(--pale);display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span id="revTxt" style="flex:1"></span><button type="button" class="acc" id="revBack">Back to the live session</button></div>
   <div class="tgrid">
     <div class="chartbox"><div id="chart" role="img" aria-label="Simulated MNQ candlestick chart with volume, entry, stop and target lines"></div>
+      <button type="button" id="plus" aria-label="Place an order at this price" title="Place an order at this price">+</button><div id="omenu" hidden></div>
       <div class="over" id="over"><b id="ovT">Session ready: 09:30 ET</b><p id="ovP">Simulated MNQ prices, scaled to today's volatility. Press Play, then trade with the ticket or the hotkeys.</p><button type="button" class="acc" id="ovB">Play</button></div></div>
     <aside class="ticket">
       <h3>Order ticket</h3>
@@ -610,7 +615,7 @@ function chain(seed,d0,k){let c=26350;const all=[];for(let i=-15;i<=k;i++){const
 function buildAll(rep){const all=rep?chain(rep.rs,rep.rd0,0):chain(A.seed,A.d0,A.day);
   const cur=all.pop(),hist=all.slice(-15),trs=[];
   for(let i=1;i<hist.length;i++){const pc=hist[i-1].bars[389].close;let h=-1e9,l=1e9;for(const b of hist[i].bars){if(b.high>h)h=b.high;if(b.low<l)l=b.low}trs.push(Math.max(h,pc)-Math.min(l,pc))}
-  SS={cur,prev:hist.slice(-2),atr:trs.slice(-14).reduce((a,b)=>a+b,0)/14,j:-1,over:false,orb:{},marks:[],dayStart:A.bal,dayN:0,rep:rep||null};
+  SS={cur,prev:hist.slice(-2),atr:trs.slice(-14).reduce((a,b)=>a+b,0)/14,j:-1,over:false,orb:{},marks:[],orders:[],dayStart:A.bal,dayN:0,rep:rep||null};
   last=hist[hist.length-1].bars[389].close;pos=flatPos()}
 const clockOf=j=>{const m=570+Math.max(0,Math.floor(j/4));return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
 function curBars(){const c=SS.cur,j=SS.j;if(j<0)return[];const m=Math.min(389,Math.floor(j/4)),out=c.bars.slice(0,m),b=c.bars[m],tk=c.ticks.slice(m*4,j+1);
@@ -627,9 +632,29 @@ function initChart(){if(chart||!LW)return;const el=$('chart');
   candles=chart.addCandlestickSeries({upColor:'#089981',downColor:'#F23645',borderVisible:false,wickUpColor:'#089981',wickDownColor:'#F23645',priceFormat:{type:'price',precision:2,minMove:0.25}});
   candles.priceScale().applyOptions({scaleMargins:{top:0.08,bottom:0.22}});
   vol=chart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'',lastValueVisible:false,priceLineVisible:false});
-  vol.priceScale().applyOptions({scaleMargins:{top:0.82,bottom:0}})}
+  vol.priceScale().applyOptions({scaleMargins:{top:0.82,bottom:0}});
+  chart.subscribeCrosshairMove(pm=>{const b=$('plus');if(b.matches(':hover'))return;if(!pm.point||REV||!$('omenu').hidden){if($('omenu').hidden)b.style.display='none';return}
+    const pr=candles.coordinateToPrice(pm.point.y);if(pr==null){b.style.display='none';return}
+    b.dataset.p=q(pr);b.style.display='block';b.style.top=(pm.point.y-11)+'px';b.style.left=(el.clientWidth-chart.priceScale('right').width()-26)+'px'})}
+/* click-to-trade: limit and stop orders from the chart */
+let oid=0;
+function drawOrders(){if(!candles)return;for(const k in PL)if(k[0]==='o'&&k[1]==='_'&&!SS.orders.some(o=>'o_'+o.id===k)){candles.removePriceLine(PL[k]);delete PL[k]}
+  for(const o of SS.orders)line('o_'+o.id,o.px,o.dir>0?'#089981':'#F23645',2,`${o.dir>0?'BUY':'SELL'} ${o.type==='limit'?'LMT':'STP'} ${o.n}`,1)}
+function placeOrder(dir,type,px){if(A.failed||SS.over||SS.j<0){toast(SS.j<0?'Press Play to start the session':'Session closed');return}
+  SS.orders.push({id:++oid,dir,type,px,n:oq()});drawOrders();renderPos();toast(`${dir>0?'Buy':'Sell'} ${type} ${oq()} at ${fmtP(px)} placed`)}
+function cancelOrder(id){SS.orders=SS.orders.filter(o=>o.id!==id);drawOrders();renderPos()}
+function checkPending(){if(!SS.orders.length)return;for(const o of [...SS.orders]){
+  const hit=o.type==='limit'?(o.dir>0?last<=o.px:last>=o.px):(o.dir>0?last>=o.px:last<=o.px);if(!hit)continue;
+  SS.orders=SS.orders.filter(x=>x!==o);const same=pos.q===0||Math.sign(pos.q)===o.dir,room=same?R.maxq-Math.abs(pos.q):Math.abs(pos.q)+R.maxq,n=Math.min(o.n,room);
+  if(n<1){toast('Order cancelled: 3 MNQ cap');continue}
+  fill(o.dir,n,o.type==='limit'?o.px:(o.dir>0?Math.max(last,o.px):Math.min(last,o.px))+o.dir*TICK,o.type==='limit'?'Limit':'Stop');toast(`${o.dir>0?'Bought':'Sold'} ${n} (${o.type}) at ${fmtP(o.px)}`)}
+  drawOrders()}
+function openMenu(){const b=$('plus'),px=+b.dataset.p,m=$('omenu');if(!Number.isFinite(px))return;const up=px>last,n=oq();
+  const opts=up?[[-1,'limit','Sell limit'],[1,'stop','Buy stop']]:[[1,'limit','Buy limit'],[-1,'stop','Sell stop']];
+  m.innerHTML=`<div class="note" style="padding:2px 6px">${n} MNQ at ${fmtP(px)}</div>`+opts.map(o=>`<button type="button" class="${o[0]>0?'buy':'sell'}" data-d="${o[0]}" data-t="${o[1]}">${o[2]} ${n} @ ${fmtP(px)}</button>`).join('')+'<button type="button" class="ghost" data-x="1">Cancel</button>';
+  m.hidden=false;const box=$('chart');m.style.top=Math.max(4,Math.min(box.clientHeight-170,parseFloat(b.style.top)-10))+'px';m.style.left=Math.max(4,parseFloat(b.style.left)-216)+'px';m.dataset.p=px}
 function renderChart(){if(!candles)return;const data=agg(SS.prev.flatMap(s=>s.bars)).concat(agg(curBars()));
-  candles.setData(data.map(cnd));vol.setData(data.map(vb));applyMarks();drawLines();
+  candles.setData(data.map(cnd));vol.setData(data.map(vb));applyMarks();drawLines();drawOrders();
   const n=data.length;chart.timeScale().setVisibleLogicalRange({from:n-SPAN[tf],to:n+6})}
 function tickChart(){if(!candles)return;const cb=curBars(),b=agg(cb.slice(-tf)).pop();if(b){candles.update(cnd(b));vol.update(vb(b))}}
 function applyMarks(){if(!candles)return;const M={buy:['belowBar','#089981','arrowUp'],sell:['aboveBar','#F23645','arrowDown'],sig:['aboveBar','#2962FF','circle']};
@@ -649,7 +674,7 @@ function mark(k,txt){const m=Math.min(389,Math.floor(Math.max(0,SS.j)/4));SS.mar
 function step(){if(!SS.cur||SS.over||A.failed){pause();return}
   SS.j++;const c=SS.cur,j=SS.j;last=c.ticks[j];
   if(j%4===0&&j>0)minuteClosed(j/4);
-  if(!FF)tickChart();checkOrders();beCheck();
+  if(!FF)tickChart();checkPending();checkOrders();beCheck();
   if(Math.floor(j/4)>=379&&pos.q)flatten('Flat 15:49');
   mtm();
   if(j>=c.ticks.length-1)endSession()}
@@ -715,7 +740,8 @@ function price(){const pc=SS.prev[SS.prev.length-1].bars[389].close,ch=last-pc,b
   $('xClock').textContent=`${SS.j<0?'09:30':clockOf(SS.j)} ET · ${SS.rep?'replay':'sim day '+(A.day+1)} (${SS.cur.date})`}
 
 /* blotter */
-function renderPos(un){if(un==null)un=pos.q?(last-pos.avg)*pos.q*PV:0;const P=$('pPos');
+function renderPos(un){renderPos0(un);if(SS.orders&&SS.orders.length)$('pPos').insertAdjacentHTML('beforeend',`<div style="margin-top:12px;display:grid;gap:6px"><span class="note">Working orders</span>${SS.orders.map(o=>`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b class="num ${o.dir>0?'p':'n'}">${o.dir>0?'Buy':'Sell'} ${o.type} ${o.n} @ ${fmtP(o.px)}</b><button type="button" data-cx="${o.id}" style="min-height:36px;padding:4px 10px;font-size:14px">Cancel</button></div>`).join('')}</div>`)}
+function renderPos0(un){if(un==null)un=pos.q?(last-pos.avg)*pos.q*PV:0;const P=$('pPos');
   if(!pos.q){P.innerHTML=`<p class="note" style="margin:0">Flat. ${SS.j<0?'Press Play, then ':''}Buy or Sell from the ticket (hotkeys B and S). Today: ${SS.dayN} trade${SS.dayN===1?'':'s'}, ${sgn$(A.bal-SS.dayStart)}.</p>`;return}
   const s=Math.sign(pos.q),pt=(last-pos.avg)*s;
   P.innerHTML=`<div class="posrow"><div><span>Position</span><b class="${s>0?'p':'n'}">${s>0?'Long':'Short'} ${Math.abs(pos.q)}</b></div><div><span>Avg entry</span><b>${fmtP(pos.avg)}</b></div><div><span>Unrealized</span><b class="${un>=0?'p':'n'}">${sgn$(un)}</b></div><div><span>Points</span><b class="${pt>=0?'p':'n'}">${pt>=0?'+':''}${f2(pt)}</b></div><div><span>R</span><b>${pos.risk0?(un/pos.risk0).toFixed(2):'—'}</b></div><div><span>${pos.be?'Stop (BE)':'Stop'}</span><b>${pos.stop!=null?fmtP(pos.stop):'none'}</b></div><div><span>Target</span><b>${pos.tgt!=null?fmtP(pos.tgt):'none'}</b></div><div><span>Kill switch</span><b class="${(pos.stale||0)>=3?'n':''}">${pos.stale||0} / 3</b></div><div style="display:flex;gap:8px"><button type="button" id="bOne">Close 1</button><button type="button" class="sell" id="bFl2">Flatten</button></div></div>`}
@@ -794,8 +820,10 @@ $('bOrb').onclick=()=>{const S=q(R.stop*SS.atr),Tg=q(R.tgt*SS.atr),n=Math.min(R.
   $('oSL').value=unit==='t'?Math.round(S/TICK):S;$('oTP').value=unit==='t'?Math.round(Tg/TICK):Tg;
   if(n<1){setQty(1);toast(`1 MNQ risks ${usd(S*PV)}, over the $175 cap: the rules say no trade`)}else setQty(n);if(pos.q&&!pos.be)setBrackets();riskUI()};
 $('bBuy').onclick=()=>market(1);$('bSell').onclick=()=>market(-1);$('bBE').onclick=be;$('bFlat').onclick=()=>flatten('Flatten');
-$('pPos').onclick=e=>{if(e.target.id==='bOne')closeOne();if(e.target.id==='bFl2')flatten('Flatten')};
+$('pPos').onclick=e=>{if(e.target.dataset.cx)cancelOrder(+e.target.dataset.cx);if(e.target.id==='bOne')closeOne();if(e.target.id==='bFl2')flatten('Flatten')};
 $('revBack').onclick=endReview;
+$('plus').onclick=e=>{e.stopPropagation();openMenu()};
+$('omenu').onclick=e=>{const b=e.target.closest('button');if(!b)return;const m=$('omenu');m.hidden=true;$('plus').style.display='none';if(b.dataset.d)placeOrder(+b.dataset.d,b.dataset.t,+m.dataset.p)};
 $('bRand').onclick=randomReplay;
 $('oInd').onchange=drawLines;
 $('bHk').onclick=()=>{document.body.classList.toggle('hk');$('bHk').textContent=document.body.classList.contains('hk')?'Hide hotkeys (?)':'Show hotkeys (?)'};
