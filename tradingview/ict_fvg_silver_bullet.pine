@@ -10,7 +10,7 @@
 //  - Sweep: price trades beyond the pool. MSS: a 5m close beyond the last confirmed 5m swing
 //    (pivot 2 bars each side) in the other direction, with a displacement body >= x * average body.
 //  - FVG: 3-bar gap of at least "Min FVG size" formed after the sweep, up to one bar after the MSS bar.
-//    Longs need the entry in discount (below 50% of sweep low to leg high); shorts in premium.
+//    Longs need part of the FVG in discount (below 50% of sweep low to leg high); shorts in premium.
 //  - Limit at the FVG proximal edge (or 50% CE). Stop 2 pts beyond the sweep swing (or FVG far edge).
 //    Size = min(3, floor($200 / stop $)). Target 2R, breakeven at 1R.
 //  - Cancel the limit after 3 bars (15 min), when price reaches the target first, or at 15:30.
@@ -195,7 +195,7 @@ if st == 1 and bar_index > sweepBar
             float e = entryMode == "Proximal edge" ? (dir == 1 ? fTop : fBot) : (fTop + fBot) / 2
             float s = stopMode == "Swing" ? swExt - dir * stopPad : (dir == 1 ? fBot : fTop) - dir * stopPad
             float risk = math.abs(e - s)
-            okZone = dir == 1 ? e <= eq : e >= eq
+            okZone = dir == 1 ? fBot <= eq : fTop >= eq   // part of the FVG in discount (longs) / premium (shorts)
             int q = risk > 0 ? math.min(lowBuffer ? 1 : maxQty, math.floor(riskUsd / (risk * pv))) : 0
             if not okZone
                 st := 0
@@ -216,6 +216,11 @@ if st == 1 and bar_index > sweepBar
                 line.new(bar_index, stp, bar_index + 18, stp, color=color.red, width=2)
                 line.new(bar_index, tgt, bar_index + 18, tgt, color=color.lime, width=2)
                 line.new(bar_index, beLvl, bar_index + 18, beLvl, color=color.orange, width=1, style=line.style_dashed)
+                riskD = risk * qty * pv
+                label.new(bar_index + 18, ent, (dir == 1 ? "BUY LMT " : "SELL LMT ") + str.tostring(qty) + " @ " + str.tostring(ent, format.mintick), style=label.style_label_left, color=color.aqua, textcolor=color.black, size=size.normal)
+                label.new(bar_index + 18, stp, "SL " + str.tostring(stp, format.mintick) + "  -$" + str.tostring(riskD, "#") + " (-1R)", style=label.style_label_left, color=color.red, textcolor=color.white, size=size.normal)
+                label.new(bar_index + 18, tgt, "TP " + str.tostring(tgt, format.mintick) + "  +$" + str.tostring(riskD * rr, "#") + " (+" + str.tostring(rr, "#.#") + "R)", style=label.style_label_left, color=color.lime, textcolor=color.black, size=size.normal)
+                label.new(bar_index + 18, beLvl, "BE at 1R", style=label.style_label_left, color=color.orange, textcolor=color.black, size=size.small)
                 label.new(bar_index, dir == 1 ? low : high, (dir == 1 ? "LONG " : "SHORT ") + str.tostring(qty) + " limit " + str.tostring(ent, format.mintick), style=dir == 1 ? label.style_label_up : label.style_label_down, color=dir == 1 ? color.lime : color.red, textcolor=color.black, size=size.normal)
                 alert((dir == 1 ? "LONG " : "SHORT ") + str.tostring(qty) + " MNQ: limit " + str.tostring(ent, format.mintick) + ", stop " + str.tostring(stp, format.mintick) + ", target " + str.tostring(tgt, format.mintick), alert.freq_once_per_bar_close)
     else if na(mssBar)
