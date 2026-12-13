@@ -230,3 +230,4 @@ Script `strategies/_cross_strategy/metrics/strategy_metrics.py` (reuses each str
 Same day universe (1,031 in-sample / 384 validation RTH days), net of each test's costs. All headlines reproduced within 5%.
 Validation only for strategies already run there. Brooks R → $ with rulebook sizing (floor($125 / stop $), min 1 MNQ). Holdout untouched.
 Only positive-on-both-splits row: Brooks S1 (12 trades in 5.5 years). Table in README and on the cockpit's Strategies tab.
+Update (same day, user choice): ORB ATR row now at the v0.8 paper risk $175 (491 trades, −$5.32/trade, max DD −$4,273, Sharpe −0.39); $125 kept as a side note. Added best_trade_usd.

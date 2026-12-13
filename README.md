@@ -41,21 +41,29 @@ Details per folder in `strategies/README.md`; every number is in `docs/evidence_
 Uniform metrics for every strategy (same costs, same day count; also on the cockpit's Strategies tab, with filters):
 `strategies/_cross_strategy/metrics/strategy_metrics.json`, made by `strategy_metrics.py` in the same folder.
 
-| Strategy | Split | Trades | Win % | Avg $/trade | Max loss/trade | Max DD | RR | Sharpe | Trades/week |
-|---|---|---|---|---|---|---|---|---|---|
-| ORB ATR ($125 risk) | IS | 491 | 27% | −1.2 | −129 | −2,327 | 2.68 | −0.11 | 2.4 |
-| ORB fixed + BE + kill | IS / VAL | 412 / 48 | 30% / 27% | +7.8 / −0.1 | −125 / −224 | −1,616 / −671 | 2.64 / 2.69 | 0.53 / 0.00 | 2.0 / 0.6 |
-| VWAP / 21 EMA | IS | 1,130 | 31% | −15.3 | −125 | −17,780 | 1.73 | −1.98 | 5.5 |
-| ICT FVG Silver Bullet | IS / VAL | 313 / 107 | 38% / 36% | −12.8 / −19.0 | −205 / −199 | −4,212 / −2,961 | 1.27 | −0.84 / −1.13 | 1.5 / 1.4 |
-| Drat A HA doji | IS | 2,053 | 54% | −17.7 | −140 | −36,812 | 0.54 | −4.22 | 10.0 |
-| Drat B TRAMA (200 filter) | IS / VAL | 130 / 51 | 71% / 65% | +47.8 / −155.7 | −2,047 / −4,342 | −3,666 / −12,406 | 0.50 / 0.36 | 0.47 / −0.86 | 0.6 / 0.7 |
-| Drat C SSL + OB | IS | 310 | 58% | −29.0 | −3,082 | −15,396 | 0.64 | −0.30 | 1.5 |
-| Brooks S1 H2/L2 | IS / VAL | 9 / 3 | 56% / 67% | +52 / +163 | −144 / −103 | −322 / −103 | 1.61 / 2.88 | 0.48 / 0.67 | 0.04 |
-| Brooks S2 wedge | IS / VAL | 171 / 48 | 23% / 21% | −25.9 / −15.0 | −179 / −221 | −4,986 / −1,613 | 2.12 / 3.14 | −1.15 / −0.46 | 0.8 / 0.6 |
-| Brooks S3 failed BO | IS | 433 | 25% | −14.0 | −185 | −6,801 | 2.39 | −0.90 | 2.1 |
-| Brooks OR1 | IS / VAL | 11 / 7 | 55% / 29% | +32.1 / −41.3 | −134 / −131 | −250 / −399 | 1.37 / 1.14 | 0.39 / −0.79 | 0.05 / 0.09 |
-| Brooks OR2 | IS / VAL | 147 / 44 | 35% / 30% | −4.3 / −24.8 | −155 / −265 | −1,706 / −1,770 | 1.71 / 1.66 | −0.19 / −0.82 | 0.7 / 0.6 |
-| Brooks S4 EMA trap | IS / VAL | 39 / 20 | 56% / 35% | +40.5 / −34.6 | −195 / −308 | −365 / −807 | 1.48 / 1.13 | 0.91 / −0.80 | 0.2 / 0.3 |
+| Strategy | Type | Split | Trades | Win % | Avg $/trade | Max loss/trade | Max profit/trade | Max DD | RR | Sharpe | Trades/week | Total $ | PF |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| ORB ATR ($175 risk) | User playbook | IS | 491 | 27% | −5.3 | −180 | 337 | −4,273 | 2.52 | −0.39 | 2.38 | −2,611 | 0.92 |
+| ORB fixed + BE + kill | User playbook | IS | 412 | 30% | +7.8 | −125 | 236 | −1,616 | 2.64 | 0.53 | 2.00 | 3,201 | 1.14 |
+| ORB fixed + BE + kill | User playbook | VAL | 48 | 27% | −0.1 | −224 | 236 | −670 | 2.69 | −0.00 | 0.62 | −3 | 1.00 |
+| VWAP / 21 EMA | User playbook | IS | 1,130 | 31% | −15.3 | −125 | 176 | −17,780 | 1.73 | −1.98 | 5.48 | −17,324 | 0.78 |
+| ICT FVG Silver Bullet | User strategy | IS | 313 | 38% | −12.8 | −205 | 398 | −4,212 | 1.27 | −0.84 | 1.52 | −4,000 | 0.78 |
+| ICT FVG Silver Bullet | User strategy | VAL | 107 | 36% | −19.0 | −199 | 377 | −2,961 | 1.27 | −1.13 | 1.39 | −2,029 | 0.73 |
+| Drat A HA doji | Drat PDF | IS | 2,053 | 54% | −17.7 | −140 | 641 | −36,812 | 0.54 | −4.22 | 9.96 | −36,379 | 0.63 |
+| Drat B TRAMA (200 filter) | Drat PDF | IS | 130 | 71% | +47.8 | −2,047 | 1,110 | −3,666 | 0.50 | 0.47 | 0.63 | 6,215 | 1.22 |
+| Drat B TRAMA (200 filter) | Drat PDF | VAL | 51 | 65% | −155.7 | −4,342 | 1,135 | −12,406 | 0.36 | −0.86 | 0.66 | −7,940 | 0.66 |
+| Drat C SSL + OB | Drat PDF | IS | 310 | 58% | −28.9 | −3,082 | 3,358 | −15,396 | 0.64 | −0.30 | 1.50 | −8,973 | 0.90 |
+| Brooks S1 H2/L2 | Brooks | IS | 9 | 56% | +52.2 | −144 | 229 | −322 | 1.61 | 0.48 | 0.04 | 470 | 2.01 |
+| Brooks S1 H2/L2 | Brooks | VAL | 3 | 67% | +163.0 | −103 | 580 | −103 | 2.88 | 0.67 | 0.04 | 489 | 5.76 |
+| Brooks S2 wedge | Brooks | IS | 171 | 23% | −25.9 | −179 | 397 | −4,986 | 2.12 | −1.15 | 0.83 | −4,434 | 0.65 |
+| Brooks S2 wedge | Brooks | VAL | 48 | 21% | −14.9 | −221 | 591 | −1,613 | 3.13 | −0.46 | 0.62 | −718 | 0.82 |
+| Brooks S3 failed BO | Brooks | IS | 433 | 25% | −14.0 | −185 | 540 | −6,801 | 2.39 | −0.90 | 2.10 | −6,048 | 0.81 |
+| Brooks OR1 | Brooks | IS | 11 | 55% | +32.1 | −134 | 175 | −250 | 1.37 | 0.39 | 0.05 | 353 | 1.64 |
+| Brooks OR1 | Brooks | VAL | 7 | 29% | −41.3 | −131 | 124 | −399 | 1.14 | −0.79 | 0.09 | −289 | 0.46 |
+| Brooks OR2 | Brooks | IS | 147 | 35% | −4.3 | −155 | 239 | −1,706 | 1.71 | −0.19 | 0.71 | −630 | 0.93 |
+| Brooks OR2 | Brooks | VAL | 44 | 30% | −24.8 | −265 | 411 | −1,770 | 1.66 | −0.82 | 0.57 | −1,089 | 0.70 |
+| Brooks S4 EMA trap | Brooks | IS | 39 | 56% | +40.5 | −195 | 288 | −365 | 1.48 | 0.91 | 0.19 | 1,581 | 1.92 |
+| Brooks S4 EMA trap | Brooks | VAL | 20 | 35% | −34.6 | −308 | 232 | −807 | 1.13 | −0.80 | 0.26 | −691 | 0.61 |
 
 
 | Strategy | Source | Result |

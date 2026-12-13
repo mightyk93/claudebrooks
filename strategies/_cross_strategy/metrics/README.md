@@ -18,7 +18,7 @@ original research code (no strategy logic was rewritten; no rule, `params.yaml` 
 | days | uniform RTH day universe: weekday trading dates (18:00 ET roll) with ≥ 1 bar 09:30–16:00 ET → 1,031 in-sample, 384 validation. Every row uses the same count, so `trades_per_week` and `sharpe` are comparable. `script_days` keeps the original script's own day count (997 / 983 / 370 for the playbook, ORB-ATR and ICT scripts); the doc check uses it for $/day |
 | win_rate | fraction of trades with net $ > 0 |
 | avg_pnl_usd, total_usd | net $ per trade, and the sum |
-| worst_trade_usd | smallest single-trade net $ |
+| worst_trade_usd / best_trade_usd | smallest / largest single-trade net $ |
 | max_dd_usd | peak-to-trough of cumulative closed-trade P&L in trade order, with the curve starting at 0 |
 | rr | mean winning trade $ / abs(mean losing trade $) |
 | sharpe | daily net $ over all `days` (zero on no-trade days): mean / std × √252 |
@@ -29,7 +29,7 @@ original research code (no strategy logic was rewritten; no rule, `params.yaml` 
 ## Headline configuration per row
 | key | config used | source script |
 |---|---|---|
-| orb_atr | 13_orb_atr CANDIDATE: range ≤ 0.27 ATR, stop 0.08, target 0.16, BE 0.08, 15-min kill, size min(3, **$125**/stop). This is the README headline. The v0.8 paper risk of $175 is in `note_v08_risk175_in_sample` (−$2.66/day, DD −$4,273). In-sample only | playbook_shared/13 |
+| orb_atr | 13_orb_atr CANDIDATE: range ≤ 0.27 ATR, stop 0.08, target 0.16, BE 0.08, 15-min kill, size min(3, **$175**/stop), the v0.8 paper risk (user choice 2026-12-13). The original $125 headline (−$0.62/day) is in `note_v06_risk125_in_sample`. In-sample only | playbook_shared/13 |
 | orb_fixed | ORB A 20/40, 3 MNQ + BE at +20 + 15-min kill, v2 day rule | playbook_shared/12 |
 | vwap_ema21 | VWAP/EMA21 15/30, candle-based stop (skip > 20), 3 MNQ. This is the setup used in the "playbook combined" row. In-sample only | playbook_shared/11 |
 | ict_fvg_sb | BASE, hash db9c0b156c (the trade counts and P&L equal `reports/ict_fvg_sb_*_trades_db9c0b156c.csv`) | user_ict_fvg_silver_bullet/backtest.py |

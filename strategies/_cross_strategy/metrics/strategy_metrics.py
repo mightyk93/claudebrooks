@@ -100,6 +100,7 @@ def metrics(t: pd.DataFrame, split: str) -> dict:
         win_rate=round(float((usd > 0).mean()), 4) if n else None,
         avg_pnl_usd=round(float(usd.mean()), 2) if n else None,
         worst_trade_usd=round(float(usd.min()), 2) if n else None,
+        best_trade_usd=round(float(usd.max()), 2) if n else None,
         max_dd_usd=round(float((eq - np.maximum.accumulate(eq)).min()), 2),
         rr=round(float(wins.mean() / abs(losses.mean())), 3) if len(wins) and len(losses) and losses.mean() else None,
         sharpe=round(float(daily.mean() / sd * np.sqrt(252)), 3) if sd > 0 else None,
@@ -273,9 +274,9 @@ def run_brooks(split, detect, target_r, window_end="11:30"):
 STRATS = [
     dict(key="orb_atr", name="ORB 15m range, ATR version", source="User playbook", status="Paper trading",
          config="Opening range 09:30-09:45; range <= 0.27 daily ATR(14); 5m close beyond, next open; stop 0.08 ATR, "
-                "target 0.16 ATR, BE at +0.08 ATR, 15-min kill; size min(3, $125/stop); 1 win / 2 losses / -$240 per day",
-         run=run_orb_atr, val=False,
-         doc={"in_sample": dict(trades=491, win_rate=0.267, usd_per_day=-0.62, max_dd_usd=-2269)}),
+                "target 0.16 ATR, BE at +0.08 ATR, 15-min kill; size min(3, $175/stop) (v0.8 paper risk); 1 win / 2 losses / -$240 per day",
+         run=lambda sp: run_orb_atr(sp, risk=175.0), val=False,
+         doc={"in_sample": dict(trades=491, win_rate=0.267, usd_per_day=-2.66, max_dd_usd=-4142)}),
     dict(key="orb_fixed", name="ORB fixed points + BE + kill", source="User playbook", status="Break-even",
          config="ORB option A, range <= 65 pts, stop 20 / target 40 pts, 3 MNQ, BE at +20, 15-min kill; "
                 "1 win and done, lock at -$120 or 3 losses",
@@ -380,10 +381,10 @@ def main():
             rec["check"][split] = {"doc": s["doc"].get(split, {}), "mismatches_gt_5pct": mism}
             print(f"   {m}\n   mismatches: {mism}", flush=True)
         rows.append(rec)
-    # side note for orb_atr: the v0.8 paper-trading risk cap ($175) on the same rules
-    t, sdays = run_orb_atr("in_sample", risk=175.0)
-    m175 = metrics(t, "in_sample"); m175["script_days"] = int(sdays)
-    rows[0]["note_v08_risk175_in_sample"] = m175
+    # side note for orb_atr: the original $125 risk cap (v0.6 headline) on the same rules
+    t, sdays = run_orb_atr("in_sample", risk=125.0)
+    m125 = metrics(t, "in_sample"); m125["script_days"] = int(sdays)
+    rows[0]["note_v06_risk125_in_sample"] = m125
     # side note for drat_b: the 'cap15_2mnq' sizing tier (10 MNQ if stop <= 15 pts, else 2 MNQ)
     rows[5]["note_cap15_2mnq"] = {sp: metrics(run_drat_b(sp, "cap15_2mnq")[0], sp) for sp in ("in_sample", "validation")}
     out = dict(generated=dt.date.today().isoformat(), holdout="untouched",
