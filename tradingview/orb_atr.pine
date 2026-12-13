@@ -113,8 +113,20 @@ bgcolor(t == 580 and not na(atr) and not rangeOk ? color.new(color.red, 70) : na
 if t == 580 and not na(atr) and not rangeOk
     label.new(bar_index, orH, "RANGE TOO WIDE", style=label.style_label_down, color=color.gray, textcolor=color.white, size=size.normal)
 
-hitBE = not na(entry) and (side == 1 ? high >= be : low <= be) and t < 960
-alertcondition(t == 580 and not na(atr) and not rangeOk, "Range too wide", "ORB: range > 0.27 ATR, no trade today")
-alertcondition(longSig, "Long signal", "ORB LONG signal: enter at next open")
-alertcondition(shortSig, "Short signal", "ORB SHORT signal: enter at next open")
-alertcondition(hitBE, "Breakeven reached", "ORB: move stop to entry + 1 tick")
+var bool beSent = false
+if first
+    beSent := false
+hitBE = not na(entry) and not beSent and (side == 1 ? high >= be : low <= be) and t < 960
+if hitBE
+    beSent := true
+tooWide = t == 580 and not na(atr) and not rangeOk
+
+// One TradingView alert covers all of these: Condition = this indicator, "Any alert() function call"
+if tooWide
+    alert("ORB: range too wide, no trade today", alert.freq_once_per_bar_close)
+if longSig
+    alert("ORB LONG signal: enter at next open", alert.freq_once_per_bar_close)
+if shortSig
+    alert("ORB SHORT signal: enter at next open", alert.freq_once_per_bar_close)
+if hitBE
+    alert("ORB: breakeven reached, move stop to entry + 1 tick", alert.freq_once_per_bar_close)
