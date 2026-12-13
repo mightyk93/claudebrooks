@@ -18,4 +18,4 @@ Each folder has a `README.md` with the definition tested, status and in-sample /
 | `user_ict_fvg_silver_bullet` | User ICT strategy | Rejected; negative in-sample and validation |
 | `playbook_shared` | — | Shared script for the playbook setups |
 | `drat_trama_shared` | — | Shared scripts for A/B/C |
-| `_cross_strategy` | — | Multi-setup search scripts (S1-wide/S3, opening range, all setups at 1.5R) |
+| `_cross_strategy` | — | Multi-setup search scripts (S1-wide/S3, opening range, all setups at 1.5R) and `metrics/`: uniform metrics for every strategy |

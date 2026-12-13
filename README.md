@@ -38,6 +38,25 @@ Continue only if **average $ per trade > 0**, **max drawdown better than −$1,5
 
 ## Strategies tested
 Details per folder in `strategies/README.md`; every number is in `docs/evidence_log.md`.
+Uniform metrics for every strategy (same costs, same day count; also on the cockpit's Strategies tab, with filters):
+`strategies/_cross_strategy/metrics/strategy_metrics.json`, made by `strategy_metrics.py` in the same folder.
+
+| Strategy | Split | Trades | Win % | Avg $/trade | Max loss/trade | Max DD | RR | Sharpe | Trades/week |
+|---|---|---|---|---|---|---|---|---|---|
+| ORB ATR ($125 risk) | IS | 491 | 27% | −1.2 | −129 | −2,327 | 2.68 | −0.11 | 2.4 |
+| ORB fixed + BE + kill | IS / VAL | 412 / 48 | 30% / 27% | +7.8 / −0.1 | −125 / −224 | −1,616 / −671 | 2.64 / 2.69 | 0.53 / 0.00 | 2.0 / 0.6 |
+| VWAP / 21 EMA | IS | 1,130 | 31% | −15.3 | −125 | −17,780 | 1.73 | −1.98 | 5.5 |
+| ICT FVG Silver Bullet | IS / VAL | 313 / 107 | 38% / 36% | −12.8 / −19.0 | −205 / −199 | −4,212 / −2,961 | 1.27 | −0.84 / −1.13 | 1.5 / 1.4 |
+| Drat A HA doji | IS | 2,053 | 54% | −17.7 | −140 | −36,812 | 0.54 | −4.22 | 10.0 |
+| Drat B TRAMA (200 filter) | IS / VAL | 130 / 51 | 71% / 65% | +47.8 / −155.7 | −2,047 / −4,342 | −3,666 / −12,406 | 0.50 / 0.36 | 0.47 / −0.86 | 0.6 / 0.7 |
+| Drat C SSL + OB | IS | 310 | 58% | −29.0 | −3,082 | −15,396 | 0.64 | −0.30 | 1.5 |
+| Brooks S1 H2/L2 | IS / VAL | 9 / 3 | 56% / 67% | +52 / +163 | −144 / −103 | −322 / −103 | 1.61 / 2.88 | 0.48 / 0.67 | 0.04 |
+| Brooks S2 wedge | IS / VAL | 171 / 48 | 23% / 21% | −25.9 / −15.0 | −179 / −221 | −4,986 / −1,613 | 2.12 / 3.14 | −1.15 / −0.46 | 0.8 / 0.6 |
+| Brooks S3 failed BO | IS | 433 | 25% | −14.0 | −185 | −6,801 | 2.39 | −0.90 | 2.1 |
+| Brooks OR1 | IS / VAL | 11 / 7 | 55% / 29% | +32.1 / −41.3 | −134 / −131 | −250 / −399 | 1.37 / 1.14 | 0.39 / −0.79 | 0.05 / 0.09 |
+| Brooks OR2 | IS / VAL | 147 / 44 | 35% / 30% | −4.3 / −24.8 | −155 / −265 | −1,706 / −1,770 | 1.71 / 1.66 | −0.19 / −0.82 | 0.7 / 0.6 |
+| Brooks S4 EMA trap | IS / VAL | 39 / 20 | 56% / 35% | +40.5 / −34.6 | −195 / −308 | −365 / −807 | 1.48 / 1.13 | 0.91 / −0.80 | 0.2 / 0.3 |
+
 
 | Strategy | Source | Result |
 |---|---|---|

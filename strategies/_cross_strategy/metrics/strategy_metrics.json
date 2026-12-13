@@ -1,0 +1,688 @@
+{
+ "generated": "2026-12-13",
+ "holdout": "untouched",
+ "day_universe": {
+  "in_sample": 1031,
+  "validation": 384
+ },
+ "strategies": [
+  {
+   "key": "orb_atr",
+   "name": "ORB 15m range, ATR version",
+   "source": "User playbook",
+   "status": "Paper trading",
+   "config": "Opening range 09:30-09:45; range <= 0.27 daily ATR(14); 5m close beyond, next open; stop 0.08 ATR, target 0.16 ATR, BE at +0.08 ATR, 15-min kill; size min(3, $125/stop); 1 win / 2 losses / -$240 per day",
+   "reproduced": true,
+   "check": {
+    "in_sample": {
+     "doc": {
+      "trades": 491,
+      "win_rate": 0.267,
+      "usd_per_day": -0.62,
+      "max_dd_usd": -2269
+     },
+     "mismatches_gt_5pct": []
+    }
+   },
+   "in_sample": {
+    "trades": 491,
+    "days": 1031,
+    "win_rate": 0.2668,
+    "avg_pnl_usd": -1.24,
+    "worst_trade_usd": -128.9,
+    "max_dd_usd": -2326.68,
+    "rr": 2.68,
+    "sharpe": -0.114,
+    "trades_per_week": 2.381,
+    "total_usd": -607.73,
+    "pf": 0.975,
+    "script_days": 983
+   },
+   "validation": null,
+   "note_v08_risk175_in_sample": {
+    "trades": 491,
+    "days": 1031,
+    "win_rate": 0.2668,
+    "avg_pnl_usd": -5.32,
+    "worst_trade_usd": -179.67,
+    "max_dd_usd": -4272.54,
+    "rr": 2.524,
+    "sharpe": -0.386,
+    "trades_per_week": 2.381,
+    "total_usd": -2611.03,
+    "pf": 0.918,
+    "script_days": 983
+   }
+  },
+  {
+   "key": "orb_fixed",
+   "name": "ORB fixed points + BE + kill",
+   "source": "User playbook",
+   "status": "Break-even",
+   "config": "ORB option A, range <= 65 pts, stop 20 / target 40 pts, 3 MNQ, BE at +20, 15-min kill; 1 win and done, lock at -$120 or 3 losses",
+   "reproduced": true,
+   "check": {
+    "in_sample": {
+     "doc": {
+      "trades": 412,
+      "win_rate": 0.301,
+      "usd_per_day": 3.21,
+      "max_dd_usd": -1616
+     },
+     "mismatches_gt_5pct": []
+    },
+    "validation": {
+     "doc": {
+      "trades": 48,
+      "win_rate": 0.271,
+      "total_usd": -3,
+      "max_dd_usd": -670
+     },
+     "mismatches_gt_5pct": []
+    }
+   },
+   "in_sample": {
+    "trades": 412,
+    "days": 1031,
+    "win_rate": 0.301,
+    "avg_pnl_usd": 7.77,
+    "worst_trade_usd": -125.1,
+    "max_dd_usd": -1616.1,
+    "rr": 2.642,
+    "sharpe": 0.53,
+    "trades_per_week": 1.998,
+    "total_usd": 3201.3,
+    "pf": 1.138,
+    "script_days": 997
+   },
+   "validation": {
+    "trades": 48,
+    "days": 384,
+    "win_rate": 0.2708,
+    "avg_pnl_usd": -0.07,
+    "worst_trade_usd": -224.1,
+    "max_dd_usd": -670.5,
+    "rr": 2.689,
+    "sharpe": -0.003,
+    "trades_per_week": 0.625,
+    "total_usd": -3.3,
+    "pf": 0.999,
+    "script_days": 370
+   }
+  },
+  {
+   "key": "vwap_ema21",
+   "name": "VWAP + 21 EMA pullback",
+   "source": "User playbook",
+   "status": "No edge",
+   "config": "Entries 10:00-14:00; 15m bias vs VWAP + EMA21 slope; 5m dip into EMA21/VWAP zone; stop max(15, beyond candle), skip > 20; target 30 pts; 3 MNQ; 1 win / 2 losses",
+   "reproduced": true,
+   "check": {
+    "in_sample": {
+     "doc": {
+      "trades": 1130,
+      "win_rate": 0.31,
+      "avg_pnl_usd": -15.3,
+      "usd_per_day": -17.4,
+      "max_dd_usd": -17494
+     },
+     "mismatches_gt_5pct": []
+    }
+   },
+   "in_sample": {
+    "trades": 1130,
+    "days": 1031,
+    "win_rate": 0.3097,
+    "avg_pnl_usd": -15.33,
+    "worst_trade_usd": -125.1,
+    "max_dd_usd": -17779.5,
+    "rr": 1.733,
+    "sharpe": -1.978,
+    "trades_per_week": 5.48,
+    "total_usd": -17323.5,
+    "pf": 0.778,
+    "script_days": 997
+   },
+   "validation": null
+  },
+  {
+   "key": "ict_fvg_sb",
+   "name": "ICT FVG Silver Bullet",
+   "source": "User strategy",
+   "status": "Rejected",
+   "config": "BASE (hash db9c0b156c): sweep of London/pre-market/RTH pools -> MSS -> FVG >= 4 pts, limit at FVG edge, stop beyond sweep, 2R target, BE at 1R, 3-bar chop exit; size min(3, $200/stop)",
+   "reproduced": true,
+   "check": {
+    "in_sample": {
+     "doc": {
+      "trades": 313,
+      "win_rate": 0.38,
+      "avg_pnl_usd": -12.8,
+      "total_usd": -4000,
+      "pf": 0.78,
+      "max_dd_usd": -4212
+     },
+     "mismatches_gt_5pct": []
+    },
+    "validation": {
+     "doc": {
+      "trades": 107,
+      "win_rate": 0.36,
+      "avg_pnl_usd": -19.0,
+      "total_usd": -2029,
+      "pf": 0.73,
+      "max_dd_usd": -2961
+     },
+     "mismatches_gt_5pct": []
+    }
+   },
+   "in_sample": {
+    "trades": 313,
+    "days": 1031,
+    "win_rate": 0.3802,
+    "avg_pnl_usd": -12.78,
+    "worst_trade_usd": -204.6,
+    "max_dd_usd": -4211.6,
+    "rr": 1.274,
+    "sharpe": -0.843,
+    "trades_per_week": 1.518,
+    "total_usd": -4000.3,
+    "pf": 0.781,
+    "script_days": 997
+   },
+   "validation": {
+    "trades": 107,
+    "days": 384,
+    "win_rate": 0.3645,
+    "avg_pnl_usd": -18.96,
+    "worst_trade_usd": -199.4,
+    "max_dd_usd": -2961.1,
+    "rr": 1.269,
+    "sharpe": -1.129,
+    "trades_per_week": 1.393,
+    "total_usd": -2028.7,
+    "pf": 0.728,
+    "script_days": 370
+   }
+  },
+  {
+   "key": "drat_a",
+   "name": "Drat A: Heikin-Ashi doji reversal",
+   "source": "Drat PDF",
+   "status": "No edge",
+   "config": "1m; >= 3 of 4 HA candles against then HA doji; stop-entry beyond doji; target nearest TRAMA 20/50/200; size floor($125/risk), max 30 MNQ; max 2 trades / 2 losses per day",
+   "reproduced": true,
+   "check": {
+    "in_sample": {
+     "doc": {
+      "trades_per_day": 1.99,
+      "win_rate": 0.537,
+      "avg_r": -0.17,
+      "usd_per_day": -35
+     },
+     "mismatches_gt_5pct": []
+    }
+   },
+   "in_sample": {
+    "trades": 2053,
+    "days": 1031,
+    "win_rate": 0.5368,
+    "avg_pnl_usd": -17.72,
+    "worst_trade_usd": -140.4,
+    "max_dd_usd": -36812.26,
+    "rr": 0.54,
+    "sharpe": -4.22,
+    "trades_per_week": 9.956,
+    "total_usd": -36378.7,
+    "pf": 0.626,
+    "avg_r": -0.1662,
+    "script_days": 1031
+   },
+   "validation": null
+  },
+  {
+   "key": "drat_b",
+   "name": "Drat B: TRAMA quick reversal + 200 TRAMA filter",
+   "source": "Drat PDF",
+   "status": "Failed validation",
+   "config": "5m; >= 6 closes below TRAMA20 then close above, TRAMA50 10-60 pts away, close > TRAMA200; TP TRAMA50, stop 12-bar low, 12-bar time exit; fixed 10 MNQ",
+   "reproduced": true,
+   "check": {
+    "in_sample": {
+     "doc": {
+      "trades": 130,
+      "win_rate": 0.708,
+      "avg_pnl_usd": 48,
+      "max_dd_usd": -3666,
+      "worst_trade_usd": -2047
+     },
+     "mismatches_gt_5pct": []
+    },
+    "validation": {
+     "doc": {
+      "trades": 51,
+      "win_rate": 0.647,
+      "avg_pnl_usd": -156,
+      "max_dd_usd": -12406,
+      "worst_trade_usd": -4342
+     },
+     "mismatches_gt_5pct": []
+    }
+   },
+   "in_sample": {
+    "trades": 130,
+    "days": 1031,
+    "win_rate": 0.7077,
+    "avg_pnl_usd": 47.81,
+    "worst_trade_usd": -2047.0,
+    "max_dd_usd": -3666.0,
+    "rr": 0.503,
+    "sharpe": 0.467,
+    "trades_per_week": 0.63,
+    "total_usd": 6215.12,
+    "pf": 1.217,
+    "script_days": 1031
+   },
+   "validation": {
+    "trades": 51,
+    "days": 384,
+    "win_rate": 0.6471,
+    "avg_pnl_usd": -155.68,
+    "worst_trade_usd": -4342.0,
+    "max_dd_usd": -12405.55,
+    "rr": 0.362,
+    "sharpe": -0.862,
+    "trades_per_week": 0.664,
+    "total_usd": -7939.51,
+    "pf": 0.664,
+    "script_days": 384
+   },
+   "note_cap15_2mnq": {
+    "in_sample": {
+     "trades": 130,
+     "days": 1031,
+     "win_rate": 0.7077,
+     "avg_pnl_usd": 8.1,
+     "worst_trade_usd": -409.4,
+     "max_dd_usd": -733.2,
+     "rr": 0.487,
+     "sharpe": 0.388,
+     "trades_per_week": 0.63,
+     "total_usd": 1053.42,
+     "pf": 1.178
+    },
+    "validation": {
+     "trades": 51,
+     "days": 384,
+     "win_rate": 0.6471,
+     "avg_pnl_usd": -34.23,
+     "worst_trade_usd": -868.4,
+     "max_dd_usd": -2638.71,
+     "rr": 0.351,
+     "sharpe": -0.94,
+     "trades_per_week": 0.664,
+     "total_usd": -1745.5,
+     "pf": 0.643
+    }
+   }
+  },
+  {
+   "key": "drat_c",
+   "name": "Drat C: SSL sweep + order block + TRAMA20",
+   "source": "Drat PDF",
+   "status": "No edge",
+   "config": "5m; C2: SSL sweep with sweep low inside a bullish OB (last down candle), then close above TRAMA20 within 6 bars; stop sweep low, target TRAMA50 else BSL, 2 h exit; fixed 10 MNQ",
+   "reproduced": true,
+   "check": {
+    "in_sample": {
+     "doc": {
+      "trades_per_day": 0.3,
+      "win_rate": 0.584,
+      "avg_pnl_usd": -29,
+      "usd_per_day": -9,
+      "max_dd_usd": -15396
+     },
+     "mismatches_gt_5pct": []
+    }
+   },
+   "in_sample": {
+    "trades": 310,
+    "days": 1031,
+    "win_rate": 0.5839,
+    "avg_pnl_usd": -28.95,
+    "worst_trade_usd": -3082.0,
+    "max_dd_usd": -15396.17,
+    "rr": 0.644,
+    "sharpe": -0.299,
+    "trades_per_week": 1.503,
+    "total_usd": -8973.02,
+    "pf": 0.904,
+    "script_days": 1031
+   },
+   "validation": null
+  },
+  {
+   "key": "brooks_s1",
+   "name": "S1 H2/L2 pullback after breakout",
+   "source": "Brooks",
+   "status": "Too rare",
+   "config": "Rules v0.4 (C4 stop, 2 h exit, scratch rule); 09:30-11:30; 3R target",
+   "reproduced": true,
+   "check": {
+    "in_sample": {
+     "doc": {
+      "trades": 9,
+      "win_rate": 0.56,
+      "avg_r": 0.78
+     },
+     "mismatches_gt_5pct": []
+    },
+    "validation": {
+     "doc": {
+      "trades": 3,
+      "win_rate": 0.67,
+      "avg_r": 0.84
+     },
+     "mismatches_gt_5pct": []
+    }
+   },
+   "in_sample": {
+    "trades": 9,
+    "days": 1031,
+    "win_rate": 0.5556,
+    "avg_pnl_usd": 52.18,
+    "worst_trade_usd": -144.0,
+    "max_dd_usd": -321.5,
+    "rr": 1.607,
+    "sharpe": 0.478,
+    "trades_per_week": 0.044,
+    "total_usd": 469.6,
+    "pf": 2.009,
+    "avg_r": 0.7809,
+    "script_days": 1031
+   },
+   "validation": {
+    "trades": 3,
+    "days": 384,
+    "win_rate": 0.6667,
+    "avg_pnl_usd": 162.97,
+    "worst_trade_usd": -102.7,
+    "max_dd_usd": -102.7,
+    "rr": 2.88,
+    "sharpe": 0.672,
+    "trades_per_week": 0.039,
+    "total_usd": 488.9,
+    "pf": 5.76,
+    "avg_r": 0.8379,
+    "trades_sized_up_to_1": 2,
+    "script_days": 384
+   }
+  },
+  {
+   "key": "brooks_s2",
+   "name": "S2 wedge reversal",
+   "source": "Brooks",
+   "status": "Paused",
+   "config": "Rules v0.5 wedge detector (3 pushes); 09:30-11:30; 3R target",
+   "reproduced": true,
+   "check": {
+    "in_sample": {
+     "doc": {
+      "trades": 171,
+      "win_rate": 0.23,
+      "avg_r": -0.285
+     },
+     "mismatches_gt_5pct": []
+    },
+    "validation": {
+     "doc": {
+      "trades": 48,
+      "win_rate": 0.21,
+      "avg_r": -0.245
+     },
+     "mismatches_gt_5pct": []
+    }
+   },
+   "in_sample": {
+    "trades": 171,
+    "days": 1031,
+    "win_rate": 0.2339,
+    "avg_pnl_usd": -25.93,
+    "worst_trade_usd": -178.7,
+    "max_dd_usd": -4986.0,
+    "rr": 2.124,
+    "sharpe": -1.149,
+    "trades_per_week": 0.829,
+    "total_usd": -4433.9,
+    "pf": 0.649,
+    "avg_r": -0.2852,
+    "trades_sized_up_to_1": 8,
+    "script_days": 1031
+   },
+   "validation": {
+    "trades": 48,
+    "days": 384,
+    "win_rate": 0.2083,
+    "avg_pnl_usd": -14.95,
+    "worst_trade_usd": -220.7,
+    "max_dd_usd": -1613.3,
+    "rr": 3.135,
+    "sharpe": -0.459,
+    "trades_per_week": 0.625,
+    "total_usd": -717.5,
+    "pf": 0.825,
+    "avg_r": -0.245,
+    "trades_sized_up_to_1": 11,
+    "script_days": 384
+   }
+  },
+  {
+   "key": "brooks_s3",
+   "name": "S3 failed breakout",
+   "source": "Brooks",
+   "status": "No edge",
+   "config": "09:30-11:30; 3R target (params default)",
+   "reproduced": true,
+   "check": {
+    "in_sample": {
+     "doc": {
+      "trades": 433,
+      "win_rate": 0.25,
+      "avg_r": -0.15
+     },
+     "mismatches_gt_5pct": []
+    }
+   },
+   "in_sample": {
+    "trades": 433,
+    "days": 1031,
+    "win_rate": 0.254,
+    "avg_pnl_usd": -13.97,
+    "worst_trade_usd": -184.7,
+    "max_dd_usd": -6801.4,
+    "rr": 2.388,
+    "sharpe": -0.897,
+    "trades_per_week": 2.1,
+    "total_usd": -6047.7,
+    "pf": 0.813,
+    "avg_r": -0.1468,
+    "trades_sized_up_to_1": 18,
+    "script_days": 1031
+   },
+   "validation": null
+  },
+  {
+   "key": "brooks_or1",
+   "name": "OR1 opening reversal at a key level",
+   "source": "Brooks",
+   "status": "Failed validation",
+   "config": "First hour reversal at a key low/high; 09:30-11:30; 1.5R target",
+   "reproduced": true,
+   "check": {
+    "in_sample": {
+     "doc": {
+      "trades": 11,
+      "win_rate": 0.55,
+      "avg_r": 0.33
+     },
+     "mismatches_gt_5pct": []
+    },
+    "validation": {
+     "doc": {
+      "trades": 7,
+      "win_rate": 0.29,
+      "avg_r": -0.32
+     },
+     "mismatches_gt_5pct": []
+    }
+   },
+   "in_sample": {
+    "trades": 11,
+    "days": 1031,
+    "win_rate": 0.5455,
+    "avg_pnl_usd": 32.07,
+    "worst_trade_usd": -133.7,
+    "max_dd_usd": -249.8,
+    "rr": 1.367,
+    "sharpe": 0.389,
+    "trades_per_week": 0.053,
+    "total_usd": 352.8,
+    "pf": 1.64,
+    "avg_r": 0.3283,
+    "trades_sized_up_to_1": 1,
+    "script_days": 1031
+   },
+   "validation": {
+    "trades": 7,
+    "days": 384,
+    "win_rate": 0.2857,
+    "avg_pnl_usd": -41.31,
+    "worst_trade_usd": -131.2,
+    "max_dd_usd": -399.1,
+    "rr": 1.137,
+    "sharpe": -0.793,
+    "trades_per_week": 0.091,
+    "total_usd": -289.2,
+    "pf": 0.455,
+    "avg_r": -0.3185,
+    "trades_sized_up_to_1": 1,
+    "script_days": 384
+   }
+  },
+  {
+   "key": "brooks_or2",
+   "name": "OR2 opening-range breakout pullback",
+   "source": "Brooks",
+   "status": "Rejected",
+   "config": "30-min opening range, breakout by 11:00, pullback entry; 09:30-11:30; 2R target",
+   "reproduced": true,
+   "check": {
+    "in_sample": {
+     "doc": {
+      "win_rate": 0.35,
+      "avg_r": -0.03
+     },
+     "mismatches_gt_5pct": []
+    },
+    "validation": {
+     "doc": {
+      "trades": 44,
+      "win_rate": 0.3,
+      "avg_r": -0.24
+     },
+     "mismatches_gt_5pct": []
+    }
+   },
+   "in_sample": {
+    "trades": 147,
+    "days": 1031,
+    "win_rate": 0.3537,
+    "avg_pnl_usd": -4.28,
+    "worst_trade_usd": -154.7,
+    "max_dd_usd": -1706.4,
+    "rr": 1.706,
+    "sharpe": -0.192,
+    "trades_per_week": 0.713,
+    "total_usd": -629.6,
+    "pf": 0.934,
+    "avg_r": -0.027,
+    "trades_sized_up_to_1": 2,
+    "script_days": 1031
+   },
+   "validation": {
+    "trades": 44,
+    "days": 384,
+    "win_rate": 0.2955,
+    "avg_pnl_usd": -24.75,
+    "worst_trade_usd": -264.7,
+    "max_dd_usd": -1769.5,
+    "rr": 1.664,
+    "sharpe": -0.821,
+    "trades_per_week": 0.573,
+    "total_usd": -1089.0,
+    "pf": 0.698,
+    "avg_r": -0.2347,
+    "trades_sized_up_to_1": 10,
+    "script_days": 384
+   }
+  },
+  {
+   "key": "brooks_s4",
+   "name": "S4 EMA20 second-leg trap",
+   "source": "Brooks",
+   "status": "Failed validation",
+   "config": "09:30-11:30; 1.5R target",
+   "reproduced": true,
+   "check": {
+    "in_sample": {
+     "doc": {
+      "trades": 39,
+      "win_rate": 0.56,
+      "avg_r": 0.37
+     },
+     "mismatches_gt_5pct": []
+    },
+    "validation": {
+     "doc": {
+      "trades": 20,
+      "win_rate": 0.35,
+      "avg_r": -0.15
+     },
+     "mismatches_gt_5pct": []
+    }
+   },
+   "in_sample": {
+    "trades": 39,
+    "days": 1031,
+    "win_rate": 0.5641,
+    "avg_pnl_usd": 40.54,
+    "worst_trade_usd": -194.7,
+    "max_dd_usd": -364.7,
+    "rr": 1.483,
+    "sharpe": 0.905,
+    "trades_per_week": 0.189,
+    "total_usd": 1581.2,
+    "pf": 1.919,
+    "avg_r": 0.3695,
+    "trades_sized_up_to_1": 2,
+    "script_days": 1031
+   },
+   "validation": {
+    "trades": 20,
+    "days": 384,
+    "win_rate": 0.35,
+    "avg_pnl_usd": -34.56,
+    "worst_trade_usd": -308.2,
+    "max_dd_usd": -807.2,
+    "rr": 1.132,
+    "sharpe": -0.801,
+    "trades_per_week": 0.26,
+    "total_usd": -691.3,
+    "pf": 0.61,
+    "avg_r": -0.1485,
+    "trades_sized_up_to_1": 5,
+    "script_days": 384
+   }
+  }
+ ]
+}

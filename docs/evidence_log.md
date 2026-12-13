@@ -224,3 +224,9 @@ Base: 313 trades, 38% wins, −$12.8/trade, PF 0.78, −$4,000, max DD −$4,212
 All variants negative (best: CE entry + no chop exit, PF 0.94). No edge.
 **Validation (2025–2026H1, run on user request, same config):** 107 trades, 36% wins, −$19.0/trade, PF 0.73, −$2,029,
 max DD −$2,961. All six variants negative (best CE entry PF 0.84). Rejected. Holdout untouched.
+
+## 2026-12-13 — Uniform metrics for all 13 tested strategies
+Script `strategies/_cross_strategy/metrics/strategy_metrics.py` (reuses each strategy's own code), output `strategy_metrics.json`.
+Same day universe (1,031 in-sample / 384 validation RTH days), net of each test's costs. All headlines reproduced within 5%.
+Validation only for strategies already run there. Brooks R → $ with rulebook sizing (floor($125 / stop $), min 1 MNQ). Holdout untouched.
+Only positive-on-both-splits row: Brooks S1 (12 trades in 5.5 years). Table in README and on the cockpit's Strategies tab.
