@@ -137,6 +137,17 @@ button.new{background:#089981;border-color:#089981;color:#fff}button.new:hover{b
 button.buy{background:#089981;border-color:#089981;color:#fff}button.buy:hover{background:#0BB396;border-color:#0BB396}
 button.sell{background:#F23645;border-color:#F23645;color:#fff}button.sell:hover{background:#FF4D5C;border-color:#FF4D5C}
 button.ghost{border-color:var(--line)}
+.rd{margin-top:14px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:4px 14px 14px}.rd>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:52px}.rd>summary::-webkit-details-marker{display:none}
+.rd>summary .sth{flex:1;margin:0}.rd .tog::after{content:'Show steps';font-size:14px;color:var(--mut)}.rd[open] .tog::after{content:'Hide steps'}.rd>summary:hover .tog::after{color:var(--ink)}
+.us .rules[hidden]{display:none}.ush button{min-height:36px;font-size:14px;padding:4px 12px}
+.sbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 14px}.sbar select{width:auto;min-height:38px;margin:0;font-size:14px;padding:4px 8px}.sbar button{min-height:38px;font-size:14px;padding:4px 12px}
+.sbar .seg button{flex:none}.st[hidden]{display:none}
+.mx{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px;margin:4px 0 0}.mx div{background:var(--card);border-radius:8px;padding:6px 10px}
+.mx dt{font-size:12px;color:var(--mut)}.mx dd{margin:0;font:600 15px var(--mono)}.mx .up{color:var(--up)}.mx .dn{color:var(--dn)}.mx .na{color:var(--mut);font-weight:400}
+.qg{counter-reset:q;display:grid;gap:12px;margin-top:16px;padding:0;list-style:none}.qg>li{counter-increment:q;display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 14px;padding:14px 16px;border-radius:12px;background:var(--pale)}
+.qg>li::before{content:counter(q);grid-row:span 3;width:40px;height:40px;border-radius:50%;background:var(--or);color:#fff;display:grid;place-items:center;font:700 18px var(--mono)}
+.qg>li>b{font-size:17px}.qg p{margin:0;color:var(--ink)}.qg a{color:var(--or);font-weight:600}.qg .tip{color:var(--mut);font-size:14px}
+.qbox{margin-top:16px;padding:14px 16px;border-radius:12px;border:1.5px solid var(--line)}.qbox.ok{border-color:var(--up)}.qbox.no{border-color:var(--dn)}.qbox h3{margin:0 0 6px}.qbox ol,.qbox ul{margin:0;padding-left:20px}
 .hb{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.hb button{min-height:36px;padding:4px 12px;font-size:14px}
 .st{position:relative;padding-right:56px}.st>.mn{position:absolute;top:12px;right:10px;width:36px;height:36px;min-height:0;padding:0;display:grid;place-items:center;font:600 20px/1 var(--mono);border-color:var(--line)}
 .st.min{padding-bottom:14px}.st.min>:not(:first-child):not(.mn){display:none}
@@ -195,7 +206,7 @@ footer{font-size:14px;color:var(--mut)}
     <div class="clock"><div>New York<b id="tNY">--:--</b></div><div>Singapore<b id="tSG">--:--</b></div><div>Next<b id="tNext" style="font-size:16px;max-width:220px">—</b></div></div>
   </div>
   <nav id="nav">
-    <a href="#terminal">Terminal</a><a href="#journal">Journal</a><a href="#rules">Rules</a><a href="#strategies">Strategies</a><a href="#commands">Commands</a>
+    <a href="#terminal">Terminal</a><a href="#journal">Journal</a><a href="#rules">Rules</a><a href="#strategies">Strategies</a><a href="#commands">Commands</a><a href="#guide">Quick Guide</a>
   </nav>
 </div></header>
 
@@ -235,8 +246,8 @@ footer{font-size:14px;color:var(--mut)}
       </div>
       <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="oInd" checked style="width:20px;min-height:20px;margin:0;accent-color:var(--or)">ORB indicator (same rules as the Pine script)</label>
       <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="oPause" checked style="width:20px;min-height:20px;margin:0;accent-color:var(--or)">Pause on ORB signal</label>
-      <label class="ck"><input type="checkbox" id="iInd">ICT Silver Bullet indicator (sweep → MSS → FVG)</label>
-      <label class="ck"><input type="checkbox" id="iPause" checked>Pause on ICT setup</label>
+      <label class="ck"><input type="checkbox" id="iInd"><span id="iIndN">ICT FVG Silver Bullet + NY AM</span></label>
+      <label class="ck"><input type="checkbox" id="iPause" checked><span id="iPauseN">Pause on ICT FVG Silver Bullet + NY AM signal</span></label>
       <p class="note" id="ictTxt" style="margin:0" hidden>—</p>
       <button type="button" class="ghost" id="bIct" hidden>Place ICT limit order</button>
       <div id="pineT" style="display:contents"></div>
@@ -346,7 +357,8 @@ footer{font-size:14px;color:var(--mut)}
 
 <section id="v-rules" class="band" hidden><div class="wrap">
   <h2>The rules, in order</h2>
-  <h3 class="sth">ORB · 15m range, ATR version <span class="chip live">Paper trading</span></h3>
+  <p class="note">Tap a title to open its six steps.</p>
+  <details class="rd"><summary><h3 class="sth">ORB · 15m range, ATR version <span class="chip live">Paper trading</span></h3><span class="tog"></span></summary>
   <p class="note">From <code>rules/rulebook.md</code> §3b and <code>orb_atr</code> in <code>rules/params.yaml</code>. ATR = mean true range of the prior 14 RTH sessions.</p>
   <div class="rules">
     <div><h3>1 · Range</h3><ul><li>High and low of 09:30–09:45 ET.</li><li>Skip the day if wider than 0.27 × ATR.</li></ul></div>
@@ -356,7 +368,7 @@ footer{font-size:14px;color:var(--mut)}
     <div><h3>5 · Day limits</h3><ul><li>One win and done.</li><li>Stop after 2 losses or −$240.</li><li>Flat by 15:50 ET; FOMC days flat 13:58, no entries after 13:30.</li></ul></div>
     <div><h3>6 · Checkpoint</h3><ul><li>After 60 trades: continue only if average $/trade &gt; 0, max drawdown better than −$1,500 and rule breaks ≤ 10%.</li><li>Backtest (in-sample): ~0.45 trades/day, 27% wins, −$0.6/day.</li></ul></div>
   </div>
-  <p class="note" style="margin-top:16px">Check the calendar yourself for 10:00 releases (JOLTS, consumer sentiment) and FOMC/CPI/NFP days. Confirm MFFU limits in their help centre before any live use.</p>
+  <p class="note" style="margin-top:16px">Check the calendar yourself for 10:00 releases (JOLTS, consumer sentiment) and FOMC/CPI/NFP days. Confirm MFFU limits in their help centre before any live use.</p></details>
   <div style="margin-top:32px"><div class="mrh"><h2>Your strategies</h2><div class="mrb"><button type="button" class="new" id="rNew">New</button><button type="button" class="del" id="rDel">Delete</button></div></div>
     <p class="note">Build your own rule set with the same six steps. Saved to your account and listed under Strategies. They do not change <code>rulebook.md</code>, the ORB signal or the sizing.</p>
     <p class="note" id="rHint" hidden>Tap the strategies to remove, then press Delete.</p>
@@ -366,10 +378,36 @@ footer{font-size:14px;color:var(--mut)}
 <section id="v-strategies" class="band" hidden><div class="wrap">
   <h2>Nothing tested so far has an edge after costs</h2>
   <p class="note">Every strategy folder in <code>strategies/</code> of the repo, with its verdict. In-sample 2021–2024, validation 2025–mid-2026; the holdout is untouched.</p>
+  <div class="sbar" role="group" aria-label="Filter and sort strategies">
+    <div class="seg" role="group" aria-label="Data split" id="sfSplit"><button type="button" data-sp="in_sample">In-sample</button><button type="button" data-sp="validation">Validation</button></div>
+    <select id="sfSrc" aria-label="Source"><option value="">All sources</option><option>Al Brooks</option><option>Drat PDF</option><option>User playbook</option><option>Your strategy</option></select>
+    <select id="sfStat" aria-label="Result"><option value="">All results</option><option value="nored">Hide red</option><option value="live">Paper trading</option><option value="meh">Break-even or too rare</option><option value="bad">Red only</option></select>
+    <select id="sfSort" aria-label="Sort by"><option value="">Sort: default</option><option value="win_rate">Win rate</option><option value="avg_pnl_usd">Avg P/L per trade</option><option value="worst_trade_usd">Max loss per trade</option><option value="max_dd_usd">Max drawdown</option><option value="rr">RR ratio</option><option value="sharpe">Sharpe ratio</option><option value="trades_per_week">Trades per week</option><option value="trades">No. of trades</option></select>
+    <button type="button" class="ghost" id="sfRed">Minimise red</button>
+  </div>
+  <p class="note" id="sfNote" style="margin:0 0 10px"></p>
   <div class="strats" id="strats"></div>
   <h2 style="margin-top:32px">Your strategies</h2>
   <p class="note"><b>Validate</b> checks that each of the six steps is filled in and that the rules fit the account (a stop, max 3 MNQ, risk per trade within 30% of the $2,000 max drawdown = $600, flat before 16:00 ET, a checkpoint). It is not a backtest: ask Claude to backtest a strategy by its title. You can validate once per saved version; Edit &amp; save opens it again. <b>Edit &amp; save Pine Script</b> opens the indicator for that strategy: it starts from a draft written from your text (levels and alerts only, no orders); paste in a better script and save it. <b>Copy Pine Script</b> copies the saved script, or the draft if none is saved. <b>Export summary</b> writes a .md file you can give Claude to write a full script. Press − to minimise a card.</p>
   <div class="strats" id="ustrats"></div>
+</div></section>
+
+<section id="v-guide" class="band" hidden><div class="wrap">
+  <h2>Quick Guide</h2>
+  <p class="note">From an idea to a tested strategy in 8 steps. Everything here is simulated: no real money moves.</p>
+  <ol class="qg">
+    <li><b>Write your strategy</b><p>Open <a href="#rules">Rules</a> and press the green <b>New</b> button. Give it a title and fill in the six steps: Range, Signal, Entry, Exits, Day limits, Checkpoint. Press <b>Save</b>.</p><p class="tip">Tip: take a screenshot of a strategy you like and ask Claude to write the six steps for you.</p></li>
+    <li><b>Validate it</b><p>Open <a href="#strategies">Strategies</a>, find your strategy and press <b>Validate</b>. All ✓ means it fits the account rules.</p><p class="tip">A ✗ means fix it under Rules → Edit, save, then validate again. You can validate once per saved version.</p></li>
+    <li><b>Copy the Pine Script</b><p>Still under Strategies, press <b>Copy Pine Script</b>. You will see “copied”.</p><p class="tip">Want to change the script first? Press <b>Edit &amp; save Pine Script</b>, edit or paste your own, then save.</p></li>
+    <li><b>Add it to the terminal</b><p>Open <a href="#commands">Commands</a>, scroll down to <b>Import a TradingView indicator</b>, paste the script and press <b>Add to terminal</b>.</p><p class="tip">Already have an indicator in TradingView? Export it as a .pine file and drop it in the same box.</p></li>
+    <li><b>Pick what to test</b><p>Open <a href="#terminal">Terminal</a> and tick the indicators you want on the chart. Tick <b>Pause on … signal</b> to stop the replay at every signal.</p></li>
+    <li><b>Replay a random day</b><p>Press <b>Random replay</b>, then <b>Play</b>. 0.5x, 1x and 5x set the speed. 1m, 5m and 15m under MNQ change the chart timeframe.</p></li>
+    <li><b>Trade it</b><p>Pick 1–3 contracts and press <b>Buy market</b> or <b>Sell market</b>. The stop and target show in $ and R. Use <b>Stop to breakeven</b> and <b>Flatten</b> to manage the trade.</p></li>
+    <li><b>Repeat 6–7 until you make +$3,000</b><p>That is the MFFU Pro 50K profit target. Every sim trade is logged in <a href="#journal">Journal</a> with your drawings.</p></li>
+  </ol>
+  <div class="qbox no"><h3>Pass or fail</h3><p>If your balance drops through the $2,000 trailing drawdown, the evaluation fails: the strategy is not good enough yet. Change it under Rules and start again.</p></div>
+  <div class="qbox"><h3>Save your work</h3><ul><li><b>ORB package</b> (top of the page) saves everything in one .zip: strategies (.md and Pine), logs, a chart screenshot.</li><li><b>Import ORB</b> loads a package on another device. It only adds what is missing.</li></ul></div>
+  <div class="qbox ok"><h3>From sim to real money</h3><ol><li>Claude backtests the strategy on past data (see Strategies for every result).</li><li>It passes the sim replay above.</li><li>Paper trade it for 60 days.</li><li>Only then trade real money, small size, aiming for about $50–100 a day.</li></ol><p class="note" style="margin-top:8px">You place every order. Check MFFU’s help centre for the current rules before going live.</p></div>
 </div></section>
 
 <section id="v-commands" class="band" hidden><div class="wrap">
@@ -399,7 +437,7 @@ const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTi
 const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 /* ---------- routing ---------- */
-const views=['terminal','journal','rules','strategies','commands'];
+const views=['terminal','journal','rules','strategies','commands','guide'];
 function route(){const h=location.hash.slice(1),v=views.includes(h)?h:'terminal';
   for(const n of views)$('v-'+n).hidden=n!==v;
   for(const a of $('nav').children){if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
@@ -588,22 +626,41 @@ $('tvPrev').addEventListener('click',async e=>{if(e.target.id!=='tvAdd')return;l
 let dl=null;$('dlCsv').onclick=async()=>{try{await dl.save({filename:'paper_orb.csv',data:csv()});}catch(e){toast('Download declined')}};
 
 /* ---------- strategies ---------- */
-const ST=[['ORB · 15m range, ATR version','Playbook, rebuilt in ATR units','In-sample −$0.62/day, 491 trades, 27% wins. Now in paper trading.','Paper trading','live'],
- ['ORB · fixed points + BE + kill','User playbook v1/v2','In-sample +$3.21/day → validation break-even (48 trades). 65-pt filter outdated.','Break-even','meh'],
- ['VWAP + 21 EMA pullback','User playbook','In-sample −$17 to −$19/day; v2 management −$13/day.','Rejected','bad'],
- ['ICT · 5m/15m FVG Silver Bullet','Your strategy, backtested','In-sample PF 0.78, −$4,000 (313 trades) → validation PF 0.73, −$2,029 (107 trades).','Failed validation','bad'],
- ['Drat B · TRAMA quick reversal','Drat PDF','With 200 TRAMA: in-sample +$6/day → validation −$21/day.','Failed validation','bad'],
- ['Drat A · Heikin-Ashi doji','Drat PDF','−$23 to −$49/day in-sample.','Rejected','bad'],
- ['Drat C · SSL sweep + order block','Drat PDF / SMC','−$7 to −$52/day in-sample.','Rejected','bad'],
- ['Brooks S1 · H2/L2 after breakout','Al Brooks','Positive on both sets but 12 trades in 5.5 years.','Too rare','meh'],
- ['Brooks S2 · wedge','Al Brooks','Negative at every target (−0.12R to −0.29R).','Paused','bad'],
- ['Brooks S3 · failed breakout','Al Brooks','−0.05R to −0.15R in-sample.','No edge','bad'],
- ['Brooks OR1 / OR2 · opening range','Al Brooks','Passed or flat in-sample, negative on validation.','Rejected','bad'],
- ['Brooks S4 · EMA20 trap','Al Brooks','+0.37R in-sample → −0.15R validation.','Failed validation','bad']];
+const SM=/*SM*/null/*SM*/;
+const ST=[{k:'orb_atr',t:'ORB · 15m range, ATR version',g:'User playbook',sub:'Playbook, rebuilt in ATR units',txt:'In-sample −$0.62/day, 491 trades, 27% wins. Now in paper trading.',chip:'Paper trading',c:'live'},
+ {k:'orb_fixed',t:'ORB · fixed points + BE + kill',g:'User playbook',sub:'User playbook v1/v2',txt:'In-sample +$3.21/day → validation break-even (48 trades). 65-pt filter outdated.',chip:'Break-even',c:'meh'},
+ {k:'vwap_ema21',t:'VWAP + 21 EMA pullback',g:'User playbook',sub:'User playbook',txt:'In-sample −$17 to −$19/day; v2 management −$13/day.',chip:'Rejected',c:'bad'},
+ {k:'ict_fvg_sb',t:'ICT · 5m/15m FVG Silver Bullet',g:'Your strategy',sub:'Your strategy, backtested',txt:'In-sample PF 0.78, −$4,000 (313 trades) → validation PF 0.73, −$2,029 (107 trades).',chip:'Failed validation',c:'bad'},
+ {k:'drat_b',t:'Drat B · TRAMA quick reversal',g:'Drat PDF',sub:'Drat PDF',txt:'With 200 TRAMA: in-sample +$6/day → validation −$21/day.',chip:'Failed validation',c:'bad'},
+ {k:'drat_a',t:'Drat A · Heikin-Ashi doji',g:'Drat PDF',sub:'Drat PDF',txt:'−$23 to −$49/day in-sample.',chip:'Rejected',c:'bad'},
+ {k:'drat_c',t:'Drat C · SSL sweep + order block',g:'Drat PDF',sub:'Drat PDF / SMC',txt:'−$7 to −$52/day in-sample.',chip:'Rejected',c:'bad'},
+ {k:'brooks_s1',t:'Brooks S1 · H2/L2 after breakout',g:'Al Brooks',sub:'Al Brooks',txt:'Positive on both sets but 12 trades in 5.5 years.',chip:'Too rare',c:'meh'},
+ {k:'brooks_s2',t:'Brooks S2 · wedge',g:'Al Brooks',sub:'Al Brooks',txt:'Negative at every target (−0.12R to −0.29R).',chip:'Paused',c:'bad'},
+ {k:'brooks_s3',t:'Brooks S3 · failed breakout',g:'Al Brooks',sub:'Al Brooks',txt:'−0.05R to −0.15R in-sample.',chip:'No edge',c:'bad'},
+ {k:'brooks_or1',t:'Brooks OR1 · opening reversal',g:'Al Brooks',sub:'Al Brooks',txt:'Passed in-sample, negative on validation.',chip:'Failed validation',c:'bad'},
+ {k:'brooks_or2',t:'Brooks OR2 · ORB pullback',g:'Al Brooks',sub:'Al Brooks',txt:'Flat in-sample; rejected.',chip:'Rejected',c:'bad'},
+ {k:'brooks_s4',t:'Brooks S4 · EMA20 trap',g:'Al Brooks',sub:'Al Brooks',txt:'+0.37R in-sample → −0.15R validation.',chip:'Failed validation',c:'bad'}];
 const STMIN=new Set(ls.get('orb.stmin',[])),mnB=k=>`<button type="button" class="mn" data-mn="${esc(k)}" aria-expanded="${!STMIN.has(k)}" aria-label="${STMIN.has(k)?'Expand':'Minimise'} card" title="${STMIN.has(k)?'Expand':'Minimise'}">${STMIN.has(k)?'+':'−'}</button>`;
-$('strats').innerHTML=ST.map(s=>{const k='b:'+s[0];return `<div class="st${STMIN.has(k)?' min':''}"><div><b>${s[0]}</b><small>${s[1]}</small></div><div>${s[2]}</div><span class="chip ${s[4]}">${s[3]}</span>${mnB(k)}</div>`}).join('');
+const SF=Object.assign({split:'in_sample',src:'',stat:'',sort:''},ls.get('orb.sf',{}));
+const smOf=k=>{const r=SM&&SM.strategies&&SM.strategies.find(x=>x.key===k);return r?r[SF.split]:null};
+const f$=v=>(v<0?'−$':'$')+Math.abs(v).toLocaleString('en-US',{maximumFractionDigits:v>-100&&v<100?1:0});
+function mxHTML(m){if(!m)return `<dl class="mx"><div><dt>${SF.split==='validation'?'Validation':'In-sample'}</dt><dd class="na">${SF.split==='validation'?'Not run on validation':'No trade data'}</dd></div></dl>`;
+  const cl=(v,g)=>v==null||isNaN(v)?'na':v>g?'up':v<g?'dn':'',x=(lbl,v,txt,g)=>`<div><dt>${lbl}</dt><dd class="${g==null?'':cl(v,g)}">${v==null||isNaN(v)?'—':txt}</dd></div>`;
+  return `<dl class="mx">${x('Max loss / trade',m.worst_trade_usd,f$(m.worst_trade_usd))}${x('Max drawdown',m.max_dd_usd,f$(m.max_dd_usd))}${x('Avg P/L / trade',m.avg_pnl_usd,f$(m.avg_pnl_usd),0)}${x('Win rate',m.win_rate,Math.round(m.win_rate*100)+'%')}${x('RR ratio',m.rr,'1 : '+(+m.rr).toFixed(2),1)}${x('Sharpe',m.sharpe,(+m.sharpe).toFixed(2),0)}${x('Trades / week',m.trades_per_week,(+m.trades_per_week).toFixed(2))}${x('No. of trades',m.trades,m.trades)}</dl>`}
+function stRender(){let L=ST.map((s,i)=>({s,i,m:smOf(s.k)}));
+  L=L.filter(({s})=>(!SF.src||s.g===SF.src)&&(!SF.stat||(SF.stat==='nored'?s.c!=='bad':s.c===SF.stat)));
+  if(SF.sort)L.sort((a,b)=>{const va=a.m?a.m[SF.sort]:null,vb=b.m?b.m[SF.sort]:null;if(va==null&&vb==null)return a.i-b.i;if(va==null)return 1;if(vb==null)return -1;return vb-va});
+  $('strats').innerHTML=L.length?L.map(({s,m})=>{const k='b:'+s.t;return `<div class="st${STMIN.has(k)?' min':''}"><div><b>${s.t}</b><small>${s.sub}</small></div><div>${s.txt}</div><span class="chip ${s.c}">${s.chip}</span>${mxHTML(m)}${mnB(k)}</div>`}).join(''):'<p class="note">No strategy matches these filters.</p>';
+  for(const b of $('sfSplit').children)b.setAttribute('aria-pressed',String(b.dataset.sp===SF.split));$('sfSrc').value=SF.src;$('sfStat').value=SF.stat;$('sfSort').value=SF.sort;
+  const reds=ST.filter(s=>s.c==='bad'),allMin=reds.every(s=>STMIN.has('b:'+s.t));$('sfRed').textContent=allMin?'Expand red':'Minimise red';
+  $('sfNote').textContent=`${L.length} of ${ST.length} shown · ${SF.split==='validation'?'Validation 2025-01 → 2026-06':'In-sample 2021–2024'} · net of costs${SM?` · metrics generated ${SM.generated}`:''}. Max loss / trade is the worst single trade; Sharpe uses daily P&L, annualised.`}
+const sfSet=o=>{Object.assign(SF,o);ls.set('orb.sf',SF);stRender()};
+$('sfSplit').onclick=e=>{const v=e.target.dataset.sp;if(v)sfSet({split:v})};
+$('sfSrc').onchange=e=>sfSet({src:e.target.value});$('sfStat').onchange=e=>sfSet({stat:e.target.value});$('sfSort').onchange=e=>sfSet({sort:e.target.value});
+$('sfRed').onclick=()=>{const reds=ST.filter(s=>s.c==='bad').map(s=>'b:'+s.t),allMin=reds.every(k=>STMIN.has(k));reds.forEach(k=>allMin?STMIN.delete(k):STMIN.add(k));ls.set('orb.stmin',[...STMIN]);stRender()};
+stRender();
 $('v-strategies').addEventListener('click',e=>{const b=e.target.closest('.mn');if(!b)return;const k=b.dataset.mn,c=b.closest('.st'),m=!STMIN.has(k);m?STMIN.add(k):STMIN.delete(k);ls.set('orb.stmin',[...STMIN]);
-  c.classList.toggle('min',m);b.textContent=m?'+':'−';b.setAttribute('aria-expanded',String(!m));b.setAttribute('aria-label',(m?'Expand':'Minimise')+' card');b.title=m?'Expand':'Minimise'});
+  c.classList.toggle('min',m);b.textContent=m?'+':'−';if(k.startsWith('b:'))$('sfRed').textContent=ST.filter(s=>s.c==='bad').every(s=>STMIN.has('b:'+s.t))?'Expand red':'Minimise red';b.setAttribute('aria-expanded',String(!m));b.setAttribute('aria-label',(m?'Expand':'Minimise')+' card');b.title=m?'Expand':'Minimise'});
 
 /* ---------- commands ---------- */
 const CM=[['Plan the day (after 09:45, then after each 5m bar)','python -m brooks.paper plan --bars bars.csv\n# FOMC day:   add --fomc\n# no history: add --atr 245'],
@@ -1101,7 +1158,7 @@ const pc=it=>PC[it.id]||(PC[it.id]=pcomp(it.src));
 function pineClear(){for(const id in PSER){PSER[id].forEach(x=>{try{chart.removeSeries(x)}catch(e){}});delete PSER[id]}for(const k in PL)if(k.startsWith('ph'))line(k,null);PMK=[]}
 function pineDraw(live){if(!chart||REV)return;const bars=BARS.slice(0,-1),mk=[];
   for(const id in PSER){const it=PI.items.find(x=>x.id===id);if(!it||!it.on){PSER[id].forEach(x=>chart.removeSeries(x));delete PSER[id];for(const k in PL)if(k.startsWith('ph'+id))line(k,null)}}
-  for(const it of PI.items){if(!it.on||bars.length<2)continue;const c=pc(it),r=c.run(bars);c.lastErr=r.err;const ss=PSER[it.id]||(PSER[it.id]=[]);
+  for(const it of PI.items){if(!it.on||isTwin(it)||bars.length<2)continue;const c=pc(it),r=c.run(bars);c.lastErr=r.err;const ss=PSER[it.id]||(PSER[it.id]=[]);
     r.plots.forEach((p,k)=>{if(!ss[k]){ss[k]=chart.addLineSeries({color:p.color,lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false,priceScaleId:c.overlay?'right':'pn'+it.id});
         if(!c.overlay)chart.priceScale('pn'+it.id).applyOptions({scaleMargins:{top:0.72,bottom:0.04}})}
       ss[k].setData(bars.map((b,i)=>Number.isFinite(p.data[i])?{time:b.time,value:p.data[i]}:{time:b.time}))});
@@ -1109,17 +1166,19 @@ function pineDraw(live){if(!chart||REV)return;const bars=BARS.slice(0,-1),mk=[];
     for(const s of r.sig){for(let i=Math.max(1,bars.length-400);i<bars.length;i++)if(s.data[i])mk.push({time:bars[i].time,position:s.dir<0?'aboveBar':'belowBar',color:s.dir<0?'#F23645':s.dir>0?'#089981':'#FFD60A',shape:s.dir<0?'arrowDown':s.dir>0?'arrowUp':'circle',text:s.title.slice(0,16)});
       if(live&&!FF&&s.data[bars.length-1]){toast(`${it.name}: ${s.title}`);if(it.pause)pause()}}}
   PMK=mk;if(live)applyMarks()}
-function pineUI(){$('pineT').innerHTML=PI.items.map(it=>{const c=pc(it);return `<label class="ck"><input type="checkbox" data-pon="${esc(it.id)}"${it.on?' checked':''}>${esc(it.name)} (imported)</label>`+(c.sigs?`<label class="ck"><input type="checkbox" data-pps="${esc(it.id)}"${it.pause?' checked':''}>Pause on ${esc(it.name)} signal</label>`:'')}).join('');pnList()}
+const isTwin=it=>/silver\s*bullet/i.test(it&&it.name||'');
+function pineUI(){const tw=PI.items.find(isTwin),nm=tw?tw.name:'ICT FVG Silver Bullet + NY AM';$('iIndN').textContent=nm;$('iPauseN').textContent='Pause on '+nm+' signal';
+  $('pineT').innerHTML=PI.items.filter(it=>!isTwin(it)).map(it=>{const c=pc(it);return `<label class="ck"><input type="checkbox" data-pon="${esc(it.id)}"${it.on?' checked':''}>${esc(it.name)} (imported)</label>`+(c.sigs?`<label class="ck"><input type="checkbox" data-pps="${esc(it.id)}"${it.pause?' checked':''}>Pause on ${esc(it.name)} signal</label>`:'')}).join('');pnList()}
 $('pineT').addEventListener('change',e=>{const id=e.target.dataset.pon||e.target.dataset.pps,it=PI.items.find(x=>x.id===id);if(!it)return;if(e.target.dataset.pon){it.on=e.target.checked;pineDraw(false);applyMarks()}else it.pause=e.target.checked;piSave()});
 function pnList(){$('pnList').innerHTML=PI.items.map(it=>{const c=pc(it),sk=c.skip.concat((c.lastErr||[]).map(x=>'run: '+x));
-  return `<div class="cmd"><div class="row"><b>${esc(it.name)}</b><span class="note">${c.plots} plot${c.plots===1?'':'s'} · ${c.sigs} signal${c.sigs===1?'':'s'} · ${c.overlay?'on the price chart':'own scale'}</span><button type="button" class="del" data-prm="${esc(it.id)}">Remove</button></div>${sk.length?`<details class="pv"><summary>${sk.length} line${sk.length>1?'s':''} skipped</summary><pre>${esc(sk.join('\n'))}</pre></details>`:''}</div>`}).join('')}
+  return `<div class="cmd"><div class="row"><b>${esc(it.name)}</b><span class="note">${isTwin(it)?'Runs as the built-in ICT engine in the terminal':`${c.plots} plot${c.plots===1?'':'s'} · ${c.sigs} signal${c.sigs===1?'':'s'} · ${c.overlay?'on the price chart':'own scale'}`}</span><button type="button" class="del" data-prm="${esc(it.id)}">Remove</button></div>${sk.length&&!isTwin(it)?`<details class="pv"><summary>${sk.length} line${sk.length>1?'s':''} skipped</summary><pre>${esc(sk.join('\n'))}</pre></details>`:''}</div>`}).join('')}
 function fakeBars(){const o=[];let p=20000;for(let i=0;i<300;i++){const op=p;p+=Math.sin(i/7)*8+(i%5-2)*3;o.push({time:1700000000+i*300,open:op,high:Math.max(op,p)+4,low:Math.min(op,p)-4,close:p,v:100+i%17})}return o}
 function pnAdd(src){src=String(src||'').slice(0,100000);if(!src.trim()){toast('Paste or drop a Pine Script first');return}
   if(!/\b(indicator|study|strategy)\s*\(/.test(src)){$('pnMsg').textContent=/^\s*#{1,3}\s|^\s*-\s/m.test(src)?'This looks like the strategy summary (.md), not Pine code. Paste a Pine Script that starts with //@version=5 and indicator(...). To get one, give the .md to Claude or use Edit & save Pine Script under Strategies.':'No indicator(...) line found: paste a full Pine Script.';return}
   const c=pcomp(src),r=c.run(BARS.length>40?BARS:fakeBars());c.lastErr=r.err;
   if(!(r.plots.length+r.sig.length+r.hl.length)){$('pnMsg').textContent='Nothing the terminal can draw was found: it needs plot, hline, plotshape, plotchar, alertcondition or strategy.entry'+(c.skip.length+r.err.length?` (${c.skip.length+r.err.length} lines skipped: ${esc((c.skip.concat(r.err))[0])}).`:'.');return}
-  const it={id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:c.name,src,on:true,pause:c.sigs>0};PC[it.id]=c;PI.items.push(it);piSave();pineUI();if(chart){pineDraw(false);applyMarks()}
-  const sk=c.skip.length+r.err.length;$('pnMsg').textContent=`Added "${c.name}" to the terminal: ${r.plots.length+r.hl.length} line${r.plots.length+r.hl.length===1?'':'s'}, ${r.sig.length} signal${r.sig.length===1?'':'s'}.`+(sk?` ${sk} line${sk>1?'s':''} skipped: see the list below.`:'');$('pnSrc').value=''}
+  const it={id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:c.name,src,on:true,pause:c.sigs>0};PC[it.id]=c;PI.items.push(it);piSave();pineUI();if(isTwin(it)&&!$('iInd').checked){$('iInd').checked=true;$('iInd').onchange()}if(chart){pineDraw(false);applyMarks()}
+  const sk=c.skip.length+r.err.length;if(isTwin(it)){$('pnMsg').textContent=`Added "${c.name}": it runs as the built-in ICT engine in the terminal (FVG boxes, MSS, liquidity levels, limit-order button), under its own checkbox.`;$('pnSrc').value='';return}$('pnMsg').textContent=`Added "${c.name}" to the terminal: ${r.plots.length+r.hl.length} line${r.plots.length+r.hl.length===1?'':'s'}, ${r.sig.length} signal${r.sig.length===1?'':'s'}.`+(sk?` ${sk} line${sk>1?'s':''} skipped: see the list below.`:'');$('pnSrc').value=''}
 $('pnAdd').onclick=()=>pnAdd($('pnSrc').value);$('pnPick').onclick=()=>$('pnFile').click();
 $('pnFile').addEventListener('change',async()=>{const f=$('pnFile').files[0];$('pnFile').value='';if(f){const t=await f.text();$('pnSrc').value=t;pnAdd(t)}});
 {const z=$('pnDrop');for(const ev of ['dragenter','dragover'])z.addEventListener(ev,e=>{e.preventDefault();z.classList.add('on')});
@@ -1212,7 +1271,7 @@ termUI();over(A.failed?'fail':'ready');renderPos();
 /* ---------- your strategies (six fixed steps) ---------- */
 const SECS=['Range','Signal','Entry','Exits','Day limits','Checkpoint'];
 const HINT=['e.g. High and low of 09:30–09:45 ET','e.g. First 5m bar closing beyond the range, 09:50–11:00','e.g. Market at the next bar open; size = min(3, floor($175 ÷ stop $))','e.g. Stop 0.08 × ATR, target 0.16 × ATR','e.g. One win and done; flat by 15:50 ET','e.g. After 60 trades: continue only if average $/trade > 0'];
-let MR=ls.get('orb.rules',{items:[],savedAt:0}),ruleDoc=null,mrSel=false,mrEdit=null;const mrPick=new Set();
+let MR=ls.get('orb.rules',{items:[],savedAt:0}),ruleDoc=null,mrSel=false,mrEdit=null;const mrPick=new Set(),mrOpen=new Set();
 const fixMR=()=>{MR.items=(MR.items||[]).map(r=>r.secs?r:{id:r.id,title:r.title,secs:[r.lines||[],[],[],[],[],[]],ver:1,edited:r.at||''})};fixMR();
 function mrSave(){MR.savedAt=Date.now();ls.set('orb.rules',MR);if(ruleDoc)ruleDoc.set(JSON.parse(JSON.stringify(MR))).catch(()=>{})}
 const today=()=>new Date().toISOString().slice(0,10);
@@ -1221,8 +1280,8 @@ function edHTML(r){return `<form class="us ed" id="rForm" data-id="${r?esc(r.id)
   <div class="mrb" style="margin-top:12px"><button type="submit" class="new">Save</button><button type="button" class="ghost" data-a="cancel">Cancel</button></div></form>`}
 function mrRender(){const it=MR.items||[];
   $('rMine').innerHTML=it.map(r=>{if(mrEdit===r.id)return edHTML(r);const on=mrPick.has(r.id);
-    return `<div class="us${on?' pick':''}" data-id="${esc(r.id)}"${mrSel?` role="button" tabindex="0" aria-pressed="${on}"`:''}><div class="ush"><h3>${esc(r.title)}</h3><small>v${r.ver} · ${esc(r.edited||'')}</small>${mrSel?'':`<button type="button" data-a="edit" data-id="${esc(r.id)}">Edit</button>`}</div>
-    <div class="rules">${SECS.map((n,k)=>`<div><h3>${k+1} · ${n}</h3>${(r.secs[k]||[]).length?`<ul>${r.secs[k].map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`:'<p class="note" style="margin:0">Not set</p>'}</div>`).join('')}</div></div>`}).join('')
+    return `<div class="us${on?' pick':''}" data-id="${esc(r.id)}"${mrSel?` role="button" tabindex="0" aria-pressed="${on}"`:''}><div class="ush"><h3>${esc(r.title)}</h3><small>v${r.ver} · ${esc(r.edited||'')}</small>${mrSel?'':`<button type="button" class="ghost" data-a="tog" data-id="${esc(r.id)}" aria-expanded="${mrOpen.has(r.id)}">${mrOpen.has(r.id)?'Hide steps':'Show steps'}</button><button type="button" data-a="edit" data-id="${esc(r.id)}">Edit</button>`}</div>
+    <div class="rules"${mrOpen.has(r.id)||mrSel?'':' hidden'}>${SECS.map((n,k)=>`<div><h3>${k+1} · ${n}</h3>${(r.secs[k]||[]).length?`<ul>${r.secs[k].map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`:'<p class="note" style="margin:0">Not set</p>'}</div>`).join('')}</div></div>`}).join('')
     +(mrEdit==='new'?edHTML(null):'')+(!it.length&&mrEdit!=='new'?'<p class="note">No strategies of your own yet. Press New to build one.</p>':'');
   const b=$('rDel');b.textContent=!mrSel?'Delete':!mrPick.size?'Cancel':b.dataset.armed==='1'?`Tap again to delete ${mrPick.size}`:`Delete ${mrPick.size}`;$('rHint').hidden=!mrSel;usRender()}
 let pnEd=null;const pineOf=r=>r.pine||genPine(r);
@@ -1316,6 +1375,7 @@ $('ustrats').onclick=e=>{const d=e.target.dataset,id=d.val||d.md||d.cpp||d.ped||
 $('rNew').onclick=()=>{mrSel=false;mrPick.clear();$('rDel').dataset.armed='';mrEdit='new';mrRender();$('rTitle').focus()};
 $('rMine').addEventListener('click',e=>{const a=e.target.dataset.a;
   if(a==='cancel'){mrEdit=null;mrRender();return}
+  if(a==='tog'){const id=e.target.dataset.id;mrOpen.has(id)?mrOpen.delete(id):mrOpen.add(id);mrRender();return}
   if(a==='edit'){mrEdit=e.target.dataset.id;mrRender();$('rTitle').focus();return}
   if(!mrSel)return;const c=e.target.closest('.us');if(!c)return;const id=c.dataset.id;mrPick.has(id)?mrPick.delete(id):mrPick.add(id);$('rDel').dataset.armed='';mrRender()});
 $('rMine').addEventListener('submit',e=>{e.preventDefault();const f=e.target,t=$('rTitle').value.trim();
@@ -1359,7 +1419,7 @@ async function chartPng(){const el=$('chart');if(!chart||!el||!el.clientWidth||!
     const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(c)],{type:'image/svg+xml'})),im=new Image();
     await new Promise((ok,no)=>{im.onload=ok;im.onerror=no;im.src=url;setTimeout(no,3000)});g.drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(url)}catch(e){}}
   const b=await new Promise(r=>{try{cv.toBlob(r,'image/png')}catch(e){r(null)}});return b?new Uint8Array(await b.arrayBuffer()):null}
-function builtinMd(){const sec=document.querySelector('#v-rules .wrap > .rules'),h=document.querySelector('#v-rules .sth'),L=[`# ${h?h.firstChild.textContent.trim():'ORB rules'}`,'','Built-in rules shown in the ORB Cockpit (from rules/rulebook.md).',''];
+function builtinMd(){const sec=document.querySelector('#v-rules .rd .rules'),h=document.querySelector('#v-rules .sth'),L=[`# ${h?h.firstChild.textContent.trim():'ORB rules'}`,'','Built-in rules shown in the ORB Cockpit (from rules/rulebook.md).',''];
   if(sec)for(const d of sec.children){L.push('## '+(d.querySelector('h3')?.textContent||''));d.querySelectorAll('li').forEach(li=>L.push('- '+li.textContent));L.push('')}return L.join('\n')}
 async function pkBuild(){const D=today(),root=`ORB_package_${D}/`,F=[],add=(n,d)=>F.push({name:root+n,data:d}),items=MR.items||[];
   const sim=rows.filter(isSim),man=rows.filter(r=>!isSim(r)),simCols=[...new Set(sim.flatMap(r=>Object.keys(r)))].filter(k=>!['drawings','sim'].includes(k));
