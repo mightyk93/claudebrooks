@@ -11,7 +11,8 @@
 //    (pivot 2 bars each side) in the other direction, with a displacement body >= x * average body.
 //  - FVG: 3-bar gap of at least "Min FVG size" formed after the sweep, up to one bar after the MSS bar.
 //    Longs need part of the FVG in discount (below 50% of sweep low to leg high); shorts in premium.
-//  - Limit at the FVG proximal edge (or 50% CE). Stop 2 pts beyond the sweep swing (or FVG far edge).
+//  - Limit at the FVG proximal edge (or 50% CE). Stop 2 pts beyond the sweep swing; if 1 MNQ would risk
+//    more than the cap there, 2 pts beyond the FVG far edge. A sweep may complete up to 30 min after the window.
 //    Size = min(3, floor($200 / stop $)). Target 2R, breakeven at 1R.
 //  - Cancel the limit after 3 bars (15 min), when price reaches the target first, or at 15:30.
 //  - Exit on 3 bars without a new favourable extreme, and flat at 15:50.
@@ -47,6 +48,7 @@ newDay = dayofmonth(time, tz) != dayofmonth(time[1], tz)
 amWin = t >= 570 and t < 690
 pmWin = t >= 840 and t < 900
 inWin = amWin or pmWin
+graceWin = (t >= 570 and t < 720) or (t >= 840 and t < 930)   // a sweep in the window may complete MSS + FVG up to 30 min later
 
 // ---- series used every bar
 ph = ta.pivothigh(high, 2, 2)
@@ -200,10 +202,14 @@ if st == 1 and bar_index > sweepBar
             float eq = (hiR + loR) / 2
             float e = entryMode == "Proximal edge" ? (dir == 1 ? fTop : fBot) : (fTop + fBot) / 2
             float s = stopMode == "Swing" ? swExt - dir * stopPad : (dir == 1 ? fBot : fTop) - dir * stopPad
+            if stopMode == "Swing" and math.abs(e - s) * pv > riskUsd
+                s := (dir == 1 ? fBot : fTop) - dir * stopPad   // swing stop over the cap: use the FVG far edge
             float risk = math.abs(e - s)
             okZone = dir == 1 ? fBot <= eq : fTop >= eq   // part of the FVG in discount (longs) / premium (shorts)
             int q = risk > 0 ? math.min(lowBuffer ? 1 : maxQty, math.floor(riskUsd / (risk * pv))) : 0
-            if not okZone
+            if tc > 930
+                st := 0
+            else if not okZone
                 st := 0
                 label.new(bar_index, dir == 1 ? low : high, "FVG not in " + (dir == 1 ? "discount" : "premium") + " (50% = " + str.tostring(eq, format.mintick) + ")", style=dir == 1 ? label.style_label_up : label.style_label_down, color=color.new(color.gray, 0), textcolor=color.white, size=size.small)
             else if q < 1
@@ -234,7 +240,7 @@ if st == 1 and bar_index > sweepBar
         if not na(mssLvl) and brk and disp
             mssBar := bar_index
             label.new(bar_index, dir == 1 ? high : low, "MSS", style=dir == 1 ? label.style_label_down : label.style_label_up, color=color.new(color.blue, 0), textcolor=color.white, size=size.small)
-    if st == 1 and (not inWin or bar_index - sweepBar > 24)
+    if st == 1 and (not graceWin or bar_index - sweepBar > 24)
         st := 0
 
 // ---- 3. working limit: fill or cancel
