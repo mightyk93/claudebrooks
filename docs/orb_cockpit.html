@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ORB paper cockpit</title>
-<meta name="claude:search" content="A dark trading terminal and cockpit for paper trading an MNQ 15-minute opening range breakout. The terminal replays simulated MNQ candles with a TradingView-style chart, a 1 to 3 contract order ticket with hotkeys, trailing drawdown and profit target meters for a 50K prop account, and a position, history and equity blotter whose simulated trades can be logged to the journal. Enter the daily ATR and opening range to get the trade ticket, a price ladder with stop, target and breakeven, a kill-switch counter, a session timeline in New York and Singapore time that shows this week's USD economic calendar events, and a trade journal with stats and CSV export. Also lists the rules, the strategies tested and the command-line steps.">
+<meta name="claude:search" content="A dark trading terminal and cockpit for paper trading an MNQ 15-minute opening range breakout. The terminal replays simulated MNQ candles with a TradingView-style chart, a 1 to 3 contract order ticket with hotkeys, trailing drawdown and profit target meters for a 50K prop account, and a position, history and equity blotter whose simulated trades can be logged to the journal. Enter the daily ATR and opening range to get the trade ticket, a price ladder with stop, target and breakeven, a kill-switch counter, a session timeline in New York and Singapore time that shows this week's USD economic calendar events, and a trade journal that imports TradingView paper trading exports, with stats and CSV export. Also lists the rules, the strategies tested and the command-line steps.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -160,7 +160,7 @@ footer{font-size:14px;color:var(--mut)}
     <div class="clock"><div>New York<b id="tNY">--:--</b></div><div>Singapore<b id="tSG">--:--</b></div><div>Next<b id="tNext" style="font-size:16px;max-width:220px">—</b></div></div>
   </div>
   <nav id="nav">
-    <a href="#terminal">Terminal</a><a href="#today">Today</a><a href="#journal">Journal</a><a href="#rules">Rules</a><a href="#strategies">Strategies</a><a href="#commands">Commands</a>
+    <a href="#terminal">Terminal</a><a href="#journal">Journal</a><a href="#rules">Rules</a><a href="#strategies">Strategies</a><a href="#commands">Commands</a>
   </nav>
 </div></header>
 
@@ -172,7 +172,7 @@ footer{font-size:14px;color:var(--mut)}
     <div class="px"><b id="xPx">—</b><span id="xChg">—</span><small id="xClock">09:30 ET · simulated</small></div>
     <div class="meter"><div class="mh"><span>Trailing drawdown</span><b id="ddTxt">—</b></div><div class="mbar sg"><i id="ddBar"></i></div><small id="ddSub">—</small></div>
     <div class="meter"><div class="mh"><span>Profit target</span><b id="ptTxt">—</b></div><div class="mbar"><i id="ptBar" class="acc"></i></div><small id="ptSub">—</small></div>
-    <div class="ctl">
+    <div class="ctl"><a class="btn" href="#today" style="min-height:38px;padding:4px 12px;font-size:14px">Live session</a>
       <div class="seg" role="group" aria-label="Timeframe" id="tfSeg"><button type="button" data-tf="1">1m</button><button type="button" data-tf="5" aria-pressed="true">5m</button><button type="button" data-tf="15">15m</button></div>
       <div class="seg" role="group" aria-label="Replay speed" id="spSeg"><button type="button" id="xPlay" class="acc">Play</button><button type="button" data-sp="1">1x</button><button type="button" data-sp="5" aria-pressed="true">5x</button><button type="button" data-sp="20">20x</button></div>
     </div>
@@ -209,11 +209,12 @@ footer{font-size:14px;color:var(--mut)}
     <button type="button" id="bReset" class="ghost">Reset account</button>
     <p class="note" style="flex-basis:100%;margin:0">Practice only: prices are a random walk scaled to the ATR above, not market data. Account rules follow MFFU Pro 50K: $2,000 end-of-day trailing drawdown locking at $50,100, $3,000 target, best day at most 50% of profit, flat by 15:49 ET. Fills: 1 tick slippage on market and stop orders, $1.20 per contract round trip. Saved to your account.</p>
   </div>
-</div></section>
-
-<section id="v-today" class="band" hidden><div class="wrap grid">
+  <div id="today" style="margin-top:34px;padding-top:24px;border-top:1px solid var(--line)">
+    <h2 style="margin-bottom:6px">Today's live session</h2>
+    <p class="note" style="margin:0 0 14px">For real paper trades on TradingView: enter today's ATR and range from your chart, follow the session plan and news, then trade in TradingView Paper Trading.</p>
+    <div class="grid">
   <div>
-    <h2>Trade ticket</h2>
+    <h2>Live ORB ticket</h2>
     <p class="note">From the 09:30–09:45 ET range and the 14-day ATR (the CLI's <code>plan</code> prints both).</p>
     <div class="f f3">
       <label>ATR (14 days)<input id="atr" type="number" step="0.25" inputmode="decimal"></label>
@@ -251,7 +252,11 @@ footer{font-size:14px;color:var(--mut)}
     </div>
     <ol class="steps" id="steps"></ol>
   </div>
+</div>
+  </div>
 </div></section>
+
+
 
 <section id="v-journal" class="band" hidden><div class="wrap">
   <h2>Journal</h2>
@@ -260,6 +265,14 @@ footer{font-size:14px;color:var(--mut)}
   <div class="kpis" id="kpis"></div>
   <div style="margin-top:14px"><div class="note" id="ckText"></div><div class="bar"><i id="ckBar" style="width:0"></i></div></div>
   <svg id="eq" class="eq" role="img" aria-label="Cumulative profit by day"></svg>
+  <div id="tvImp" style="margin-top:22px;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--card)">
+    <h3>Import from TradingView</h3>
+    <p class="note" style="margin:6px 0 10px">After the session: in TradingView's Paper Trading panel open <b>Balance history</b> (or <b>Order history</b>), click the download icon on the right, then choose the file here. Trades already imported are skipped.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button type="button" class="acc" id="tvPick">Choose TradingView CSV</button><input type="file" id="tvFile" accept=".csv,text/csv" hidden>
+      <details style="flex-basis:100%"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center">Or paste the CSV text</summary><textarea id="tvPaste" rows="4" aria-label="TradingView CSV text"></textarea><button type="button" id="tvGo" style="margin-top:8px">Read pasted CSV</button></details></div>
+    <p class="note" id="tvMsg" aria-live="polite" style="margin:8px 0 0"></p>
+    <div id="tvPrev"></div>
+  </div>
   <form id="jf" style="margin-top:22px">
     <h3>Log a day</h3>
     <div class="f" style="margin-top:10px">
@@ -326,11 +339,11 @@ const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTi
 const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 /* ---------- routing ---------- */
-const views=['terminal','today','journal','rules','strategies','commands'];
-function route(){const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'terminal';
+const views=['terminal','journal','rules','strategies','commands'];
+function route(){const h=location.hash.slice(1),v=views.includes(h)?h:'terminal';
   for(const n of views)$('v-'+n).hidden=n!==v;
   for(const a of $('nav').children){if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
-  if(v==='today')drawLadder(); if(v==='journal')renderJournal(); termShow(v==='terminal');}
+  if(v==='terminal'){drawLadder();if(h==='today')setTimeout(()=>$('today').scrollIntoView(),50)} if(v==='journal')renderJournal(); termShow(v==='terminal');}
 addEventListener('hashchange',route);
 
 /* ---------- clocks + session steps ---------- */
@@ -462,6 +475,50 @@ $('jRows').addEventListener('click',async ev=>{const id=ev.target.dataset.del;if
 const csv=()=>[COLS.join(',')].concat(rows.filter(r=>!isSim(r)).map(r=>COLS.map(c=>{const v=String(r[c]??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(','))).join('\n');
 $('cpCsv').onclick=async()=>{try{await navigator.clipboard.writeText(csv());toast('CSV copied')}catch(e){toast('Copy blocked by the browser')}};
 $('jSrc').onclick=e=>{const v=e.target.dataset.s;if(!v)return;jSrc=v;for(const b of $('jSrc').children)b.setAttribute('aria-pressed',b.dataset.s===v);renderJournal()};
+
+/* ---------- TradingView import ---------- */
+function parseCSV(t){const out=[];let row=[],f='',qt=false;for(let i=0;i<t.length;i++){const c=t[i];
+  if(qt){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else qt=false}else f+=c}
+  else if(c==='"')qt=true;else if(c===','){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);f='';if(row.some(x=>x.trim()))out.push(row);row=[]}else f+=c}
+  row.push(f);if(row.some(x=>x.trim()))out.push(row);return out}
+const num=v=>{const x=parseFloat(String(v??'').replace(/[^0-9.\-]/g,''));return Number.isFinite(x)?x:NaN};
+const tvDate=v=>{const m=/(\d{4})-(\d{2})-(\d{2})/.exec(v||'');if(m)return m[0];const d=new Date(v);return isNaN(d)?todayLocal():etParts(d).date};
+const tvTime=v=>{const m=/(\d{1,2}):(\d{2})/.exec(v||'');return m?m[1].padStart(2,'0')+':'+m[2]:''};
+function tvTrades(text){const g=parseCSV(text.replace(/^\uFEFF/,''));if(g.length<2)return{err:'The file has no rows.'};
+  const H=g[0].map(h=>h.trim().toLowerCase()),col=(...ks)=>H.findIndex(h=>ks.some(k=>h.includes(k)));const R=g.slice(1);
+  const iA=col('action');
+  if(iA>=0){ /* balance history: one row per closed position */
+    const iT=col('time'),iP=H.findIndex(h=>h.includes('p&l')&&!h.includes('currency'));const out=[];
+    for(const x of R){const a=x[iA]||'';const m=/close\s+(long|short)\s+position.*?symbol\s+(\S+).*?price\s+([\d.,]+).*?for\s+([\d.]+)\s+units.*?avg\s+price\s+was\s+([\d.,]+)/i.exec(a);if(!m)continue;
+      const side=m[1].toLowerCase(),qty=num(m[4]),ex=num(m[3]),en=num(m[5]),pl=iP>=0?num(x[iP]):NaN;
+      out.push({t:x[iT]||'',sym:m[2],side,qty,entry:en,exit:ex,pnl:Number.isFinite(pl)?pl:pnlOf(side,qty,en,ex)})}
+    return out.length?{trades:out.reverse()}:{err:'No closed positions found in this balance history.'}}
+  const iS=col('side'),iQ=col('filled qty','qty','quantity'),iF=H.findIndex(h=>h.includes('fill price')||h==='price'||h.includes('avg price')),iSt=col('status'),iTm=col('closing time','fill time','time'),iSy=col('symbol');
+  if(iS<0||iQ<0||iF<0)return{err:'Unrecognised file: export Balance history or Order history from TradingView Paper Trading.'};
+  const fills=R.filter(x=>iSt<0||/fill/i.test(x[iSt]||'')).map(x=>({t:x[iTm]||'',sym:x[iSy]||'',d:/buy/i.test(x[iS])?1:-1,q:num(x[iQ]),p:num(x[iF])})).filter(f=>f.q>0&&Number.isFinite(f.p));
+  fills.sort((a,b)=>String(a.t)<String(b.t)?-1:String(a.t)>String(b.t)?1:0);
+  const out=[],P={};for(const f of fills){const s=P[f.sym]||(P[f.sym]={q:0,avg:0,inQ:0,outQ:0,outSum:0,real:0,side:0,t0:''});let n=f.q;
+    while(n>0){if(s.q===0||Math.sign(s.q)===f.d){if(s.q===0){Object.assign(s,{q:0,avg:0,inQ:0,outQ:0,outSum:0,real:0,side:f.d,t0:f.t})}s.avg=(s.avg*Math.abs(s.q)+f.p*n)/(Math.abs(s.q)+n);s.q+=f.d*n;s.inQ+=n;n=0}
+      else{const c=Math.min(n,Math.abs(s.q));s.real+=(f.p-s.avg)*Math.sign(s.q)*c*PV;s.q+=f.d*c;s.outQ+=c;s.outSum+=f.p*c;n-=c;
+        if(s.q===0){const side=s.side>0?'long':'short',ex=s.outSum/s.outQ;out.push({t:f.t,t0:s.t0,sym:f.sym,side,qty:s.inQ,entry:q(s.avg*100)/100,exit:q(ex*100)/100,pnl:s.real-COMM*s.inQ})}}}}
+  return out.length?{trades:out}:{err:'No completed round trips (entry and exit) found in these orders.'}}
+let TV=[];
+function tvShow(res){TV=[];if(res.err){$('tvMsg').textContent=res.err;$('tvPrev').innerHTML='';return}
+  TV=res.trades.map(t=>{const id='tv'+(tvDate(t.t)+tvTime(t.t)+t.side+t.qty+t.entry+t.exit).replace(/[^0-9a-z]/gi,'');return Object.assign(t,{id,dup:rows.some(r=>r.id===id)})});
+  const fresh=TV.filter(t=>!t.dup).length;
+  $('tvMsg').textContent=`Found ${TV.length} trade${TV.length===1?'':'s'}${TV.length-fresh?`, ${TV.length-fresh} already in the journal`:''}. Set how each one ended, then add them.`;
+  const opt=v=>['TP','SL','BE','KILL','FLAT','MANUAL'].map(o=>`<option${o===v?' selected':''}>${o}</option>`).join('');
+  $('tvPrev').innerHTML=`<div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>Date</th><th>Time</th><th>Side</th><th>Qty</th><th>Entry</th><th>Exit</th><th>P&amp;L</th><th>Exit by</th><th>Rules</th></tr></thead><tbody>${TV.map((t,i)=>`<tr${t.dup?' style="opacity:.5"':''}><td>${esc(tvDate(t.t))}</td><td class="num">${esc(tvTime(t.t))}</td><td>${esc(t.side)}</td><td class="num">${esc(t.qty)}</td><td class="num">${esc(f2(t.entry))}</td><td class="num">${esc(f2(t.exit))}</td><td class="num ${t.pnl>=0?'p':'n'}">${esc(usd(t.pnl))}</td><td>${t.dup?'Imported':`<select data-tr="${i}" aria-label="Exit reason">${opt(t.pnl>0?'TP':'SL')}</select>`}</td><td>${t.dup?'':`<select data-tf="${i}" aria-label="Followed rules"><option>Y</option><option>N</option></select>`}</td></tr>`).join('')}</tbody></table></div>${fresh?`<button type="button" class="pri" id="tvAdd" style="margin-top:10px">Add ${fresh} to journal</button>`:''}`}
+async function tvRead(text){try{tvShow(tvTrades(text))}catch(e){tvShow({err:'Could not read that file.'})}}
+$('tvPick').onclick=()=>$('tvFile').click();
+$('tvFile').addEventListener('change',async()=>{const f=$('tvFile').files[0];$('tvFile').value='';if(f)tvRead(await f.text())});
+$('tvGo').onclick=()=>{const t=$('tvPaste').value.trim();if(!t){toast('Paste the CSV first');return}tvRead(t)};
+$('tvPrev').addEventListener('click',async e=>{if(e.target.id!=='tvAdd')return;let n=0;
+  for(const [i,t] of TV.entries()){if(t.dup)continue;const rs=$('tvPrev').querySelector(`[data-tr="${i}"]`),fo=$('tvPrev').querySelector(`[data-tf="${i}"]`);
+    const r={id:t.id,ts:Date.now()+i,source:'tradingview',date:tvDate(t.t),side:t.side,qty:t.qty,entry:t.entry,exit:t.exit,exit_reason:rs?rs.value:'MANUAL',pnl_usd:Math.round(t.pnl*100)/100,
+      atr:'',range_pts:'',signal_close_et:tvTime(t.t0||''),followed_rules:fo?fo.value:'Y',notes:`TradingView ${tvTime(t.t)} ${t.sym||''}`.trim()};
+    rows=rows.filter(x=>x.id!==r.id);rows.push(r);try{await save(r);n++}catch(err){toast('Could not save');break}}
+  jSrc='paper';for(const b of $('jSrc').children)b.setAttribute('aria-pressed',b.dataset.s==='paper');renderJournal();tvShow({trades:TV.map(t=>({...t}))});toast(`Added ${n} trade${n===1?'':'s'} from TradingView`)});
 let dl=null;$('dlCsv').onclick=async()=>{try{await dl.save({filename:'paper_orb.csv',data:csv()});}catch(e){toast('Download declined')}};
 
 /* ---------- strategies ---------- */
@@ -513,7 +570,7 @@ let maxImg=1;
 $('shotB').onclick=()=>$('shot').click();
 $('shot').addEventListener('change',()=>{const f=[...$('shot').files].slice(0,maxImg);$('shot').value='';if(f.length)readCal({images:f},'These images are screenshots of the MarketWatch U.S. economic calendar.')});
 $('calGo').onclick=()=>{const t=$('calPaste').value.trim();if(!t){toast('Paste the calendar text first');return}readCal({},'Below is text copied from the MarketWatch U.S. economic calendar.\n\n'+t.slice(0,20000)+'\n\n')};
-document.addEventListener('paste',ev=>{if($('v-today').hidden||!sample||$('shotB').hidden)return;const f=[...(ev.clipboardData?.files||[])].filter(x=>x.type.startsWith('image/')).slice(0,maxImg);if(f.length){ev.preventDefault();readCal({images:f},'This image is a screenshot of the MarketWatch U.S. economic calendar.')}});
+document.addEventListener('paste',ev=>{if($('v-terminal').hidden||!sample||$('shotB').hidden)return;const f=[...(ev.clipboardData?.files||[])].filter(x=>x.type.startsWith('image/')).slice(0,maxImg);if(f.length){ev.preventDefault();readCal({images:f},'This image is a screenshot of the MarketWatch U.S. economic calendar.')}});
 $('calList').addEventListener('click',async ev=>{const k=ev.target.dataset.k;if(!k)return;CAL.events=CAL.events.filter(x=>keyOf(x)!==k);await saveCal();renderCal()});
 $('calClear').onclick=async ev=>{if(ev.target.dataset.armed!=='1'){ev.target.dataset.armed='1';ev.target.textContent='Tap again to clear';setTimeout(()=>{ev.target.dataset.armed='';ev.target.textContent='Clear calendar'},3000);return}
   CAL={events:[],read_at:''};await saveCal();renderCal();ev.target.dataset.armed='';ev.target.textContent='Clear calendar'};

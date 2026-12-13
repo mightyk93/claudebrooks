@@ -14,7 +14,7 @@ Code finds the setups and Claude helps test and journal them. **A human places e
 | Item | Where |
 |---|---|
 | Rules (v0.8) | `rules/rulebook.md` §3b, numbers in `rules/params.yaml` (`orb_atr`) |
-| Cockpit: practice terminal (simulated MNQ chart, 1–3 MNQ ticket with hotkeys, MFFU drawdown and target meters), ticket, price ladder, kill switch, session plan with USD news, journal | [ORB paper cockpit](https://claude.ai/artifact/XBH8uS2KkwEhUduE8YotQN) (source `docs/orb_cockpit.html`) |
+| Cockpit (Terminal tab = practice sim + live session plan; Journal imports TradingView Paper Trading CSV): practice terminal (simulated MNQ chart, 1–3 MNQ ticket with hotkeys, MFFU drawdown and target meters), ticket, price ladder, kill switch, session plan with USD news, journal | [ORB paper cockpit](https://claude.ai/artifact/XBH8uS2KkwEhUduE8YotQN) (source `docs/orb_cockpit.html`) |
 | TradingView indicator: levels and one alert | `tradingview/orb_atr.pine` (also in the cockpit's Commands tab) |
 | News | ShowMyTrades USD calendar, refreshed into the cockpit every weekday at 08:45 ET (`src/brooks/paper/calendar_fetch.py`) |
 | Command-line helper | `python -m brooks.paper plan|manage|log|summary`, guide: `docs/paper_trading_orb.md` |
@@ -30,7 +30,7 @@ Code finds the setups and Claude helps test and journal them. **A human places e
 - [ ] 09:45: the range is set. "RANGE TOO WIDE" or "NO TRADE" means log a no-trade day and stop.
 - [ ] Alert fires: enter in TradingView Paper Trading at the next bar's open, with the size and levels from the label. Check them against the cockpit ticket.
 - [ ] Breakeven alert: move the stop to entry + 1 tick. Tick the kill-switch counter after each 5m bar.
-- [ ] After: log every day in the cockpit Journal (trade or no trade). Copy the CSV to `journal/paper_orb.csv` weekly.
+- [ ] After: export Balance history from TradingView Paper Trading and import it in the cockpit Journal; log no-trade days with the form. Copy the CSV to `journal/paper_orb.csv` weekly.
 
 ### Checkpoint after 60 paper trades
 Continue only if **average $ per trade > 0**, **max drawdown better than −$1,500** and **rule violations ≤ 10%**. Otherwise stop the ORB and go back to research.
