@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ORB paper cockpit</title>
+<title>ORB Cockpit</title>
 <meta name="claude:search" content="A dark trading terminal and cockpit for paper trading an MNQ 15-minute opening range breakout. The terminal replays simulated MNQ candles with a TradingView-style chart, a 1 to 3 contract order ticket with hotkeys click-to-trade limit and stop orders from a plus button on the chart, and draggable stop, target and order lines, trailing drawdown and profit target meters for a 50K prop account, and a position, history and equity blotter whose simulated trades can be logged to the journal or replayed on the chart. A random replay button jumps to a random past date and time. The ORB indicator draws the range, signals and planned levels. Enter the daily ATR and opening range to get the trade ticket, a price ladder with stop, target and breakeven, a kill-switch counter, a session timeline in New York and Singapore time that shows this week's USD economic calendar events, and a trade journal that imports TradingView paper trading exports, with stats and CSV export. Also lists the rules, the strategies tested and the command-line steps.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -137,6 +137,10 @@ button.new{background:#089981;border-color:#089981;color:#fff}button.new:hover{b
 button.buy{background:#089981;border-color:#089981;color:#fff}button.buy:hover{background:#0BB396;border-color:#0BB396}
 button.sell{background:#F23645;border-color:#F23645;color:#fff}button.sell:hover{background:#FF4D5C;border-color:#FF4D5C}
 button.ghost{border-color:var(--line)}
+.hb{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.hb button{min-height:36px;padding:4px 12px;font-size:14px}
+.st{position:relative;padding-right:56px}.st>.mn{position:absolute;top:12px;right:10px;width:36px;height:36px;min-height:0;padding:0;display:grid;place-items:center;font:600 20px/1 var(--mono);border-color:var(--line)}
+.st.min{padding-bottom:14px}.st.min>:not(:first-child):not(.mn){display:none}
+.pe{grid-column:1/-1;display:grid;gap:8px}.pe textarea{width:100%;min-height:340px;font:12px/1.45 var(--mono);white-space:pre;overflow:auto;tab-size:4;margin:0}.pe .note{margin:0}
 kbd.hk{display:none;font:600 12px var(--mono);padding:1px 6px;border-radius:4px;background:rgba(0,0,0,.35);margin-left:6px}
 body.hk kbd.hk{display:inline-block}
 .blot{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:220px}
@@ -187,7 +191,7 @@ footer{font-size:14px;color:var(--mut)}
 <body>
 <header class="band"><div class="wrap">
   <div class="top">
-    <div><h1>ORB paper cockpit</h1><p class="sub">MNQ 15-minute opening range breakout · rules v0.8 · sim only, you place every order</p></div>
+    <div><div class="hb"><h1>ORB Cockpit</h1><button type="button" class="acc" id="pkB">ORB package</button><button type="button" class="ghost" id="pkI">Import ORB</button><input type="file" id="pkF" accept=".zip,.json,application/zip,application/json" hidden></div><p class="sub">MNQ 15-minute opening range breakout · rules v0.8 · sim only, you place every order</p></div>
     <div class="clock"><div>New York<b id="tNY">--:--</b></div><div>Singapore<b id="tSG">--:--</b></div><div>Next<b id="tNext" style="font-size:16px;max-width:220px">—</b></div></div>
   </div>
   <nav id="nav">
@@ -364,7 +368,7 @@ footer{font-size:14px;color:var(--mut)}
   <p class="note">Every strategy folder in <code>strategies/</code> of the repo, with its verdict. In-sample 2021–2024, validation 2025–mid-2026; the holdout is untouched.</p>
   <div class="strats" id="strats"></div>
   <h2 style="margin-top:32px">Your strategies</h2>
-  <p class="note"><b>Validate</b> checks that each of the six steps is filled in and that the rules fit the account (a stop, max 3 MNQ, risk per trade within 30% of the $2,000 max drawdown = $600, flat before 16:00 ET, a checkpoint). It is not a backtest: ask Claude to backtest a strategy by its title. You can validate once per saved version; Edit &amp; save opens it again. <b>Export Pine Script</b> writes a draft TradingView indicator from your text (levels and alerts only, no orders); <b>Export summary</b> writes a .md file you can give Claude to write a full script.</p>
+  <p class="note"><b>Validate</b> checks that each of the six steps is filled in and that the rules fit the account (a stop, max 3 MNQ, risk per trade within 30% of the $2,000 max drawdown = $600, flat before 16:00 ET, a checkpoint). It is not a backtest: ask Claude to backtest a strategy by its title. You can validate once per saved version; Edit &amp; save opens it again. <b>Edit &amp; save Pine Script</b> opens the indicator for that strategy: it starts from a draft written from your text (levels and alerts only, no orders); paste in a better script and save it. <b>Copy Pine Script</b> copies the saved script, or the draft if none is saved. <b>Export summary</b> writes a .md file you can give Claude to write a full script. Press − to minimise a card.</p>
   <div class="strats" id="ustrats"></div>
 </div></section>
 
@@ -587,6 +591,7 @@ let dl=null;$('dlCsv').onclick=async()=>{try{await dl.save({filename:'paper_orb.
 const ST=[['ORB · 15m range, ATR version','Playbook, rebuilt in ATR units','In-sample −$0.62/day, 491 trades, 27% wins. Now in paper trading.','Paper trading','live'],
  ['ORB · fixed points + BE + kill','User playbook v1/v2','In-sample +$3.21/day → validation break-even (48 trades). 65-pt filter outdated.','Break-even','meh'],
  ['VWAP + 21 EMA pullback','User playbook','In-sample −$17 to −$19/day; v2 management −$13/day.','Rejected','bad'],
+ ['ICT · 5m/15m FVG Silver Bullet','Your strategy, backtested','In-sample PF 0.78, −$4,000 (313 trades) → validation PF 0.73, −$2,029 (107 trades).','Failed validation','bad'],
  ['Drat B · TRAMA quick reversal','Drat PDF','With 200 TRAMA: in-sample +$6/day → validation −$21/day.','Failed validation','bad'],
  ['Drat A · Heikin-Ashi doji','Drat PDF','−$23 to −$49/day in-sample.','Rejected','bad'],
  ['Drat C · SSL sweep + order block','Drat PDF / SMC','−$7 to −$52/day in-sample.','Rejected','bad'],
@@ -595,7 +600,10 @@ const ST=[['ORB · 15m range, ATR version','Playbook, rebuilt in ATR units','In-
  ['Brooks S3 · failed breakout','Al Brooks','−0.05R to −0.15R in-sample.','No edge','bad'],
  ['Brooks OR1 / OR2 · opening range','Al Brooks','Passed or flat in-sample, negative on validation.','Rejected','bad'],
  ['Brooks S4 · EMA20 trap','Al Brooks','+0.37R in-sample → −0.15R validation.','Failed validation','bad']];
-$('strats').innerHTML=ST.map(s=>`<div class="st"><div><b>${s[0]}</b><small>${s[1]}</small></div><div>${s[2]}</div><span class="chip ${s[4]}">${s[3]}</span></div>`).join('');
+const STMIN=new Set(ls.get('orb.stmin',[])),mnB=k=>`<button type="button" class="mn" data-mn="${esc(k)}" aria-expanded="${!STMIN.has(k)}" aria-label="${STMIN.has(k)?'Expand':'Minimise'} card" title="${STMIN.has(k)?'Expand':'Minimise'}">${STMIN.has(k)?'+':'−'}</button>`;
+$('strats').innerHTML=ST.map(s=>{const k='b:'+s[0];return `<div class="st${STMIN.has(k)?' min':''}"><div><b>${s[0]}</b><small>${s[1]}</small></div><div>${s[2]}</div><span class="chip ${s[4]}">${s[3]}</span>${mnB(k)}</div>`}).join('');
+$('v-strategies').addEventListener('click',e=>{const b=e.target.closest('.mn');if(!b)return;const k=b.dataset.mn,c=b.closest('.st'),m=!STMIN.has(k);m?STMIN.add(k):STMIN.delete(k);ls.set('orb.stmin',[...STMIN]);
+  c.classList.toggle('min',m);b.textContent=m?'+':'−';b.setAttribute('aria-expanded',String(!m));b.setAttribute('aria-label',(m?'Expand':'Minimise')+' card');b.title=m?'Expand':'Minimise'});
 
 /* ---------- commands ---------- */
 const CM=[['Plan the day (after 09:45, then after each 5m bar)','python -m brooks.paper plan --bars bars.csv\n# FOMC day:   add --fomc\n# no history: add --atr 245'],
@@ -1107,7 +1115,7 @@ function pnList(){$('pnList').innerHTML=PI.items.map(it=>{const c=pc(it),sk=c.sk
   return `<div class="cmd"><div class="row"><b>${esc(it.name)}</b><span class="note">${c.plots} plot${c.plots===1?'':'s'} · ${c.sigs} signal${c.sigs===1?'':'s'} · ${c.overlay?'on the price chart':'own scale'}</span><button type="button" class="del" data-prm="${esc(it.id)}">Remove</button></div>${sk.length?`<details class="pv"><summary>${sk.length} line${sk.length>1?'s':''} skipped</summary><pre>${esc(sk.join('\n'))}</pre></details>`:''}</div>`}).join('')}
 function fakeBars(){const o=[];let p=20000;for(let i=0;i<300;i++){const op=p;p+=Math.sin(i/7)*8+(i%5-2)*3;o.push({time:1700000000+i*300,open:op,high:Math.max(op,p)+4,low:Math.min(op,p)-4,close:p,v:100+i%17})}return o}
 function pnAdd(src){src=String(src||'').slice(0,100000);if(!src.trim()){toast('Paste or drop a Pine Script first');return}
-  if(!/\b(indicator|study|strategy)\s*\(/.test(src)){$('pnMsg').textContent=/^\s*#{1,3}\s|^\s*-\s/m.test(src)?'This looks like the strategy summary (.md), not Pine code. Paste a Pine Script that starts with //@version=5 and indicator(...). To get one, give the .md to Claude or use Export Pine Script under Strategies.':'No indicator(...) line found: paste a full Pine Script.';return}
+  if(!/\b(indicator|study|strategy)\s*\(/.test(src)){$('pnMsg').textContent=/^\s*#{1,3}\s|^\s*-\s/m.test(src)?'This looks like the strategy summary (.md), not Pine code. Paste a Pine Script that starts with //@version=5 and indicator(...). To get one, give the .md to Claude or use Edit & save Pine Script under Strategies.':'No indicator(...) line found: paste a full Pine Script.';return}
   const c=pcomp(src),r=c.run(BARS.length>40?BARS:fakeBars());c.lastErr=r.err;
   if(!(r.plots.length+r.sig.length+r.hl.length)){$('pnMsg').textContent='Nothing the terminal can draw was found: it needs plot, hline, plotshape, plotchar, alertcondition or strategy.entry'+(c.skip.length+r.err.length?` (${c.skip.length+r.err.length} lines skipped: ${esc((c.skip.concat(r.err))[0])}).`:'.');return}
   const it={id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:c.name,src,on:true,pause:c.sigs>0};PC[it.id]=c;PI.items.push(it);piSave();pineUI();if(chart){pineDraw(false);applyMarks()}
@@ -1217,14 +1225,19 @@ function mrRender(){const it=MR.items||[];
     <div class="rules">${SECS.map((n,k)=>`<div><h3>${k+1} · ${n}</h3>${(r.secs[k]||[]).length?`<ul>${r.secs[k].map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`:'<p class="note" style="margin:0">Not set</p>'}</div>`).join('')}</div></div>`}).join('')
     +(mrEdit==='new'?edHTML(null):'')+(!it.length&&mrEdit!=='new'?'<p class="note">No strategies of your own yet. Press New to build one.</p>':'');
   const b=$('rDel');b.textContent=!mrSel?'Delete':!mrPick.size?'Cancel':b.dataset.armed==='1'?`Tap again to delete ${mrPick.size}`:`Delete ${mrPick.size}`;$('rHint').hidden=!mrSel;usRender()}
-function usRender(){const el=$('ustrats');if(!el)return;const it=MR.items||[];
-  el.innerHTML=it.length?it.map(r=>{const v=r.val&&r.val.ver===r.ver&&r.val.cv===2?r.val:null,bad=v?v.checks.filter(c=>!c[1]).length:0;
-    return `<div class="st"><div><b>${esc(r.title)}</b><small>Your strategy · v${r.ver} · edited ${esc(r.edited||'')}</small></div><div>${esc((r.secs[1]||[])[0]||'No signal written yet.')}</div>
+let pnEd=null;const pineOf=r=>r.pine||genPine(r);
+function usRender(){const el=$('ustrats');if(!el)return;const it=MR.items||[],keep=pnEd&&el.querySelector('.pe textarea')?el.querySelector('.pe textarea').value:null;
+  el.innerHTML=it.length?it.map(r=>{const v=r.val&&r.val.ver===r.ver&&r.val.cv===2?r.val:null,bad=v?v.checks.filter(c=>!c[1]).length:0,k='u:'+r.id,mn=STMIN.has(k),ed=pnEd===r.id;
+    const pn=r.pine?`Saved Pine Script (edited ${esc(r.pineAt||'')}${r.pineVer&&r.pineVer!==r.ver?`, written for v${r.pineVer}: check it matches v${r.ver}`:''})`:'Pine Script draft from your text';
+    return `<div class="st${mn&&!ed?' min':''}" data-id="${esc(r.id)}"><div><b>${esc(r.title)}</b><small>Your strategy · v${r.ver} · edited ${esc(r.edited||'')}${r.pine?' · Pine saved':''}</small></div><div>${esc((r.secs[1]||[])[0]||'No signal written yet.')}</div>
     ${v?`<span class="chip ${bad?'bad':'live'}">${bad?bad+' issue'+(bad>1?'s':''):'Checks passed'}</span>`:`<button type="button" class="acc" data-val="${esc(r.id)}">Validate</button>`}
     ${v?`<ul class="uchk">${v.checks.map(c=>`<li class="${c[1]?'ok':'no'}">${c[1]?'✓':'✗'} ${esc(c[0])}</li>`).join('')}<li class="note">Validated ${esc(v.at)} for v${v.ver}. Edit &amp; save to validate again.</li></ul>`:''}
-    <div class="ub"><button type="button" data-pine="${esc(r.id)}">Export Pine Script</button><button type="button" data-md="${esc(r.id)}">Export summary (.md)</button><button type="button" data-cpp="${esc(r.id)}">Copy Pine Script</button></div>
-    <details class="pv"><summary>Preview the Pine Script draft</summary><pre>${esc(genPine(r))}</pre></details></div>`}).join('')
-    :'<p class="note">None yet. Build one under Rules → Your strategies.</p>'}
+    <div class="ub">${ed?'':`<button type="button" data-ped="${esc(r.id)}">Edit &amp; save Pine Script</button>`}<button type="button" data-md="${esc(r.id)}">Export summary (.md)</button><button type="button" data-cpp="${esc(r.id)}">Copy Pine Script</button></div>
+    ${ed?`<div class="pe"><label class="note" for="pe_${esc(r.id)}">${pn}. Paste or edit the script, then save.</label><textarea id="pe_${esc(r.id)}" spellcheck="false" autocomplete="off" maxlength="100000">${esc(pineOf(r))}</textarea>
+      <div class="ub"><button type="button" class="new" data-pse="${esc(r.id)}">Save Pine Script</button><button type="button" class="ghost" data-pcx="${esc(r.id)}">Cancel</button><button type="button" class="ghost" data-prs="${esc(r.id)}">Start again from the draft</button></div></div>`
+    :`<details class="pv"><summary>Preview: ${pn}</summary><pre>${esc(pineOf(r))}</pre></details>`}${mnB(k)}</div>`}).join('')
+    :'<p class="note">None yet. Build one under Rules → Your strategies.</p>';
+  if(keep!=null){const t=el.querySelector('.pe textarea');if(t)t.value=keep}}
 function checks(r){const S=r.secs.map(x=>x.join(' ').toLowerCase()),all=S.join(' '),tm=t=>[...t.matchAll(/\b(\d{1,2}):(\d{2})\b/g)].map(m=>+m[1]*60+ +m[2]);
   const qty=[...all.matchAll(/(\d+)\s*(?:mnq|contracts?)/g)].map(m=>+m[1]).concat([...all.matchAll(/min\(\s*(\d+)/g)].map(m=>+m[1]));
   const am=[...(S[2]+' '+S[3]).matchAll(/\$\s?(\d[\d,]*(?:\.\d+)?)/g)].map(m=>+m[1].replace(/,/g,'')),sp=(S[3].match(/stop[^\d]*?(\d*\.?\d+)\s*(?:pts|points)/)||[])[1],mq=qty.length?Math.max(...qty):3;
@@ -1290,9 +1303,15 @@ function genMd(r){const p=stratParams(r),v=r.val&&r.val.ver===r.ver&&r.val.cv===
 const fname=(r,ext)=>(r.title.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')||'strategy')+'_v'+r.ver+ext;
 async function exportTxt(name,data,what){if(dl){try{await dl.save({filename:name,data});toast(what+' saved as '+name);return}catch(e){}}
   try{await navigator.clipboard.writeText(data);toast(what+' copied: paste it into a new file named '+name)}catch(e){toast('Download and copy were both blocked')}}
-$('ustrats').onclick=e=>{const d=e.target.dataset,id=d.val||d.pine||d.md||d.cpp;if(!id)return;const r=(MR.items||[]).find(x=>x.id===id);if(!r)return;
-  if(d.pine){exportTxt(fname(r,'.pine'),genPine(r),'Pine Script');return}if(d.md){exportTxt(fname(r,'.md'),genMd(r),'Summary');return}
-  if(d.cpp){navigator.clipboard.writeText(genPine(r)).then(()=>toast('Pine Script copied: paste it into the TradingView Pine Editor'),()=>toast('Copy blocked'));return}
+$('ustrats').onclick=e=>{const d=e.target.dataset,id=d.val||d.md||d.cpp||d.ped||d.pse||d.pcx||d.prs;if(!id)return;const r=(MR.items||[]).find(x=>x.id===id);if(!r)return;
+  if(d.md){exportTxt(fname(r,'.md'),genMd(r),'Summary');return}
+  if(d.cpp){navigator.clipboard.writeText(pineOf(r)).then(()=>toast((r.pine?'Saved':'Draft')+' Pine Script copied: paste it into the TradingView Pine Editor'),()=>toast('Copy blocked'));return}
+  if(d.ped){pnEd=r.id;usRender();const t=$('ustrats').querySelector('.pe textarea');if(t){t.focus();t.setSelectionRange(0,0);t.scrollTop=0}return}
+  if(d.pcx){pnEd=null;usRender();return}
+  if(d.prs){const t=$('ustrats').querySelector('.pe textarea');if(t){t.value=genPine(r);toast('Draft loaded: press Save Pine Script to keep it')}return}
+  if(d.pse){const t=$('ustrats').querySelector('.pe textarea'),v=(t?t.value:'').replace(/\r\n/g,'\n').slice(0,100000);if(!v.trim()){toast('The script is empty');return}
+    if(!/\b(indicator|strategy|study)\s*\(/.test(v)&&!confirm('No indicator(...) line found. Save anyway?'))return;
+    Object.assign(r,{pine:v,pineVer:r.ver,pineAt:today()});pnEd=null;mrSave();usRender();toast('Pine Script saved for '+r.title);return}
   if(r.val&&r.val.ver===r.ver&&r.val.cv===2)return;const c=checks(r);r.val={ver:r.ver,cv:2,at:today(),checks:c,ok:c.every(x=>x[1])};mrSave();usRender();toast(r.val.ok?'Checks passed':'Validated: see the issues listed')};
 $('rNew').onclick=()=>{mrSel=false;mrPick.clear();$('rDel').dataset.armed='';mrEdit='new';mrRender();$('rTitle').focus()};
 $('rMine').addEventListener('click',e=>{const a=e.target.dataset.a;
@@ -1311,6 +1330,81 @@ $('rDel').onclick=()=>{const b=$('rDel');if(!mrSel){if(!(MR.items||[]).length){t
   b.dataset.armed='';const n=mrPick.size;MR.items=MR.items.filter(r=>!mrPick.has(r.id));mrPick.clear();mrSel=false;mrSave();mrRender();toast(`${n} strateg${n>1?'ies':'y'} deleted`)};
 $('rMine').onkeydown=e=>{const c=e.target.closest&&e.target.closest('.us');if(mrSel&&c&&!c.classList.contains('ed')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();c.click()}};
 mrRender();
+
+/* ---------- ORB package: export and import ---------- */
+const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=b=>{let c=~0;for(let i=0;i<b.length;i++)c=CRCT[(c^b[i])&255]^(c>>>8);return(~c)>>>0};
+function zipMake(files){const te=new TextEncoder(),parts=[],cen=[],d=new Date();let off=0;
+  const dd=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate(),tt=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1);
+  for(const f of files){const nm=te.encode(f.name),da=typeof f.data==='string'?te.encode(f.data):f.data,c=crc32(da);
+    const h=new DataView(new ArrayBuffer(30));[[0,0x04034b50,4],[4,20],[6,0x800],[8,0],[10,tt],[12,dd],[14,c,4],[18,da.length,4],[22,da.length,4],[26,nm.length],[28,0]].forEach(([o,v,w])=>w?h.setUint32(o,v,true):h.setUint16(o,v,true));
+    const e=new DataView(new ArrayBuffer(46));[[0,0x02014b50,4],[4,20],[6,20],[8,0x800],[10,0],[12,tt],[14,dd],[16,c,4],[20,da.length,4],[24,da.length,4],[28,nm.length],[30,0],[32,0],[34,0],[36,0],[38,0,4],[42,off,4]].forEach(([o,v,w])=>w?e.setUint32(o,v,true):e.setUint16(o,v,true));
+    parts.push(h,nm,da);cen.push(e,nm);off+=30+nm.length+da.length}
+  const cs=cen.reduce((a,x)=>a+x.byteLength,0),z=new DataView(new ArrayBuffer(22));z.setUint32(0,0x06054b50,true);z.setUint16(8,files.length,true);z.setUint16(10,files.length,true);z.setUint32(12,cs,true);z.setUint32(16,off,true);
+  return new Blob([...parts,...cen,z],{type:'application/zip'})}
+async function zipRead(buf){const v=new DataView(buf),u=new Uint8Array(buf),td=new TextDecoder();let e=-1;
+  for(let i=u.length-22;i>=Math.max(0,u.length-65557);i--)if(v.getUint32(i,true)===0x06054b50){e=i;break}
+  if(e<0)throw new Error('This is not a zip file');const ent={};let p=v.getUint32(e+16,true);
+  for(let k=v.getUint16(e+10,true);k>0;k--){if(v.getUint32(p,true)!==0x02014b50)throw new Error('The zip file is damaged');
+    const nl=v.getUint16(p+28,true),name=td.decode(u.subarray(p+46,p+46+nl));ent[name]={m:v.getUint16(p+10,true),cs:v.getUint32(p+20,true),lo:v.getUint32(p+42,true)};p+=46+nl+v.getUint16(p+30,true)+v.getUint16(p+32,true)}
+  const get=async n=>{const f=ent[n],s=f.lo+30+v.getUint16(f.lo+26,true)+v.getUint16(f.lo+28,true),raw=u.slice(s,s+f.cs);if(f.m===0)return raw;
+    if(f.m===8&&typeof DecompressionStream!=='undefined')return new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    throw new Error('The zip uses a compression this page cannot read')};
+  return{names:Object.keys(ent),get}}
+const csvOf=(cols,list)=>[cols.join(',')].concat(list.map(r=>cols.map(c=>{let v=r[c];v=v==null?'':typeof v==='object'?JSON.stringify(v):String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(','))).join('\n')+'\n';
+const slug=t=>(String(t).toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')||'item').slice(0,60);
+async function chartPng(){const el=$('chart');if(!chart||!el||!el.clientWidth||!el.clientHeight)return null;
+  const cv=chart.takeScreenshot(),g=cv.getContext('2d'),sv=$('draw');
+  if(sv&&sv.childNodes.length){try{const c=sv.cloneNode(true);c.setAttribute('xmlns','http://www.w3.org/2000/svg');c.setAttribute('width',el.clientWidth);c.setAttribute('height',el.clientHeight);
+    const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(c)],{type:'image/svg+xml'})),im=new Image();
+    await new Promise((ok,no)=>{im.onload=ok;im.onerror=no;im.src=url;setTimeout(no,3000)});g.drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(url)}catch(e){}}
+  const b=await new Promise(r=>{try{cv.toBlob(r,'image/png')}catch(e){r(null)}});return b?new Uint8Array(await b.arrayBuffer()):null}
+function builtinMd(){const sec=document.querySelector('#v-rules .wrap > .rules'),h=document.querySelector('#v-rules .sth'),L=[`# ${h?h.firstChild.textContent.trim():'ORB rules'}`,'','Built-in rules shown in the ORB Cockpit (from rules/rulebook.md).',''];
+  if(sec)for(const d of sec.children){L.push('## '+(d.querySelector('h3')?.textContent||''));d.querySelectorAll('li').forEach(li=>L.push('- '+li.textContent));L.push('')}return L.join('\n')}
+async function pkBuild(){const D=today(),root=`ORB_package_${D}/`,F=[],add=(n,d)=>F.push({name:root+n,data:d}),items=MR.items||[];
+  const sim=rows.filter(isSim),man=rows.filter(r=>!isSim(r)),simCols=[...new Set(sim.flatMap(r=>Object.keys(r)))].filter(k=>!['drawings','sim'].includes(k));
+  const data={app:'orb-cockpit',kind:'orb-package',v:1,at:new Date().toISOString(),rules:MR,pine:PI,journal:rows,sim:A,draw:DR,cal:CAL,ticket:T,ict:ictCfg};
+  add('data/orb_package.json',JSON.stringify(data,null,1));
+  add('strategies/builtin_orb_15m_atr.md',builtinMd());
+  for(const r of items){add(`strategies/${fname(r,'.md')}`,genMd(r));add(`strategies/${fname(r,'.pine')}`,pineOf(r))}
+  for(const it of PI.items||[])add(`indicators/${slug(it.name)}_${it.id}.pine`,it.src||'');
+  add('logs/journal.csv',csv()+'\n');
+  add('logs/sim_trades.csv',csvOf(simCols.length?simCols:['id'],sim));
+  add('logs/sim_days.csv',csvOf(['d','pnl','n'],A.days||[]));
+  add('logs/news_calendar.csv',csvOf([...new Set((CAL.events||[]).flatMap(x=>Object.keys(x)))],CAL.events||[]));
+  add('logs/drawings.json',JSON.stringify(DR,null,1));
+  const png=await chartPng();if(png)add(`screenshots/chart_${D}.png`,png);
+  add('README.md',[`# ORB package · ${D}`,'',`Exported from the ORB Cockpit at ${new Date().toLocaleString('en-US',{timeZone:'America/New_York'})} ET.`,'',
+    '| Folder | What |','|---|---|',`| strategies/ | Built-in ORB rules and your ${items.length} strateg${items.length===1?'y':'ies'}: summary (.md) and Pine Script (saved, or the draft) |`,
+    `| indicators/ | ${(PI.items||[]).length} imported TradingView indicators |`,`| logs/ | Journal (${man.length} rows), sim trades (${sim.length}), sim days (${(A.days||[]).length}), news calendar, drawings |`,
+    `| screenshots/ | ${png?'The chart as shown when you exported, with your drawings':'None: open the Terminal tab with a chart loaded, then export again to include one'} |`,
+    '| data/orb_package.json | Everything above in one file: use Import ORB to load it into another browser |','',
+    'Import ORB adds only what is missing (strategies, indicators, journal rows, drawings, calendar events). It never overwrites or deletes.',''].join('\n'));
+  return{blob:zipMake(F),name:`ORB_package_${D}.zip`,n:F.length}}
+$('pkB').onclick=async()=>{const b=$('pkB');if(b.disabled)return;b.disabled=true;try{const k=await pkBuild();
+  if(!dl){toast('Saving files is not available in this view');return}
+  try{await dl.save({filename:k.name,data:k.blob});toast(`${k.name} saved: ${k.n} files`)}catch(e){toast(e&&e.code==='declined'?'Save declined':'Save failed: '+(e&&e.message||e))}}
+  catch(e){toast('Package failed: '+(e&&e.message||e))}finally{b.disabled=false}};
+function pkMerge(P){if(!P||typeof P!=='object'||!(P.kind==='orb-package'||P.app==='orb-cockpit'))throw new Error('Not an ORB package');const n={s:0,i:0,j:0,d:0,c:0,a:0};
+  const ri=(P.rules&&P.rules.items)||[],have=new Set((MR.items||[]).map(x=>x.id));for(const r of ri)if(r&&r.id&&Array.isArray(r.secs)&&!have.has(r.id)){MR.items=(MR.items||[]).concat([r]);n.s++}
+  if(n.s){mrSave();if(!mrEdit)mrRender();else usRender()}
+  const pk=x=>x.id+'|'+x.src,ph=new Set((PI.items||[]).flatMap(x=>[x.id,pk(x)]));for(const it of (P.pine&&P.pine.items)||[])if(it&&it.id&&typeof it.src==='string'&&!ph.has(it.id)&&!ph.has(pk(it))){PI.items.push(it);n.i++}
+  if(n.i){piSave();pineUI();if(chart){pineDraw(false);applyMarks()}}
+  const jh=new Set(rows.map(r=>r.id));for(const r of Array.isArray(P.journal)?P.journal:[])if(r&&r.id&&!jh.has(r.id)){rows.push(r);jh.add(r.id);n.j++;save(r).catch(()=>{})}
+  if(n.j){if(!coll)ls.set('orb.journal',rows);renderJournal()}
+  const dh=new Set(DR.map(x=>x.id));for(const x of Array.isArray(P.draw)?P.draw:[])if(x&&x.id&&!dh.has(x.id)){DR.push(x);n.d++}if(n.d){ls.set('orb.draw',DR);dRender()}
+  const ck=x=>[x.date,x.time_et,x.name||x.event||x.title||''].join('|'),chv=new Set((CAL.events||[]).map(ck));for(const x of (P.cal&&P.cal.events)||[])if(x&&x.date&&!chv.has(ck(x))){CAL.events.push(x);chv.add(ck(x));n.c++}
+  if(n.c){saveCal();renderCal()}
+  if(P.sim&&P.sim.v===2&&Array.isArray(P.sim.days)&&P.sim.days.length&&!(A.days||[]).length&&!(pos&&pos.q)&&SS.j<0){A=P.sim;fixIds();saveSim();buildAll();if(candles){PLclear();renderChart()}termUI();over(A.failed?'fail':'ready');n.a=1}
+  return n}
+async function pkImport(f){try{let P;
+  if(/\.json$/i.test(f.name)||f.type==='application/json')P=JSON.parse(await f.text());
+  else{const z=await zipRead(await f.arrayBuffer()),nm=z.names.find(x=>/(^|\/)orb_package\.json$/.test(x));if(!nm)throw new Error('No data/orb_package.json inside the zip');P=JSON.parse(new TextDecoder().decode(await z.get(nm)))}
+  const n=pkMerge(P),parts=[[n.s,'strateg','y','ies'],[n.i,'indicator','','s'],[n.j,'journal row','','s'],[n.d,'drawing','','s'],[n.c,'calendar event','','s']].filter(x=>x[0]).map(x=>`${x[0]} ${x[1]}${x[0]===1?x[2]:x[3]}`);
+  if(n.a)parts.push('the sim account');toast(parts.length?'Added '+parts.join(', '):'Nothing missing: everything in the package is already here')}
+  catch(e){toast('Import failed: '+(e&&e.message||e))}}
+$('pkI').onclick=()=>$('pkF').click();
+$('pkF').addEventListener('change',()=>{const f=$('pkF').files[0];$('pkF').value='';if(f)pkImport(f)});
 
 /* ---------- boot ---------- */
 setSide(T.side);dots();renderCal();route();

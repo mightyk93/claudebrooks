@@ -272,13 +272,16 @@ def report(name, tr, days):
 
 
 if __name__ == "__main__":
-    raw = load_ohlcv("data/in_sample/mnq_1m.parquet")
+    split = sys.argv[1] if len(sys.argv) > 1 else "in_sample"
+    assert split in ("in_sample", "validation"), "holdout is locked"
+    tag = split.replace("_", "")
+    raw = load_ohlcv(f"data/{split}/mnq_1m.parquet")
     news = pd.read_csv("config/news_calendar.csv")
     news = news[news.event.isin(["FOMC", "NFP", "CPI"])]
     news_ts = [pd.Timestamp(x).tz_convert(ET) for x in news.ts]
     m1, m5, m15 = prep(raw)
     cfg_hash = hashlib.sha1(json.dumps(BASE, sort_keys=True).encode()).hexdigest()[:10]
-    print(f"ICT FVG Silver Bullet v1 - in-sample 2021-2024 - config {cfg_hash}")
+    print(f"ICT FVG Silver Bullet v1 - {split} {raw.index[0].date()}..{raw.index[-1].date()} - config {cfg_hash}")
     res = {}
     tr, days = run(m1, m5, m15, news_ts, BASE)
     res["base"] = report("BASE (rules as written, cockpit pools)", tr, days)
@@ -290,7 +293,7 @@ if __name__ == "__main__":
         print("  by side:", {("long" if k > 0 else "short"): f"{len(g)} tr, {g.pnl.sum():+,.0f} $" for k, g in df.groupby("side")})
         print(f"  avg contracts {df.n.mean():.2f}, avg risk {df.risk_usd.mean():.0f} $")
         os.makedirs("reports", exist_ok=True)
-        df.to_csv(f"reports/ict_fvg_sb_insample_trades_{cfg_hash}.csv", index=False)
+        df.to_csv(f"reports/ict_fvg_sb_{tag}_trades_{cfg_hash}.csv", index=False)
     for label, ch in [("stress: 2-tick slip", dict(slip_ticks=2)),
                       ("touch fills (optimistic)", dict(through_ticks=0)),
                       ("pools: London/pre-market only", dict(pools="sessions")),
@@ -300,6 +303,6 @@ if __name__ == "__main__":
         P = dict(BASE, **ch)
         t2, d2 = run(m1, m5, m15, news_ts, P)
         res[label] = report(label, t2, d2)
-    with open(f"reports/ict_fvg_sb_insample_{cfg_hash}.json", "w") as f:
-        json.dump(dict(config=BASE, hash=cfg_hash, rule_version="user ICT v1", split="in_sample",
+    with open(f"reports/ict_fvg_sb_{tag}_{cfg_hash}.json", "w") as f:
+        json.dump(dict(config=BASE, hash=cfg_hash, rule_version="user ICT v1", split=split,
                        results={k: {a: float(b) for a, b in v.items()} for k, v in res.items()}), f, indent=1)

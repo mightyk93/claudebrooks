@@ -1,22 +1,22 @@
 # User ICT · FVG Silver Bullet (MNQ 5m)
 
-**Status:** Research; negative in-sample (2021–2024). Not taken to validation.
+**Status:** Rejected; negative in-sample (2021–2024) and on validation (2025–2026H1).
 
 Source: the user's saved ICT strategy (cockpit `lists/rules/mine`). Same rules as the cockpit engine (`ictRun`)
 and `tradingview/ict_fvg_silver_bullet.pine`.
 
 ## Rules (v1)
-- Windows 10:00–11:00 and 14:00–15:00 ET, +30 min grace for the MSS; no setups after 15:30.
-- Liquidity: PDH/PDL, London and pre-market highs/lows, 3-candle 15m swings (prior day included); AM high/low added at 14:00.
+- Sweep windows 09:30–11:30 and 14:00–15:00 ET, +30 min grace for the MSS/FVG; no setups after 15:30.
+- Liquidity: London (02:00–05:00) and pre-market (07:00–09:30) 15m 3-candle swings and session highs/lows, confirmed RTH 15m swings; AM high/low added at 14:00.
 - Sweep of a pool → MSS: 5m close beyond the last 3-candle swing, body ≥ 1.5× avg body (20).
 - FVG ≥ 4 pts in the MSS leg, overlapping discount (long) / premium (short).
 - Limit at the FVG near edge; stop 2 pts beyond the sweep extreme (FVG far edge if > $200); target 2R; BE at 1R;
-  exit if not at +0.5R after 3 bars; cancel unfilled after 15 min.
+  exit after 3 closed 5m bars with no new favourable extreme; cancel unfilled after 15 min.
 - Size min(3, floor($200 / stop $)). Day: 2 trades, stop after 1 win, 2 losses or −$400. Flat 15:50. News blackout.
 - Costs $1.20 RT, 1-tick slip on stops; limit fills need 1 tick through.
 
 ## In-sample results (997 days, config hash db9c0b156c)
-`python strategies/user_ict_fvg_silver_bullet/backtest.py`
+`python strategies/user_ict_fvg_silver_bullet/backtest.py [in_sample|validation]`
 
 | variant | trades | win | $/trade | total | PF | max DD |
 |---|---|---|---|---|---|---|
@@ -33,4 +33,19 @@ and `tradingview/ict_fvg_silver_bullet.pine`.
 Base breakdown: exits stop 83 · chop 173 · BE 23 · target 23 · flat 11. AM −$2,060 (236), PM −$1,940 (77).
 By year: 2021 −2,593 · 2022 +974 · 2023 −1,629 · 2024 −752.
 
-**Verdict:** no edge. Every variant is negative; checkpoint (win ≥ 45%, PF ≥ 1.5, avg > $40) not met.
+## Validation results (370 days, 2025-01 → 2026-06, same config)
+
+| variant | trades | win | $/trade | total | PF | max DD |
+|---|---|---|---|---|---|---|
+| **Base** | 107 | 36% | −19.0 | −$2,029 | 0.73 | −$2,961 |
+| 2-tick slip | 107 | 36% | −19.6 | −$2,102 | 0.72 | −$3,014 |
+| Touch fills | 108 | 35% | −21.8 | −$2,354 | 0.69 | −$3,287 |
+| London/pre pools only | 79 | 35% | −22.8 | −$1,801 | 0.69 | −$2,019 |
+| Entry at FVG midpoint (CE) | 79 | 35% | −10.8 | −$853 | 0.84 | −$2,285 |
+| FVG ≥ 6 pts | 103 | 36% | −24.0 | −$2,467 | 0.66 | −$3,566 |
+| Displacement 1.2× | 121 | 36% | −16.5 | −$1,999 | 0.75 | −$2,828 |
+
+Base breakdown: exits stop 42 · chop 41 · BE 10 · target 9 · flat 5. AM −$2,854 (78, 33% wins); PM +$825 (29, 45% wins).
+By year: 2025 −1,064 · 2026H1 −965. The PM-only gain is 29 trades after a negative PM in-sample: not evidence.
+
+**Verdict:** no edge. Every variant is negative; checkpoint (win ≥ 45%, PF ≥ 1.5, avg > $40) not met on either split. Holdout untouched.

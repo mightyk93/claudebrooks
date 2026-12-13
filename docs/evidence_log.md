@@ -221,4 +221,6 @@ Result: tighter stops and bigger caps are both worse. No variant has an edge. No
 ## 2026-12-13 — User ICT FVG Silver Bullet (in-sample 2021–2024)
 Script `strategies/user_ict_fvg_silver_bullet/backtest.py`, hash db9c0b156c; table in its README.
 Base: 313 trades, 38% wins, −$12.8/trade, PF 0.78, −$4,000, max DD −$4,212. Chop exit closes 55% of trades.
-All variants negative (best: CE entry + no chop exit, PF 0.94). No edge; not run on validation.
+All variants negative (best: CE entry + no chop exit, PF 0.94). No edge.
+**Validation (2025–2026H1, run on user request, same config):** 107 trades, 36% wins, −$19.0/trade, PF 0.73, −$2,029,
+max DD −$2,961. All six variants negative (best CE entry PF 0.84). Rejected. Holdout untouched.
