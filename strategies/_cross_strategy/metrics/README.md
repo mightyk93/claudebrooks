@@ -18,6 +18,8 @@ original research code (no strategy logic was rewritten; no rule, `params.yaml` 
 | days | uniform RTH day universe: weekday trading dates (18:00 ET roll) with ≥ 1 bar 09:30–16:00 ET → 1,031 in-sample, 384 validation. Every row uses the same count, so `trades_per_week` and `sharpe` are comparable. `script_days` keeps the original script's own day count (997 / 983 / 370 for the playbook, ORB-ATR and ICT scripts); the doc check uses it for $/day |
 | win_rate | fraction of trades with net $ > 0 |
 | avg_pnl_usd, total_usd | net $ per trade, and the sum |
+| sortino | mean daily P&L / downside deviation (RMS of negative days, zero days included) × √252 (docs/mnq_sharpe_guideline.md) |
+| calmar | mean daily P&L × 252 / |max DD| |
 | worst_trade_usd / best_trade_usd | smallest / largest single-trade net $ |
 | max_dd_usd | peak-to-trough of cumulative closed-trade P&L in trade order, with the curve starting at 0 |
 | rr | mean winning trade $ / abs(mean losing trade $) |

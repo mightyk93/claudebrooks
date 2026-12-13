@@ -104,6 +104,10 @@ def metrics(t: pd.DataFrame, split: str) -> dict:
         max_dd_usd=round(float((eq - np.maximum.accumulate(eq)).min()), 2),
         rr=round(float(wins.mean() / abs(losses.mean())), 3) if len(wins) and len(losses) and losses.mean() else None,
         sharpe=round(float(daily.mean() / sd * np.sqrt(252)), 3) if sd > 0 else None,
+        sortino=(round(float(daily.mean() / np.sqrt((np.minimum(daily, 0) ** 2).mean()) * np.sqrt(252)), 3)
+                 if (daily < 0).any() else None),
+        calmar=(round(float(daily.mean() * 252 / abs((eq - np.maximum.accumulate(eq)).min())), 3)
+                if (eq - np.maximum.accumulate(eq)).min() < 0 else None),
         trades_per_week=round(n / len(days) * 5, 3),
         total_usd=round(float(usd.sum()), 2),
         pf=round(float(usd[usd > 0].sum() / gl), 3) if gl > 0 else None,

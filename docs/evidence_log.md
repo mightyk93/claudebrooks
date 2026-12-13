@@ -231,3 +231,18 @@ Same day universe (1,031 in-sample / 384 validation RTH days), net of each test'
 Validation only for strategies already run there. Brooks R → $ with rulebook sizing (floor($125 / stop $), min 1 MNQ). Holdout untouched.
 Only positive-on-both-splits row: Brooks S1 (12 trades in 5.5 years). Table in README and on the cockpit's Strategies tab.
 Update (same day, user choice): ORB ATR row now at the v0.8 paper risk $175 (491 trades, −$5.32/trade, max DD −$4,273, Sharpe −0.39); $125 kept as a side note. Added best_trade_usd.
+
+## 2026-12-13 — Sharpe refinement per docs/mnq_sharpe_guideline.md (in-sample walk-forward)
+Strategies with ≥ 100 trades/yr: orb_atr ($175), orb_fixed, vwap_ema21, drat_a, brooks_s3. Each: ≤ 60 pre-registered configs
+(time of day, FOMC/CPI/NFP-day filter, prior-day ATR-percentile filter, daily EMA20 trend filter, stop/target), chosen on 2021–22,
+tested on 2023 and 2024 without re-tuning, ±10% nudges, doubled slippage. Validation gate: walk-forward test mean Sharpe ≥ 1.0.
+
+| Strategy | Baseline Sharpe | Best walk-forward pick (in-sample Sharpe) | Test-year mean Sharpe | Validation |
+|---|---|---|---|---|
+| orb_atr | −0.39 | stop 0.10 / target 0.20 ATR (−0.17) | +0.13 | not run |
+| orb_fixed | +0.53 | news + low-vol filter, 51 tr/yr, fails 100/yr floor (+0.54) | +0.08 | not run |
+| vwap_ema21 | −1.98 | 10:00–14:00, news + trend, 15/30 pts (−0.84) | −1.26 | not run |
+| drat_a | −4.22 | news + trend + TRAMA200 + min stop (−1.29) | −1.07 | not run |
+| brooks_s3 | −0.90 | 1R, 09:35–15:00, news filter (−0.93) | −1.63 | not run |
+
+No config reaches Sharpe 1.0; no rule change proposed. Details in each strategy's refine_sharpe/REFINE_SHARPE.md. Holdout untouched.
