@@ -8,7 +8,7 @@
 //    At 14:00, a side already swept is replaced by the NY AM (09:30-14:00) high or low.
 //  - Windows: NY AM 09:30-11:30 ET and PM Silver Bullet 14:00-15:00 ET. No new entries after 15:30.
 //  - Sweep: price trades beyond the pool. MSS: a 5m close beyond the last confirmed 5m swing
-//    (pivot 2 bars each side) in the other direction, with a displacement body >= x * average body.
+//    (3-candle swing) in the other direction, with a displacement body >= x * average body.
 //  - FVG: 3-bar gap of at least "Min FVG size" formed after the sweep, up to one bar after the MSS bar.
 //    Longs need part of the FVG in discount (below 50% of sweep low to leg high); shorts in premium.
 //  - Limit at the FVG proximal edge (or 50% CE). Stop 2 pts beyond the sweep swing; if 1 MNQ would risk
@@ -51,8 +51,8 @@ inWin = amWin or pmWin
 graceWin = (t >= 570 and t < 720) or (t >= 840 and t < 930)   // a sweep in the window may complete MSS + FVG up to 30 min later
 
 // ---- series used every bar
-ph = ta.pivothigh(high, 2, 2)
-pl = ta.pivotlow(low, 2, 2)
+ph = ta.pivothigh(high, 1, 1)   // 3-candle swing
+pl = ta.pivotlow(low, 1, 1)
 body = math.abs(close - open)
 avgBody = ta.sma(body, 20)
 disp = body >= dispMult * nz(avgBody[1], body)

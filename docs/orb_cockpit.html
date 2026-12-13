@@ -908,13 +908,13 @@ for(const ev of ['mouseup','touchend','touchcancel'])document.addEventListener(e
 
 /* ---------- ICT Silver Bullet / NY AM indicator (same logic as tradingview/ict_fvg_silver_bullet.pine) ---------- */
 const IC={risk:200,maxq:3,minFvg:4,disp:1.5,pad:2,rr:2,cancel:3,chop:3,maxT:2,dayLoss:400};
-let IMK=[],IFV=[],ICT={st:0};const ictCfg=ls.get('orb.ict',{on:false,pause:true});$('iInd').checked=ictCfg.on;$('iPause').checked=ictCfg.pause;
+let IMK=[],IFV=[],IMS=[],ILQ=[],ICT={st:0};const ictCfg=ls.get('orb.ict',{on:false,pause:true});$('iInd').checked=ictCfg.on;$('iPause').checked=ictCfg.pause;
 const b5=(bars,from,to,step)=>{const o=[];for(let k=from;k+step<=to;k+=step){const w=bars.slice(k,k+step);let h=-1e9,l=1e9;for(const x of w){if(x.high>h)h=x.high;if(x.low<l)l=x.low}o.push({m:k,time:w[0].time,open:w[0].open,high:h,low:l,close:w[w.length-1].close})}return o};
 function ictRun(mm){const c=SS.cur,pv=SS.prev[SS.prev.length-1],B=b5(c.bars,0,mm,5),F=b5(c.bars,0,mm,15),PB=pv?b5(pv.bars,0,390,5):[],ev=[];
   const lv=[];if(pv){let h=-1e9,l=1e9,ph=-1e9,pl=1e9;pv.bars.forEach((x,i)=>{h=Math.max(h,x.high);l=Math.min(l,x.low);if(i>=270){ph=Math.max(ph,x.high);pl=Math.min(pl,x.low)}});
     lv.push({p:h,hi:1,from:0,n:'PDH'},{p:l,hi:0,from:0,n:'PDL'},{p:ph,hi:1,from:0,n:'PD PM high'},{p:pl,hi:0,from:0,n:'PD PM low'})}
-  for(let j=2;j+2<F.length;j++){const x=F[j],w=F.slice(j-2,j+3);if(w.every(y=>y.high<=x.high))lv.push({p:x.high,hi:1,from:F[j+2].m+15,n:'15m high'});if(w.every(y=>y.low>=x.low))lv.push({p:x.low,hi:0,from:F[j+2].m+15,n:'15m low'})}
-  let amH=-1e9,amL=1e9,st=0,dir=0,sw=0,rg=0,mss=null,mssI=-1,swI=-1,fv=null,S={},lastSH=null,lastSL=null,trades=0,wins=0,lossRun=0,pnl=0;const FG=[];
+  for(let j=1;j+1<F.length;j++){const x=F[j],w=F.slice(j-1,j+2);if(w.every(y=>y.high<=x.high))lv.push({p:x.high,hi:1,from:F[j+1].m+15,t:x.time,n:'15m high'});if(w.every(y=>y.low>=x.low))lv.push({p:x.low,hi:0,from:F[j+1].m+15,t:x.time,n:'15m low'})}
+  let amH=-1e9,amL=1e9,st=0,dir=0,sw=0,rg=0,mss=null,mssI=-1,swI=-1,fv=null,S={},lastSH=null,lastSL=null,shT=0,slT=0,mssT=0,trades=0,wins=0,lossRun=0,pnl=0;const FG=[],MS=[];
   const all=PB.concat(B),off=PB.length,body=x=>Math.abs(x.close-x.open);
   for(let i=0;i<B.length;i++){const b=B[i],m=b.m,gi=off+i;
     if(m===270){lv.push({p:amH,hi:1,from:270,n:'AM high'},{p:amL,hi:0,from:270,n:'AM low'})}
@@ -922,15 +922,15 @@ function ictRun(mm){const c=SS.cur,pv=SS.prev[SS.prev.length-1],B=b5(c.bars,0,mm
     if(i>=2&&(st===1||m<120||(m>=270&&m<330))){const p2=B[i-2];if(b.low>p2.high&&b.low-p2.high>=IC.minFvg)FG.push({i0:i-2,i,top:b.low,bot:p2.high,dir:1,kind:'cand'});
       if(b.high<p2.low&&p2.low-b.high>=IC.minFvg)FG.push({i0:i-2,i,top:p2.low,bot:b.high,dir:-1,kind:'cand'})}
     if(m<270){amH=Math.max(amH,b.high);amL=Math.min(amL,b.low)}
-    if(i===0){for(let k=2;k+2<off;k++){const x=all[k],w=all.slice(k-2,k+3);if(w.every(y=>y.high<=x.high))lastSH=x.high;if(w.every(y=>y.low>=x.low))lastSL=x.low}}
-    {const k=gi-2;if(k>=2){const x=all[k],w=all.slice(k-2,k+3);if(w.every(y=>y.high<=x.high))lastSH=x.high;if(w.every(y=>y.low>=x.low))lastSL=x.low}}
+    const piv=k=>{const x=all[k],w=all.slice(k-1,k+2);if(w.every(y=>y.high<=x.high)){lastSH=x.high;shT=x.time}if(w.every(y=>y.low>=x.low)){lastSL=x.low;slT=x.time}};
+    if(i===0)for(let k=1;k+1<off;k++)piv(k);if(gi-1>=1)piv(gi-1);
     const win=(m<120)||(m>=270&&m<330),grace=(m<150)||(m>=270&&m<360),can=trades<IC.maxT&&wins<1&&lossRun<2&&pnl>-IC.dayLoss&&m<360;
     let hitHi=null,hitLo=null;for(const L of lv){if(L.taken||L.from>m)continue;if(L.hi&&b.high>L.p){L.taken=1;hitHi=L}if(!L.hi&&b.low<L.p){L.taken=1;hitLo=L}}
     const aw=all.slice(Math.max(0,gi-20),gi),avg=aw.length?aw.reduce((a,x)=>a+body(x),0)/aw.length:body(b),disp=body(b)>=IC.disp*avg;
     if(st===0&&win&&can&&(hitHi||hitLo)){dir=hitLo?1:-1;st=1;sw=dir>0?b.low:b.high;rg=dir>0?b.high:b.low;swI=i;mssI=-1;fv=null;ev.push({i,k:'sweep',dir,txt:(dir>0?'SSL sweep · ':'BSL sweep · ')+(hitLo||hitHi).n})}
     else if(st===1){
-      if(dir>0){sw=Math.min(sw,b.low);rg=Math.max(rg,b.high);if(i>=2&&b.low>B[i-2].high&&b.low-B[i-2].high>=IC.minFvg)fv={top:b.low,bot:B[i-2].high,i};if(mssI<0)mss=lastSH}
-      else{sw=Math.max(sw,b.high);rg=Math.min(rg,b.low);if(i>=2&&b.high<B[i-2].low&&B[i-2].low-b.high>=IC.minFvg)fv={top:B[i-2].low,bot:b.high,i};if(mssI<0)mss=lastSL}
+      if(dir>0){sw=Math.min(sw,b.low);rg=Math.max(rg,b.high);if(i>=2&&b.low>B[i-2].high&&b.low-B[i-2].high>=IC.minFvg)fv={top:b.low,bot:B[i-2].high,i};if(mssI<0){mss=lastSH;mssT=shT}}
+      else{sw=Math.max(sw,b.high);rg=Math.min(rg,b.low);if(i>=2&&b.high<B[i-2].low&&B[i-2].low-b.high>=IC.minFvg)fv={top:B[i-2].low,bot:b.high,i};if(mssI<0){mss=lastSL;mssT=slT}}
       if(mssI>=0&&i===mssI+1){if(!fv)st=0;else{const hi=dir>0?rg:sw,lo=dir>0?sw:rg,eq=(hi+lo)/2,e=dir>0?fv.top:fv.bot;let sp=q(sw-dir*IC.pad),risk=Math.abs(e-sp),n=risk>0?Math.min(IC.maxq,Math.floor(IC.risk/(risk*PV))):0;
         if(n<1){sp=q((dir>0?fv.bot:fv.top)-dir*IC.pad);risk=Math.abs(e-sp);n=risk>0?Math.min(IC.maxq,Math.floor(IC.risk/(risk*PV))):0}
         const g=FG.find(x=>x.i===fv.i&&x.dir===dir);if(g){g.kind='setup';g.eq=eq}
@@ -938,7 +938,7 @@ function ictRun(mm){const c=SS.cur,pv=SS.prev[SS.prev.length-1],B=b5(c.bars,0,mm
         else if(n<1){st=0;ev.push({i,k:'info',dir,txt:'NO TRADE: 1 MNQ risks '+usd(risk*PV)})}
         else if(m+5>360){st=0;ev.push({i,k:'info',dir,txt:'Too late: no entries after 15:30'})}
         else{S={dir,ent:q(e),stp:sp,tgt:q(e+dir*IC.rr*risk),be:q(e+dir*risk),n,risk,pend:i,fv,at:clockOf((m+5)*4)};st=2;ev.push({i,k:'setup',dir,txt:`${dir>0?'BUY':'SELL'} LMT ${n} @ ${fmtP(S.ent)}`})}}}
-      else if(mssI<0&&mss!=null&&(dir>0?b.close>mss&&b.close>b.open:b.close<mss&&b.close<b.open)&&disp){mssI=i;ev.push({i,k:'mss',dir,txt:'MSS'})}
+      else if(mssI<0&&mss!=null&&(dir>0?b.close>mss&&b.close>b.open:b.close<mss&&b.close<b.open)&&disp){mssI=i;MS.push({t1:mssT,t2:b.time+300,p:mss,dir});ev.push({i,k:'mss',dir,txt:'MSS'})}
       if(st===1&&(!grace||i-swI>24))st=0}
     else if(st===2&&i>S.pend){const filled=dir>0?b.low<=S.ent:b.high>=S.ent,reached=dir>0?b.high>=S.tgt:b.low<=S.tgt;
       if(filled){st=3;S.fill=i;S.ext=S.ent;S.stale=0;S.beDone=false;S.cur=S.stp;if(dir>0?b.low<=S.stp:b.high>=S.stp){S.exit=S.stp;S.why='Stop'}}
@@ -950,13 +950,15 @@ function ictRun(mm){const c=SS.cur,pv=SS.prev[SS.prev.length-1],B=b5(c.bars,0,mm
         if(S.stale>=IC.chop){S.exit=b.close;S.why='Chop'}else if(m+5>=380){S.exit=b.close;S.why='Flat'}}}
     if(st===3&&S.exit!=null){const p=(S.exit-S.ent)*dir*S.n*PV-1.24*S.n;pnl+=p;trades++;if(S.why==='TP')wins++;lossRun=p<0?lossRun+1:0;st=0;
       ev.push({i,k:'exit',dir,txt:`${S.why} ${p>=0?'+':'−'}${usd(Math.abs(p)).replace('−','')}`})}}
-  return {B,ev,st,S,FG,mss:st===1&&mssI<0?mss:null,dir}}
+  const lc=B.length?B[B.length-1].close:0,mL=B.length?B[B.length-1].m:0,LQ=lv.filter(L=>!L.taken&&L.from<=mL);
+  const up=LQ.filter(L=>L.hi&&L.p>lc).sort((a,b)=>a.p-b.p).slice(0,2),dn=LQ.filter(L=>!L.hi&&L.p<lc).sort((a,b)=>b.p-a.p).slice(0,2);
+  return {B,ev,st,S,FG,MS,LQ:up.concat(dn),mss:st===1&&mssI<0?mss:null,mssT,dir}}
 function ictUpdate(mm,live){IMK=[];ICT={st:0};const on=$('iInd').checked;
-  if(!SS.cur||mm<5||REV){IFV=[];ictLines();ictInfo();dQ();return}const r=ictRun(mm);ICT=r;
+  if(!SS.cur||mm<5||REV){IFV=[];IMS=[];ILQ=[];ictLines();ictInfo();dQ();return}const r=ictRun(mm);ICT=r;
   const C={sweep:['#8A8E99','circle'],mss:['#2962FF','square'],info:['#8A8E99','circle'],exit:['#D1D4DC','square']};
   IMK=r.ev.map(e=>{const b=r.B[e.i],set=e.k==='setup';return{time:b.time-(b.m%tf)*60,position:set?(e.dir>0?'belowBar':'aboveBar'):(e.dir>0?'belowBar':'aboveBar'),
     color:set?(e.dir>0?'#089981':'#F23645'):C[e.k][0],shape:set?(e.dir>0?'arrowUp':'arrowDown'):C[e.k][1],text:e.txt}});
-  IFV=(r.FG||[]).map(g=>{const t1=r.B[g.i0].time,n=(g.end??Math.min(r.B.length-1,g.i+12))-g.i0+1;return Object.assign({},g,{t1,t2:t1+Math.max(3,n)*300})});
+  IMS=r.MS||[];ILQ=r.LQ||[];IFV=(r.FG||[]).map(g=>{const t1=r.B[g.i0].time,n=(g.end??Math.min(r.B.length-1,g.i+12))-g.i0+1;return Object.assign({},g,{t1,t2:t1+Math.max(3,n)*300})});
   ictLines();ictInfo();dQ();
   if(live&&on&&!FF){const e=r.ev.filter(x=>x.i===r.B.length-1&&x.k==='setup')[0];if(e){toast(`ICT ${e.dir>0?'BUY':'SELL'} setup: ${e.txt.replace(/^(BUY|SELL) /,'')}`);if($('iPause').checked)pause()}}
   if(live)applyMarks()}
@@ -965,12 +967,12 @@ function ictLines(){const on=$('iInd').checked&&(ICT.st===2||ICT.st===3),S=ICT.S
   line('is',on?(ICT.st===3?S.cur:S.stp):null,'#F23645',2,on?`ICT SL −${usd(r$)} · −1R`:'',1);
   line('it',on?S.tgt:null,'#089981',2,on?`ICT TP +${usd(r$*IC.rr)} · +${IC.rr}R`:'',1);
   line('ib',on&&!S.beDone?S.be:null,'#F7A600',2,on?'ICT BE at 1R':'',1);
-  const w=$('iInd').checked&&ICT.st===1&&ICT.mss!=null;line('im',w?ICT.mss:null,'#2962FF',1,w?`ICT MSS: 5m close ${ICT.dir>0?'above':'below'}`:'',1)}
+  line('im',null)}
 function ictInfo(){const on=$('iInd').checked,t=$('ictTxt');t.hidden=!on;$('bIct').hidden=!(on&&ICT.st===2&&!pos.q);if(!on)return;const S=ICT.S||{},last=(ICT.ev||[]).slice(-1)[0];
   t.textContent=ICT.st===2?`ICT ${S.dir>0?'BUY':'SELL'} limit ${fmtP(S.ent)} · SL ${fmtP(S.stp)} · TP ${fmtP(S.tgt)} · ${S.n} MNQ · risk ${usd(S.risk*S.n*PV)} to make ${usd(S.risk*S.n*PV*IC.rr)} (1:${IC.rr}). Cancels after 15 min unfilled.`
     :ICT.st===3?`ICT trade live: ${S.dir>0?'long':'short'} ${S.n} from ${fmtP(S.ent)}, SL ${fmtP(S.cur)}, TP ${fmtP(S.tgt)}.`
     :ICT.st===1?`ICT: liquidity swept (${ICT.dir>0?'SSL, looking for longs':'BSL, looking for shorts'}). Waiting for a 5m close ${ICT.dir>0?'above':'below'} ${ICT.mss!=null?fmtP(ICT.mss):'the last swing'} with a strong candle, then an FVG.`
-    :`ICT: watching the 09:30–11:30 and 14:00–15:00 windows for a sweep of PDH/PDL, prior-PM or 15m swing levels.${last?' Last: '+last.txt+'.':''}`}
+    :`ICT: waiting for a sweep of a BSL or SSL level (dotted lines) in 09:30–11:30 or 14:00–15:00. A structure shift only counts after a sweep.${last?' Last: '+last.txt+'.':''}`}
 $('iInd').onchange=()=>{ictCfg.on=$('iInd').checked;ls.set('orb.ict',ictCfg);ictUpdate(Math.max(0,Math.floor(SS.j/4)),false);applyMarks()};
 $('iPause').onchange=()=>{ictCfg.pause=$('iPause').checked;ls.set('orb.ict',ictCfg)};
 $('bIct').onclick=()=>{const S=ICT.S;if(ICT.st!==2||!S)return;$('oSL').value=q(S.risk);$('oTP').value=q(S.risk*IC.rr);setQty(S.n);riskUI();placeOrder(S.dir,(S.dir>0?S.ent<last:S.ent>last)?'limit':'stop',S.ent)};
@@ -1141,6 +1143,12 @@ function dRender(){const sv=$('draw');if(!candles||!sv)return;const W=$('chart')
     const t=set?`FVG entry · CE ${fmtP(q((g.top+g.bot)/2))}`:g.kind==='rej'?`FVG · not in ${g.dir>0?'discount':'premium'}`:`FVG ${(g.top-g.bot).toFixed(1)} pts`;
     sv.append(mk('text',{x:x+3,y:g.dir>0?y+h+12:Math.max(12,y-4),fill:c,'font-size':11,'font-family':'JetBrains Mono, monospace'},t));
     if(g.kind==='rej'&&g.eq!=null){const ye=candles.priceToCoordinate(g.eq);if(ye!=null){sv.append(mk('line',{x1:x,x2:x+w+60,y1:ye,y2:ye,stroke:'#8A8E99','stroke-width':1,'stroke-dasharray':'6 4'}));sv.append(mk('text',{x:x+w+4,y:ye-3,fill:'#8A8E99','font-size':11,'font-family':'JetBrains Mono, monospace'},'50%'))}}}
+  if($('iInd').checked){const F='JetBrains Mono, monospace';
+    for(const L of ILQ){const y=candles.priceToCoordinate(L.p);if(y==null)continue;const x0=L.t?xOfT(L.t):0,c=L.hi?'#F23645':'#089981';
+      sv.append(mk('line',{x1:Math.max(0,x0??0),x2:W,y1:y,y2:y,stroke:c,'stroke-width':1,'stroke-dasharray':'2 4','stroke-opacity':.8}));sv.append(mk('text',{x:Math.max(4,(x0??0)+4),y:y-3,fill:c,'font-size':11,'font-family':F},(L.hi?'BSL · ':'SSL · ')+L.n))}
+    const seg=(t1,t2,p,c,txt)=>{const x1=xOfT(t1),x2=xOfT(t2),y=candles.priceToCoordinate(p);if(x1==null||x2==null||y==null)return;sv.append(mk('line',{x1,x2,y1:y,y2:y,stroke:c,'stroke-width':1.5}));sv.append(mk('text',{x:(x1+x2)/2,y:y-4,fill:c,'font-size':11,'font-family':F,'text-anchor':'middle'},txt))};
+    for(const m of IMS)seg(m.t1,m.t2,m.p,'#6D95FF','MSS');
+    if(ICT.st===1&&ICT.mss!=null&&ICT.mssT){const lt=ICT.B[ICT.B.length-1].time+600;seg(ICT.mssT,lt,ICT.mss,'#6D95FF',`MSS level: needs a 5m close ${ICT.dir>0?'above':'below'}`)}}
   for(const d of dTmp?DR.concat([dTmp]):DR){const y1=candles.priceToCoordinate(d.p1);if(y1==null)continue;
     if(d.type==='line'){sv.append(mk('line',{x1:0,x2:W,y1,y2:y1,stroke:d.color,'stroke-width':1.5}));if(d.note)lbl(8,y1-6,d.note,d.color)}
     else if(d.type==='box'){const x1=xOfT(d.t1),x2=xOfT(d.t2),y2=candles.priceToCoordinate(d.p2);if(x1==null||x2==null||y2==null)continue;
