@@ -1,0 +1,98 @@
+//@version=5
+// ORB (ATR units) levels for the paper test, rules v0.6 orb_atr (rules/params.yaml).
+// Use on MNQ, 5-minute chart, exchange time. Draws levels and fires alerts only:
+// it places no orders. Kill switch, day limits and FOMC/ISM days are still manual.
+indicator("ORB ATR levels (v0.6)", overlay=true, max_lines_count=100, max_labels_count=100)
+
+atrN     = input.int(14, "ATR sessions")
+maxRange = input.float(0.27, "Skip if range > ATR x")
+stopX    = input.float(0.08, "Stop ATR x")
+tgtX     = input.float(0.16, "Target ATR x")
+beX      = input.float(0.08, "Breakeven at ATR x")
+riskUsd  = input.float(125, "Risk per trade $")
+maxQty   = input.int(3, "Max contracts")
+skip10   = input.bool(false, "ISM day: skip signals closing 10:00 / 10:05")
+tz = "America/New_York"
+
+if timeframe.period != "5"
+    runtime.error("Use a 5-minute chart")
+
+t = hour(time, tz) * 60 + minute(time, tz)   // bar OPEN time in ET minutes
+rth = t >= 570 and t < 960
+first = t == 570
+
+// --- ATR: mean true range of the prior N RTH sessions
+var trs = array.new_float()
+var float sH = na
+var float sL = na
+var float sC = na
+var float pC = na
+if first and not na(sH)
+    tr = na(pC) ? sH - sL : math.max(sH, pC) - math.min(sL, pC)
+    array.push(trs, tr)
+    if array.size(trs) > atrN
+        array.shift(trs)
+    pC := sC
+    sH := na
+    sL := na
+if rth
+    sH := na(sH) ? high : math.max(sH, high)
+    sL := na(sL) ? low : math.min(sL, low)
+    sC := close
+atr = array.size(trs) == atrN ? array.avg(trs) : na
+
+// --- opening range 09:30-09:45 and the day's state
+var float orH = na
+var float orL = na
+var int side = 0          // 1 long, -1 short, 0 none yet
+var bool done = false
+var float entry = na
+var float stp = na
+var float tgt = na
+var float be = na
+if first
+    orH := high
+    orL := low
+    side := 0
+    done := false
+    entry := na
+else if t > 570 and t < 585
+    orH := math.max(orH, high)
+    orL := math.min(orL, low)
+
+rangeOk = not na(atr) and (orH - orL) <= maxRange * atr
+closeT = t + 5
+sigWin = closeT >= 590 and closeT <= 660 and not (skip10 and (closeT == 600 or closeT == 605))
+longSig  = rangeOk and sigWin and not done and side == 0 and close > orH and close[1] <= orH
+shortSig = rangeOk and sigWin and not done and side == 0 and close < orL and close[1] >= orL
+if longSig or shortSig
+    side := longSig ? 1 : -1
+    done := true
+
+// entry at the next bar's open
+var line lE = na
+var line lS = na
+var line lT = na
+var line lB = na
+if done and na(entry) and not (longSig or shortSig) and side != 0
+    entry := open
+    stp := entry - side * stopX * atr
+    tgt := entry + side * tgtX * atr
+    be  := entry + side * beX * atr
+    qty = math.min(maxQty, math.floor(riskUsd / (stopX * atr * 2)))
+    lE := line.new(bar_index, entry, bar_index + 20, entry, color=color.blue, width=2)
+    lS := line.new(bar_index, stp, bar_index + 20, stp, color=color.red, width=2)
+    lT := line.new(bar_index, tgt, bar_index + 20, tgt, color=color.green, width=2)
+    lB := line.new(bar_index, be, bar_index + 20, be, color=color.orange, style=line.style_dashed)
+    label.new(bar_index, tgt, (side == 1 ? "LONG " : "SHORT ") + str.tostring(qty) + " MNQ\nentry " + str.tostring(entry, format.mintick) + "  stop " + str.tostring(stp, format.mintick) + "  target " + str.tostring(tgt, format.mintick) + "\nBE: stop to entry + 1 tick at " + str.tostring(be, format.mintick), style=side == 1 ? label.style_label_down : label.style_label_up, color=color.new(color.blue, 80), textcolor=color.black, size=size.small)
+
+inOR = t >= 570 and t < 960 and not na(orH) and t >= 585
+plot(inOR ? orH : na, "OR high", color=color.gray, style=plot.style_linebr)
+plot(inOR ? orL : na, "OR low", color=color.gray, style=plot.style_linebr)
+bgcolor(t == 580 and not na(atr) and not rangeOk ? color.new(color.red, 85) : na, title="Range too wide")
+
+hitBE = not na(entry) and (side == 1 ? high >= be : low <= be) and t < 960
+alertcondition(t == 580 and not na(atr) and not rangeOk, "Range too wide", "ORB: range > 0.27 ATR, no trade today")
+alertcondition(longSig, "Long signal", "ORB LONG signal: enter at next open")
+alertcondition(shortSig, "Short signal", "ORB SHORT signal: enter at next open")
+alertcondition(hitBE, "Breakeven reached", "ORB: move stop to entry + 1 tick")
