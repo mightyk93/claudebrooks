@@ -71,6 +71,10 @@ td.p{color:var(--up);font-weight:600}td.n{color:var(--dn);font-weight:600}
 pre{background:var(--pale);padding:12px 14px;border-radius:8px;font-size:14px;margin:6px 0 0;white-space:pre}
 .cmd{margin-top:16px}.cmd .row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .cmd pre{max-height:260px;overflow:auto;max-width:100%}.cmd{min-width:0}
+.ck{display:flex;gap:8px;align-items:center;color:var(--ink)}.ck input{width:20px;min-height:20px;margin:0;accent-color:var(--or)}
+.ub{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}.ub button{min-height:38px;font-size:14px}
+.pv{grid-column:1/-1}.pv summary{cursor:pointer;min-height:36px;display:flex;align-items:center;color:var(--mut);font-size:14px}.pv pre{max-height:320px;overflow:auto;font-size:12px}
+#pnSrc{font-family:var(--mono);font-size:13px;min-height:150px;margin-top:10px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
@@ -227,6 +231,7 @@ footer{font-size:14px;color:var(--mut)}
       </div>
       <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="oInd" checked style="width:20px;min-height:20px;margin:0;accent-color:var(--or)">ORB indicator (same rules as the Pine script)</label>
       <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="oPause" checked style="width:20px;min-height:20px;margin:0;accent-color:var(--or)">Pause on ORB signal</label>
+      <div id="pineT" style="display:contents"></div>
       <button type="button" class="ghost" id="bHk">Show hotkeys (?)</button>
     </aside>
   </div>
@@ -355,7 +360,7 @@ footer{font-size:14px;color:var(--mut)}
   <p class="note">Every strategy folder in <code>strategies/</code> of the repo, with its verdict. In-sample 2021–2024, validation 2025–mid-2026; the holdout is untouched.</p>
   <div class="strats" id="strats"></div>
   <h2 style="margin-top:32px">Your strategies</h2>
-  <p class="note"><b>Validate</b> checks that each of the six steps is filled in and that the rules fit the account (closed-bar signal, a stop, max 3 MNQ, risk within $175, flat before 16:00 ET, a checkpoint). It is not a backtest: ask Claude to backtest a strategy by its title. You can validate once per saved version; Edit &amp; save opens it again.</p>
+  <p class="note"><b>Validate</b> checks that each of the six steps is filled in and that the rules fit the account (a stop, max 3 MNQ, risk per trade within 30% of the $2,000 max drawdown = $600, flat before 16:00 ET, a checkpoint). It is not a backtest: ask Claude to backtest a strategy by its title. You can validate once per saved version; Edit &amp; save opens it again. <b>Export Pine Script</b> writes a draft TradingView indicator from your text (levels and alerts only, no orders); <b>Export summary</b> writes a .md file you can give Claude to write a full script.</p>
   <div class="strats" id="ustrats"></div>
 </div></section>
 
@@ -363,6 +368,13 @@ footer{font-size:14px;color:var(--mut)}
   <h2>Command line</h2>
   <p class="note">Run from the repo root after <code>pip install -e .</code>. Export 5m or 1m bars (columns time, open, high, low, close) to <code>bars.csv</code> first.</p>
   <div id="cmds"></div>
+  <h2 style="margin-top:32px">Import a TradingView indicator</h2>
+  <p class="note">Paste Pine Script (v4 or v5) or drop a .pine / .txt file, then press Add. It appears in the terminal's order ticket with a show checkbox and a pause-on-signal checkbox, like the ORB indicator. The terminal runs a subset of Pine: inputs; <code>ta.sma ema rma wma vwma vwap atr tr rsi stdev highest lowest change bb crossover crossunder</code>; <code>math.*</code>, <code>nz</code>; <code>plot</code>, <code>hline</code>, <code>plotshape</code>, <code>plotchar</code>, <code>alertcondition</code>, and <code>if</code> blocks holding <code>strategy.entry</code> or <code>alert</code>. Signals are read on closed bars only. Drawings (<code>line.new</code>, <code>box.new</code>, labels), <code>var</code> state, loops and tables are skipped and listed.</p>
+  <div class="drop" id="pnDrop" style="margin-top:12px"><b>Drag &amp; drop a .pine file here</b><span class="note">or</span><button type="button" class="acc" id="pnPick">Choose file</button><input type="file" id="pnFile" accept=".pine,.txt,text/plain" hidden></div>
+  <textarea id="pnSrc" aria-label="Pine Script source" spellcheck="false" placeholder="//@version=5&#10;indicator(&quot;EMA cross&quot;, overlay=true)&#10;fast = ta.ema(close, 9)&#10;slow = ta.ema(close, 21)&#10;plot(fast, &quot;Fast&quot;, color.orange)&#10;plot(slow, &quot;Slow&quot;, color.aqua)&#10;alertcondition(ta.crossover(fast, slow), &quot;Long cross&quot;)"></textarea>
+  <div class="mrb" style="margin-top:10px"><button type="button" class="new" id="pnAdd">Add to terminal</button></div>
+  <p class="note" id="pnMsg" aria-live="polite" style="margin:8px 0 0"></p>
+  <div id="pnList"></div>
 </div></section>
 </main>
 
@@ -693,16 +705,16 @@ function openMenu(){const b=$('plus'),px=+b.dataset.p,m=$('omenu');if(!Number.is
   m.innerHTML=`<div class="note" style="padding:2px 6px">${n} MNQ at ${fmtP(px)}</div>`+opts.map(o=>`<button type="button" class="${o[0]>0?'buy':'sell'}" data-d="${o[0]}" data-t="${o[1]}">${o[2]} ${n} @ ${fmtP(px)}</button>`).join('')+'<button type="button" class="ghost" data-x="1">Cancel</button>';
   m.hidden=false;const box=$('chart');m.style.top=Math.max(4,Math.min(box.clientHeight-170,parseFloat(b.style.top)-10))+'px';m.style.left=Math.max(4,parseFloat(b.style.left)-216)+'px';m.dataset.p=px}
 function renderChart(){if(!candles)return;const data=agg(SS.prev.flatMap(s=>s.bars)).concat(agg(curBars()));
-  CD=data.map(b=>({time:b.time}));candles.setData(data.map(cnd));vol.setData(data.map(vb));applyMarks();drawLines();drawOrders();atrUI(true);dQ();
+  CD=data.map(b=>({time:b.time}));BARS=data;candles.setData(data.map(cnd));vol.setData(data.map(vb));pineDraw(false);applyMarks();drawLines();drawOrders();atrUI(true);dQ();
   const n=data.length;chart.timeScale().setVisibleLogicalRange({from:n-SPAN[tf],to:n+6})}
-function tickChart(){atrUI();if(!candles)return;const cb=curBars(),b=agg(cb.slice(-tf)).pop();if(b){candles.update(cnd(b));vol.update(vb(b));if(CD.length&&CD[CD.length-1].time!==b.time)CD.push({time:b.time})}dQ()}
+function tickChart(){atrUI();if(!candles)return;const cb=curBars(),b=agg(cb.slice(-tf)).pop();if(b){candles.update(cnd(b));vol.update(vb(b));if(CD.length&&CD[CD.length-1].time!==b.time){CD.push({time:b.time});BARS.push(b);pineDraw(true)}else if(BARS.length)BARS[BARS.length-1]=b}dQ()}
 let atrN='';
 function atrUI(force){const cb=curBars(),key=cb.length+'/'+tf+'/'+SS.k;if(!force&&key===atrN)return;atrN=key;
   const pv=SS.prev&&SS.prev.length?SS.prev[SS.prev.length-1].bars:[];let d=agg(pv).concat(agg(cb));if(cb.length%tf)d=d.slice(0,-1);
   const w=d.slice(-15),tr=[];for(let i=1;i<w.length;i++){const a=w[i],p=w[i-1].close;tr.push(Math.max(a.high,p)-Math.min(a.low,p))}
   $('atrL').textContent=`ATR(14) ${tf}m`;$('atr14').textContent=tr.length?(tr.reduce((x,y)=>x+y,0)/tr.length).toFixed(2):'—'}
 function applyMarks(){if(!candles)return;const M={buy:['belowBar','#089981','arrowUp'],sell:['aboveBar','#F23645','arrowDown'],sig:['aboveBar','#2962FF','circle']};
-  candles.setMarkers(SS.marks.map(x=>({time:x.t-(x.m%tf)*60,position:M[x.k][0],color:M[x.k][1],shape:M[x.k][2],text:x.txt})).sort((a,b)=>a.time-b.time))}
+  candles.setMarkers(SS.marks.map(x=>({time:x.t-(x.m%tf)*60,position:M[x.k][0],color:M[x.k][1],shape:M[x.k][2],text:x.txt})).concat(PMK).sort((a,b)=>a.time-b.time))}
 function line(key,price,color,style,title,w){if(!candles)return;if(price==null){if(PL[key]){candles.removePriceLine(PL[key]);delete PL[key]}return}
   const o={price,color,lineWidth:w||2,lineStyle:style,axisLabelVisible:true,title};if(PL[key])PL[key].applyOptions(o);else PL[key]=candles.createPriceLine(o)}
 function drawLines(){const s=Math.sign(pos.q),n=Math.abs(pos.q),o=SS.orb;
@@ -809,7 +821,7 @@ const winOf=ses=>[ses[0].bars[0].time,ses[1].bars[ses[1].bars.length-1].time+360
 const drIn=w=>DR.filter(d=>Math.max(d.t1,d.t2??d.t1)>=w[0]-(d.type==='line'?7*86400:0)&&Math.min(d.t1,d.t2??d.t1)<=w[1]).map(d=>Object.assign({},d));
 let drT=0;function drSync(){if(!REV||!REV.w)return;const r=rows.find(x=>x.id===REV.id);if(!r)return;clearTimeout(drT);drT=setTimeout(()=>{r.drawings=drIn(REV.w);save(r).catch(()=>{});if(!$('v-journal').hidden)renderJournal()},600)}
 function review(t){if(!candles){toast('The chart is not available');return}pause();
-  const k=t.rs?0:(t.k??wdDiff(A.d0,t.d)),ses=sesOf(t);if(!ses){toast('That session is no longer available');return}
+  const k=t.rs?0:(t.k??wdDiff(A.d0,t.d)),ses=sesOf(t);if(!ses){toast('That session is no longer available');return}pineClear();
   for(const d of t.drawings||[])if(!DR.some(z=>z.id===d.id))DR.push(Object.assign({},d));ls.set('orb.draw',DR);
   REV={k,id:t.id,w:winOf(ses)};const data=agg(ses.flatMap(x=>x.bars));CD=data.map(b=>({time:b.time}));candles.setData(data.map(cnd));vol.setData(data.map(vb));dQ();
   const day=ses[1],tOf=hm=>{const [h,m]=hm.split(':').map(Number);return day.bars[Math.max(0,Math.min(389,h*60+m-570))]},mk=[];
@@ -888,6 +900,149 @@ function dragEnd(e){if(dTmp){dUp();return}if(!DRAG)return;lastDrag=Date.now();co
 for(const ev of ['mousedown','touchstart'])$('chart').addEventListener(ev,dragStart,{capture:true,passive:false});
 for(const ev of ['mousemove','touchmove'])document.addEventListener(ev,e=>{if(DRAG||dTmp||(ev==='mousemove'&&$('chart').contains(e.target)))dragMove(e)},{capture:true,passive:false});
 for(const ev of ['mouseup','touchend','touchcancel'])document.addEventListener(ev,dragEnd,true);
+
+/* ---------- Pine Script subset: imported indicators ---------- */
+const PCOL={red:'#F23645',green:'#089981',lime:'#22C55E',blue:'#2962FF',aqua:'#14B8A6',teal:'#14B8A6',orange:'#FF9F0A',yellow:'#FFD60A',purple:'#9C27B0',fuchsia:'#E040FB',white:'#FFFFFF',black:'#000000',gray:'#8A8E99',silver:'#B2B5BE',maroon:'#880E4F',navy:'#311B92',olive:'#808000'};
+const PDEF=['#2962FF','#FF9F0A','#14B8A6','#E040FB','#FFD60A','#22C55E'];
+const PALIAS={sma:'ta.sma',ema:'ta.ema',rma:'ta.rma',wma:'ta.wma',vwma:'ta.vwma',vwap:'ta.vwap',atr:'ta.atr',highest:'ta.highest',lowest:'ta.lowest',change:'ta.change',crossover:'ta.crossover',crossunder:'ta.crossunder',cross:'ta.cross',rsi:'ta.rsi',stdev:'ta.stdev',bb:'ta.bb',max:'math.max',min:'math.min',abs:'math.abs',round:'math.round',sqrt:'math.sqrt',log:'math.log',pow:'math.pow',tr:'ta.tr'};
+function ptok(s){const T=[],re=/\s*(?:(\d+\.?\d*(?:[eE][-+]?\d+)?|\.\d+)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|(#[0-9a-fA-F]{6,8})|([A-Za-z_][\w.]*)|(:=|==|!=|>=|<=|=>|[-+*/%<>=?:,()\[\]]))/y;let i=0;
+  while(i<s.length){re.lastIndex=i;const m=re.exec(s);if(!m){if(!s.slice(i).trim())break;throw Error('cannot read "'+s.slice(i).trim().slice(0,12)+'"')}i=re.lastIndex;
+    if(m[1]!=null)T.push({t:'n',v:+m[1]});else if(m[2]!=null)T.push({t:'s',v:m[2].slice(1,-1)});else if(m[3])T.push({t:'s',v:m[3]});
+    else if(m[4])T.push(['and','or','not'].includes(m[4])?{t:'o',v:m[4]}:{t:'i',v:m[4]});else T.push({t:'o',v:m[5]})}return T}
+function pexpr(src){const T=ptok(src);let p=0;const is=v=>T[p]&&T[p].t==='o'&&T[p].v===v,eat=v=>{if(!is(v))throw Error('expected "'+v+'"');p++};
+  const BP={'?':1,or:2,and:3,'==':4,'!=':4,'<':5,'>':5,'<=':5,'>=':5,'+':6,'-':6,'*':7,'/':7,'%':7};
+  function prim(){const k=T[p++];if(!k)throw Error('unexpected end of line');
+    if(k.t==='n')return{k:'n',v:k.v};if(k.t==='s')return{k:'s',v:k.v};
+    if(k.t==='o'&&k.v==='('){const e=expr(0);eat(')');return e}
+    if(k.t==='o'&&(k.v==='-'||k.v==='+'||k.v==='not'))return{k:'u',op:k.v,e:expr(k.v==='not'?3.5:8)};
+    if(k.t==='o'&&k.v==='['){const items=[];if(!is(']'))do items.push(expr(0));while(is(',')&&++p);eat(']');return{k:'tup',items}}
+    if(k.t==='i'){if(!is('('))return{k:'id',v:k.v};p++;const args=[],named={};
+      if(!is(')'))do{if(T[p]&&T[p].t==='i'&&T[p+1]&&T[p+1].t==='o'&&T[p+1].v==='='){const nm=T[p].v;p+=2;named[nm]=expr(0)}else args.push(expr(0))}while(is(',')&&++p);
+      eat(')');return{k:'call',f:k.v,args,named}}
+    throw Error('unexpected "'+k.v+'"')}
+  function post(e){while(is('[')){p++;const o=expr(0);eat(']');e={k:'hist',e,o}}return e}
+  function expr(min){let l=post(prim());for(;;){const k=T[p];if(!k||k.t!=='o')break;const op=k.v,bp=BP[op];if(bp==null||bp<=min)break;p++;
+      if(op==='?'){const a=expr(0);eat(':');l={k:'tern',c:l,a,b:expr(0)};continue}l={k:'bin',op,l,r:expr(bp)}}return l}
+  const e=expr(0);if(p<T.length)throw Error('unexpected "'+T[p].v+'"');return e}
+const pdir=t=>/long|buy|bull|\bup\b/i.test(t)?1:/short|sell|bear|down/i.test(t)?-1:0;
+function pcomp(src){const out={name:'Imported indicator',overlay:false,st:[],skip:[],plots:0,sigs:0};
+  const strip=l=>{let qq=null;for(let i=0;i<l.length;i++){const c=l[i];if(qq){if(c==='\\')i++;else if(c===qq)qq=null}else if(c==='"'||c==="'")qq=c;else if(c==='/'&&l[i+1]==='/')return l.slice(0,i)}return l};
+  const bal=x=>(x.match(/[(\[]/g)||[]).length-(x.match(/[)\]]/g)||[]).length,L=[];
+  String(src).replace(/\r/g,'').split('\n').forEach((raw,i)=>{const t=strip(raw);if(!t.trim())return;const ind=t.match(/^\s*/)[0].replace(/\t/g,'    ').length,pr=L[L.length-1];
+    if(pr&&(bal(pr.s)>0||/[,(+\-*/?:=]\s*$|\b(and|or)\s*$/.test(pr.s)||(ind>pr.ind&&ind%4!==0))){pr.s+=' '+t.trim();return}L.push({s:t.trim(),ind,n:i+1})});
+  const SKIPF=/^(bgcolor|fill|barcolor|plotcandle|plotbar|plotarrow|table\.|label\.|line\.|box\.|polyline\.|linefill\.|alert|runtime\.|log\.|strategy\.(?!entry))/;
+  for(let i=0;i<L.length;i++){const{s,ind,n}=L[i];const body=()=>{const b=[];while(L[i+1]&&L[i+1].ind>ind){b.push(L[++i])}return b};
+    if(ind>0){out.skip.push(`line ${n}: ${s.slice(0,70)}`);continue}
+    try{let m;
+      if(/^(indicator|study|strategy)\s*\(/.test(s)){const c=pexpr(s);const t=c.named.title||c.args[0];if(t&&t.k==='s')out.name=t.v.slice(0,40);
+        const ov=c.named.overlay||(c.args[2]&&c.args[2].k==='id'?c.args[2]:null);out.overlay=!!ov&&ov.v==='true';continue}
+      if((m=s.match(/^if\s+(.+)$/))){const cond=pexpr(m[1]),b=body(),txt=b.map(x=>x.s).join(' ');
+        if(/strategy\.entry|alert\s*\(|label\.new/.test(txt)){const ttl=(txt.match(/"([^"]+)"|'([^']+)'/)||[])[1]||'Signal';
+          const d=/strategy\.long/.test(txt)?1:/strategy\.short/.test(txt)?-1:pdir(txt);out.st.push({k:'sig',e:cond,title:ttl.slice(0,40),dir:d});out.sigs++;
+          b.filter(x=>!/strategy\.entry|alert\s*\(|label\.new/.test(x.s)).forEach(x=>out.skip.push(`line ${x.n}: ${x.s.slice(0,70)}`))}
+        else out.skip.push(`line ${n}: if-block skipped (only strategy.entry / alert inside an if are read)`);continue}
+      if(/^(else|for|while|switch|type|method|import|export)\b/.test(s)||/=>/.test(s)){body();out.skip.push(`line ${n}: ${s.slice(0,70)}`);continue}
+      if((m=s.match(/^\[([\w\s,]+)\]\s*:?=\s*(.+)$/))){out.st.push({k:'tup',names:m[1].split(',').map(x=>x.trim()),e:pexpr(m[2])});continue}
+      if((m=s.match(/^(?:(?:var|varip)\s+)?(?:(?:int|float|bool|color|string|series|simple|const)\s+)?([A-Za-z_]\w*)\s*(:=|=)(?!=)\s*(.+)$/))){
+        if(/^(var|varip)\s/.test(s))out.skip.push(`line ${n}: var state is read as a plain value`);out.st.push({k:'set',name:m[1],e:pexpr(m[3])});continue}
+      if((m=s.match(/^([\w.]+)\s*\(/))){const f=m[1];
+        if(f==='strategy.entry'){const c=pexpr(s);if(c.named.when){const d=c.args[1]&&c.args[1].k==='id'?(c.args[1].v==='strategy.long'?1:-1):0;out.st.push({k:'sig',e:c.named.when,title:(c.args[0]&&c.args[0].v)||'Entry',dir:d});out.sigs++}else out.skip.push(`line ${n}: strategy.entry outside an if`);continue}
+        if(['plot','hline','plotshape','plotchar','alertcondition'].includes(f)){out.st.push({k:f,c:pexpr(s)});if(f==='plot'||f==='hline')out.plots++;else out.sigs++;continue}
+        if(SKIPF.test(f)){out.skip.push(`line ${n}: ${f}() skipped (drawing or order call)`);continue}}
+      out.skip.push(`line ${n}: ${s.slice(0,70)}`)}catch(e){out.skip.push(`line ${n}: ${e.message}`)}}
+  out.run=bars=>pRun(out,bars);return out}
+function pRun(P,bars){const n=bars.length,V=new Map(),B={},R={plots:[],hl:[],sig:[],err:[]};
+  const S=v=>v instanceof Float64Array?v:new Float64Array(n).fill(typeof v==='number'?v:NaN);
+  const num=v=>v instanceof Float64Array?v[n-1]:typeof v==='number'?v:NaN;
+  const col=(k)=>{if(!B[k]){const o=new Float64Array(n);for(let i=0;i<n;i++){const b=bars[i];o[i]=k==='open'?b.open:k==='high'?b.high:k==='low'?b.low:k==='close'?b.close:k==='volume'?(b.v||0):k==='hl2'?(b.high+b.low)/2:k==='hlc3'?(b.high+b.low+b.close)/3:k==='ohlc4'?(b.open+b.high+b.low+b.close)/4:k==='time'?b.time*1000:k==='bar_index'?i:k==='hour'?Math.floor((b.time%86400)/3600):k==='minute'?Math.floor((b.time%3600)/60):NaN}B[k]=o}return B[k]};
+  const m1=(v,f)=>{if(!(v instanceof Float64Array))return f(v);const o=new Float64Array(n);for(let i=0;i<n;i++)o[i]=f(v[i]);return o};
+  const m2=(a,b,f)=>{if(!(a instanceof Float64Array)&&!(b instanceof Float64Array))return f(a,b);const A=S(a),Bb=S(b),o=new Float64Array(n);for(let i=0;i<n;i++)o[i]=f(A[i],Bb[i]);return o};
+  const OPS={'+':(a,b)=>a+b,'-':(a,b)=>a-b,'*':(a,b)=>a*b,'/':(a,b)=>a/b,'%':(a,b)=>a%b,'>':(a,b)=>a>b?1:0,'<':(a,b)=>a<b?1:0,'>=':(a,b)=>a>=b?1:0,'<=':(a,b)=>a<=b?1:0,'==':(a,b)=>a===b?1:0,'!=':(a,b)=>a!==b&&!(isNaN(a)&&isNaN(b))?1:0,and:(a,b)=>a&&b?1:0,or:(a,b)=>a||b?1:0};
+  const roll=(x,L,f)=>{const o=new Float64Array(n).fill(NaN);for(let i=L-1;i<n;i++){let bad=false;const w=[];for(let j=i-L+1;j<=i;j++){if(isNaN(x[j])){bad=true;break}w.push(x[j])}if(!bad)o[i]=f(w)}return o};
+  const sma=(x,L)=>roll(x,L,w=>w.reduce((a,b)=>a+b,0)/L);
+  const rec=(x,L,al)=>{const o=new Float64Array(n).fill(NaN);let prev=NaN,cnt=0,sum=0;for(let i=0;i<n;i++){const v=x[i];if(isNaN(v)){o[i]=prev;continue}
+      if(isNaN(prev)){sum+=v;cnt++;if(cnt===L){prev=sum/L;o[i]=prev}}else{prev=al*v+(1-al)*prev;o[i]=prev}}return o};
+  const ema=(x,L)=>rec(x,L,2/(L+1)),rma=(x,L)=>rec(x,L,1/L);
+  const trS=()=>{const h=col('high'),l=col('low'),c=col('close'),o=new Float64Array(n);for(let i=0;i<n;i++)o[i]=i?Math.max(h[i]-l[i],Math.abs(h[i]-c[i-1]),Math.abs(l[i]-c[i-1])):h[i]-l[i];return o};
+  const sd=(x,L)=>roll(x,L,w=>{const m=w.reduce((a,b)=>a+b,0)/L;return Math.sqrt(w.reduce((a,b)=>a+(b-m)*(b-m),0)/L)});
+  const hx=v=>typeof v==='string'&&/^#[0-9a-f]{6}/i.test(v)?v.slice(0,7):null;
+  function idv(k){if(V.has(k))return V.get(k);if(['open','high','low','close','volume','hl2','hlc3','ohlc4','time','bar_index','hour','minute'].includes(k))return col(k);
+    if(k==='na')return NaN;if(k==='true')return 1;if(k==='false')return 0;if(k.startsWith('color.'))return PCOL[k.slice(6)]||'#8A8E99';
+    if(k==='strategy.long')return 1;if(k==='strategy.short')return -1;if(k==='timeframe.period')return String(tf);if(/^(location|shape|size|display|plot|hline|text|position|format|xloc|yloc|extend|barmerge|alert)\./.test(k))return k;
+    throw Error('unknown name "'+k+'"')}
+  function call(e){const f=PALIAS[e.f]||e.f,A=(i,nm,d)=>e.named[nm]?ev(e.named[nm]):e.args[i]?ev(e.args[i]):d,Ls=(i,d)=>Math.max(1,Math.round(num(A(i,'length',d))));
+    if(f==='input'||f.startsWith('input.'))return A(0,'defval',NaN);
+    switch(f){case 'ta.sma':return sma(S(A(0,'source')),Ls(1,14));case 'ta.ema':return ema(S(A(0,'source')),Ls(1,14));case 'ta.rma':return rma(S(A(0,'source')),Ls(1,14));
+      case 'ta.wma':{const L=Ls(1,14),d=L*(L+1)/2;return roll(S(A(0,'source')),L,w=>w.reduce((a,b,j)=>a+b*(j+1),0)/d)}
+      case 'ta.vwma':{const x=S(A(0,'source')),L=Ls(1,14),v=col('volume');return m2(sma(m2(x,v,(a,b)=>a*b),L),sma(v,L),(a,b)=>a/b)}
+      case 'ta.vwap':{const x=S(A(0,'source',col('hlc3'))),v=col('volume'),o=new Float64Array(n);let d=-1,pv=0,vv=0;for(let i=0;i<n;i++){const dd=Math.floor(bars[i].time/86400);if(dd!==d){d=dd;pv=0;vv=0}pv+=x[i]*(v[i]||1);vv+=(v[i]||1);o[i]=pv/vv}return o}
+      case 'ta.tr':return trS();case 'ta.atr':return rma(trS(),Ls(0,14));
+      case 'ta.highest':case 'ta.lowest':{const one=e.args.length<2&&!e.named.source,x=one?col(f==='ta.highest'?'high':'low'):S(A(0,'source')),L=one?Ls(0,14):Ls(1,14);return roll(x,L,w=>f==='ta.highest'?Math.max(...w):Math.min(...w))}
+      case 'ta.change':{const x=S(A(0,'source')),L=Ls(1,1),o=new Float64Array(n).fill(NaN);for(let i=L;i<n;i++)o[i]=x[i]-x[i-L];return o}
+      case 'ta.crossover':case 'ta.crossunder':case 'ta.cross':{const a=S(A(0,'source1')),b=S(A(1,'source2')),o=new Float64Array(n);for(let i=1;i<n;i++){const up=a[i]>b[i]&&a[i-1]<=b[i-1],dn=a[i]<b[i]&&a[i-1]>=b[i-1];o[i]=(f==='ta.crossover'?up:f==='ta.crossunder'?dn:up||dn)?1:0}return o}
+      case 'ta.rsi':{const x=S(A(0,'source')),L=Ls(1,14),u=new Float64Array(n).fill(NaN),d=new Float64Array(n).fill(NaN);for(let i=1;i<n;i++){const c=x[i]-x[i-1];u[i]=Math.max(c,0);d[i]=Math.max(-c,0)}const U=rma(u,L),D=rma(d,L);return m2(U,D,(a,b)=>b===0?100:100-100/(1+a/b))}
+      case 'ta.stdev':return sd(S(A(0,'source')),Ls(1,20));
+      case 'ta.bb':{const x=S(A(0,'source')),L=Ls(1,20),k=num(A(2,'mult',2)),m=sma(x,L),dv=sd(x,L);return[m,m2(m,dv,(a,b)=>a+k*b),m2(m,dv,(a,b)=>a-k*b)]}
+      case 'math.max':case 'math.min':{let r=ev(e.args[0]);for(let i=1;i<e.args.length;i++)r=m2(r,ev(e.args[i]),f==='math.max'?Math.max:Math.min);return r}
+      case 'math.abs':return m1(A(0,'number'),Math.abs);case 'math.round':return m1(A(0,'number'),Math.round);case 'math.sqrt':return m1(A(0,'number'),Math.sqrt);case 'math.log':return m1(A(0,'number'),Math.log);
+      case 'math.pow':return m2(A(0,'base'),A(1,'exponent'),Math.pow);case 'math.avg':{let r=ev(e.args[0]);for(let i=1;i<e.args.length;i++)r=m2(r,ev(e.args[i]),(a,b)=>a+b);return m1(r,v=>v/e.args.length)}
+      case 'nz':{const r=A(1,'replacement',0);return m2(A(0,'source'),r,(a,b)=>isNaN(a)?b:a)}case 'na':return m1(A(0,'x'),v=>isNaN(v)?1:0);
+      case 'hour':return col('hour');case 'minute':return col('minute');
+      case 'color.new':return A(0,'color','#8A8E99');case 'color.rgb':{const h=x=>Math.max(0,Math.min(255,Math.round(num(x)))).toString(16).padStart(2,'0');return '#'+h(A(0,'red',0))+h(A(1,'green',0))+h(A(2,'blue',0))}
+      case 'str.tostring':case 'str.format':return '';}
+    throw Error(e.f+'() is not supported')}
+  function ev(e){switch(e.k){case 'n':case 's':return e.v;case 'id':return idv(e.v);
+    case 'u':{const v=ev(e.e);return e.op==='-'?m1(v,a=>-a):e.op==='not'?m1(v,a=>a?0:1):v}
+    case 'bin':{const a=ev(e.l),b=ev(e.r);if(typeof a==='string'||typeof b==='string')return e.op==='+'?String(a)+String(b):e.op==='=='?(a===b?1:0):a;return m2(a,b,OPS[e.op])}
+    case 'tern':{const c=ev(e.c),a=ev(e.a),b=ev(e.b);if(typeof a==='string'||typeof b==='string')return typeof a==='string'?a:b;if(!(c instanceof Float64Array))return c?a:b;const X=S(a),Y=S(b),o=new Float64Array(n);for(let i=0;i<n;i++)o[i]=c[i]?X[i]:Y[i];return o}
+    case 'hist':{const v=ev(e.e),k=Math.round(num(ev(e.o)));if(!(v instanceof Float64Array))return v;const o=new Float64Array(n).fill(NaN);for(let i=Math.max(0,k);i<n;i++)o[i]=v[i-k];return o}
+    case 'tup':return e.items.map(ev);case 'call':return call(e)}}
+  const ttl=(c,i)=>{const t=c.named.title||(c.args[i]&&c.args[i].k==='s'?c.args[i]:null);return t?String(ev(t)):''};
+  for(const x of P.st){try{
+    if(x.k==='set')V.set(x.name,ev(x.e));
+    else if(x.k==='tup'){const t=ev(x.e);if(!Array.isArray(t))throw Error('tuple expected');x.names.forEach((nm,k)=>V.set(nm,t[k]))}
+    else if(x.k==='plot'){const c=x.c,v=ev(c.named.series||c.args[0]),cl=c.named.color?ev(c.named.color):c.args[2]?ev(c.args[2]):null;R.plots.push({title:ttl(c,1)||'Plot '+(R.plots.length+1),color:hx(cl)||PDEF[R.plots.length%PDEF.length],data:S(v)})}
+    else if(x.k==='hline'){const c=x.c,cl=c.named.color?ev(c.named.color):c.args[2]?ev(c.args[2]):null;R.hl.push({price:num(ev(c.named.price||c.args[0])),title:ttl(c,1),color:hx(cl)||'#8A8E99'})}
+    else{let cond,title,dir=0;if(x.k==='sig'){cond=ev(x.e);title=x.title;dir=x.dir}
+      else{const c=x.c;cond=ev(c.named.series||c.named.condition||c.args[0]);title=ttl(c,1)||x.k;
+        if(x.k==='plotshape'||x.k==='plotchar'){const lc=c.named.location?ev(c.named.location):c.args[3]?ev(c.args[3]):'';dir=/belowbar/.test(lc)?1:/abovebar/.test(lc)?-1:pdir(title)}
+        else{const msg=c.named.message?ev(c.named.message):c.args[2]?ev(c.args[2]):'';dir=pdir(title+' '+msg)}}
+      const cc=S(cond),o=new Float64Array(n);for(let i=0;i<n;i++)o[i]=cc[i]?1:0;R.sig.push({title:String(title).slice(0,40),dir,data:o})}
+  }catch(e){R.err.push(e.message)}}
+  return R}
+/* imported indicators in the terminal */
+let BARS=[],PMK=[],PI=ls.get('orb.pine',{items:[],savedAt:0}),pineDoc=null;const PC={},PSER={};
+const piSave=()=>{PI.savedAt=Date.now();ls.set('orb.pine',PI);if(pineDoc)pineDoc.set(JSON.parse(JSON.stringify(PI))).catch(()=>{})};
+const pc=it=>PC[it.id]||(PC[it.id]=pcomp(it.src));
+function pineClear(){for(const id in PSER){PSER[id].forEach(x=>{try{chart.removeSeries(x)}catch(e){}});delete PSER[id]}for(const k in PL)if(k.startsWith('ph'))line(k,null);PMK=[]}
+function pineDraw(live){if(!chart||REV)return;const bars=BARS.slice(0,-1),mk=[];
+  for(const id in PSER){const it=PI.items.find(x=>x.id===id);if(!it||!it.on){PSER[id].forEach(x=>chart.removeSeries(x));delete PSER[id];for(const k in PL)if(k.startsWith('ph'+id))line(k,null)}}
+  for(const it of PI.items){if(!it.on||bars.length<2)continue;const c=pc(it),r=c.run(bars);c.lastErr=r.err;const ss=PSER[it.id]||(PSER[it.id]=[]);
+    r.plots.forEach((p,k)=>{if(!ss[k]){ss[k]=chart.addLineSeries({color:p.color,lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false,priceScaleId:c.overlay?'right':'pn'+it.id});
+        if(!c.overlay)chart.priceScale('pn'+it.id).applyOptions({scaleMargins:{top:0.72,bottom:0.04}})}
+      ss[k].setData(bars.map((b,i)=>Number.isFinite(p.data[i])?{time:b.time,value:p.data[i]}:{time:b.time}))});
+    if(c.overlay)r.hl.forEach((h,k)=>{if(Number.isFinite(h.price))line('ph'+it.id+'_'+k,h.price,h.color,2,h.title,1)});
+    for(const s of r.sig){for(let i=Math.max(1,bars.length-400);i<bars.length;i++)if(s.data[i])mk.push({time:bars[i].time,position:s.dir<0?'aboveBar':'belowBar',color:s.dir<0?'#F23645':s.dir>0?'#089981':'#FFD60A',shape:s.dir<0?'arrowDown':s.dir>0?'arrowUp':'circle',text:s.title.slice(0,16)});
+      if(live&&!FF&&s.data[bars.length-1]){toast(`${it.name}: ${s.title}`);if(it.pause)pause()}}}
+  PMK=mk;if(live)applyMarks()}
+function pineUI(){$('pineT').innerHTML=PI.items.map(it=>{const c=pc(it);return `<label class="ck"><input type="checkbox" data-pon="${esc(it.id)}"${it.on?' checked':''}>${esc(it.name)} (imported)</label>`+(c.sigs?`<label class="ck"><input type="checkbox" data-pps="${esc(it.id)}"${it.pause?' checked':''}>Pause on ${esc(it.name)} signal</label>`:'')}).join('');pnList()}
+$('pineT').addEventListener('change',e=>{const id=e.target.dataset.pon||e.target.dataset.pps,it=PI.items.find(x=>x.id===id);if(!it)return;if(e.target.dataset.pon){it.on=e.target.checked;pineDraw(false);applyMarks()}else it.pause=e.target.checked;piSave()});
+function pnList(){$('pnList').innerHTML=PI.items.map(it=>{const c=pc(it),sk=c.skip.concat((c.lastErr||[]).map(x=>'run: '+x));
+  return `<div class="cmd"><div class="row"><b>${esc(it.name)}</b><span class="note">${c.plots} plot${c.plots===1?'':'s'} · ${c.sigs} signal${c.sigs===1?'':'s'} · ${c.overlay?'on the price chart':'own scale'}</span><button type="button" class="del" data-prm="${esc(it.id)}">Remove</button></div>${sk.length?`<details class="pv"><summary>${sk.length} line${sk.length>1?'s':''} skipped</summary><pre>${esc(sk.join('\n'))}</pre></details>`:''}</div>`}).join('')}
+function fakeBars(){const o=[];let p=20000;for(let i=0;i<300;i++){const op=p;p+=Math.sin(i/7)*8+(i%5-2)*3;o.push({time:1700000000+i*300,open:op,high:Math.max(op,p)+4,low:Math.min(op,p)-4,close:p,v:100+i%17})}return o}
+function pnAdd(src){src=String(src||'').slice(0,100000);if(!src.trim()){toast('Paste or drop a Pine Script first');return}
+  const c=pcomp(src),r=c.run(BARS.length>40?BARS:fakeBars());c.lastErr=r.err;
+  if(!(r.plots.length+r.sig.length+r.hl.length)){$('pnMsg').textContent='Nothing the terminal can draw was found: it needs plot, hline, plotshape, plotchar, alertcondition or strategy.entry'+(c.skip.length+r.err.length?` (${c.skip.length+r.err.length} lines skipped: ${esc((c.skip.concat(r.err))[0])}).`:'.');return}
+  const it={id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:c.name,src,on:true,pause:c.sigs>0};PC[it.id]=c;PI.items.push(it);piSave();pineUI();if(chart){pineDraw(false);applyMarks()}
+  const sk=c.skip.length+r.err.length;$('pnMsg').textContent=`Added "${c.name}" to the terminal: ${r.plots.length+r.hl.length} line${r.plots.length+r.hl.length===1?'':'s'}, ${r.sig.length} signal${r.sig.length===1?'':'s'}.`+(sk?` ${sk} line${sk>1?'s':''} skipped: see the list below.`:'');$('pnSrc').value=''}
+$('pnAdd').onclick=()=>pnAdd($('pnSrc').value);$('pnPick').onclick=()=>$('pnFile').click();
+$('pnFile').addEventListener('change',async()=>{const f=$('pnFile').files[0];$('pnFile').value='';if(f){const t=await f.text();$('pnSrc').value=t;pnAdd(t)}});
+{const z=$('pnDrop');for(const ev of ['dragenter','dragover'])z.addEventListener(ev,e=>{e.preventDefault();z.classList.add('on')});
+  for(const ev of ['dragleave','dragend'])z.addEventListener(ev,e=>{if(!z.contains(e.relatedTarget))z.classList.remove('on')});
+  z.addEventListener('drop',async e=>{e.preventDefault();z.classList.remove('on');const f=e.dataTransfer?.files?.[0];if(!f)return;const t=await f.text();$('pnSrc').value=t;pnAdd(t)})}
+$('pnList').onclick=e=>{const b=e.target,id=b.dataset.prm;if(!id)return;if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Tap again';setTimeout(()=>{b.dataset.armed='';b.textContent='Remove'},3000);return}
+  PI.items=PI.items.filter(x=>x.id!==id);delete PC[id];piSave();if(PSER[id]){PSER[id].forEach(x=>chart.removeSeries(x));delete PSER[id]}for(const k in PL)if(k.startsWith('ph'+id))line(k,null);pineUI();pineDraw(false);applyMarks();toast('Indicator removed')};
+pineUI();
 
 /* drawing tools: horizontal line, box, note */
 let DR=ls.get('orb.draw',[]),dTool='',dCol='#FFD60A',dTmp=null,CD=[],dRaf=0;
@@ -973,19 +1128,82 @@ function mrRender(){const it=MR.items||[];
     +(mrEdit==='new'?edHTML(null):'')+(!it.length&&mrEdit!=='new'?'<p class="note">No strategies of your own yet. Press New to build one.</p>':'');
   const b=$('rDel');b.textContent=!mrSel?'Delete':!mrPick.size?'Cancel':b.dataset.armed==='1'?`Tap again to delete ${mrPick.size}`:`Delete ${mrPick.size}`;$('rHint').hidden=!mrSel;usRender()}
 function usRender(){const el=$('ustrats');if(!el)return;const it=MR.items||[];
-  el.innerHTML=it.length?it.map(r=>{const v=r.val&&r.val.ver===r.ver?r.val:null,bad=v?v.checks.filter(c=>!c[1]).length:0;
+  el.innerHTML=it.length?it.map(r=>{const v=r.val&&r.val.ver===r.ver&&r.val.cv===2?r.val:null,bad=v?v.checks.filter(c=>!c[1]).length:0;
     return `<div class="st"><div><b>${esc(r.title)}</b><small>Your strategy · v${r.ver} · edited ${esc(r.edited||'')}</small></div><div>${esc((r.secs[1]||[])[0]||'No signal written yet.')}</div>
     ${v?`<span class="chip ${bad?'bad':'live'}">${bad?bad+' issue'+(bad>1?'s':''):'Checks passed'}</span>`:`<button type="button" class="acc" data-val="${esc(r.id)}">Validate</button>`}
-    ${v?`<ul class="uchk">${v.checks.map(c=>`<li class="${c[1]?'ok':'no'}">${c[1]?'✓':'✗'} ${esc(c[0])}</li>`).join('')}<li class="note">Validated ${esc(v.at)} for v${v.ver}. Edit &amp; save to validate again.</li></ul>`:''}</div>`}).join('')
+    ${v?`<ul class="uchk">${v.checks.map(c=>`<li class="${c[1]?'ok':'no'}">${c[1]?'✓':'✗'} ${esc(c[0])}</li>`).join('')}<li class="note">Validated ${esc(v.at)} for v${v.ver}. Edit &amp; save to validate again.</li></ul>`:''}
+    <div class="ub"><button type="button" data-pine="${esc(r.id)}">Export Pine Script</button><button type="button" data-md="${esc(r.id)}">Export summary (.md)</button><button type="button" data-cpp="${esc(r.id)}">Copy Pine Script</button></div>
+    <details class="pv"><summary>Preview the Pine Script draft</summary><pre>${esc(genPine(r))}</pre></details></div>`}).join('')
     :'<p class="note">None yet. Build one under Rules → Your strategies.</p>'}
 function checks(r){const S=r.secs.map(x=>x.join(' ').toLowerCase()),all=S.join(' '),tm=t=>[...t.matchAll(/\b(\d{1,2}):(\d{2})\b/g)].map(m=>+m[1]*60+ +m[2]);
-  const usd=[...S[2].matchAll(/\$\s?(\d[\d,]*)/g)].map(m=>+m[1].replace(/,/g,'')),qty=[...all.matchAll(/(\d+)\s*(?:mnq|contracts?)/g)].map(m=>+m[1]).concat([...all.matchAll(/min\(\s*(\d+)/g)].map(m=>+m[1]));
+  const qty=[...all.matchAll(/(\d+)\s*(?:mnq|contracts?)/g)].map(m=>+m[1]).concat([...all.matchAll(/min\(\s*(\d+)/g)].map(m=>+m[1]));
+  const am=[...(S[2]+' '+S[3]).matchAll(/\$\s?(\d[\d,]*(?:\.\d+)?)/g)].map(m=>+m[1].replace(/,/g,'')),sp=(S[3].match(/stop[^\d]*?(\d*\.?\d+)\s*(?:pts|points)/)||[])[1],mq=qty.length?Math.max(...qty):3;
   const flat=tm(S[4]).filter(x=>x>=12*60);
-  return [['All six steps filled in',S.every(x=>x.trim())],['Range has a time window',tm(S[0]).length>0],['Signal uses a closed bar',/clos/.test(S[1])],
-    ['Entry says how size is set',/size|contract|mnq|\$/.test(S[2])],['Risk within $175 per trade',usd.every(x=>x<=175)],['Max 3 MNQ',qty.every(x=>x<=3)],
+  return [['All six steps filled in',S.every(x=>x.trim())],['Range has a time window',tm(S[0]).length>0],['Entry says how size is set',/size|contract|mnq|\$/.test(S[2])],
+    [`Risk per trade within 30% of max drawdown ($${0.3*R.dd})`,am.length?am.every(x=>x<=0.3*R.dd):sp?(+sp)*PV*mq<=0.3*R.dd:false],['Max 3 MNQ',qty.every(x=>x<=3)],
     ['Exits include a stop',/stop/.test(S[3])],['Flat before 16:00 ET',/flat/.test(S[4])&&flat.length>0&&flat.every(x=>x<16*60)],['Checkpoint has a trade count',/\d/.test(S[5])]]}
-$('ustrats').onclick=e=>{const id=e.target.dataset.val;if(!id)return;const r=(MR.items||[]).find(x=>x.id===id);if(!r||(r.val&&r.val.ver===r.ver))return;
-  const c=checks(r);r.val={ver:r.ver,at:today(),checks:c,ok:c.every(x=>x[1])};mrSave();usRender();toast(r.val.ok?'Checks passed':'Validated: see the issues listed')};
+const hhmm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+function stratParams(r){const Sx=r.secs,J=k=>(Sx[k]||[]).join('\n'),lo=k=>J(k).toLowerCase(),tm=t=>[...t.matchAll(/\b(\d{1,2}):(\d{2})\b/g)].map(m=>+m[1]*60+ +m[2]),mul=(t,re)=>{const m=t.match(re);return m?+m[1]:null},W=[];
+  const rt=tm(lo(0)),st=tm(lo(1)),ft=tm(lo(4)).filter(x=>x>=720),tfm=lo(1).match(/(\d+)\s*-?\s*m(?:in(?:ute)?s?)?\b/);
+  const beL=(Sx[3]||[]).find(l=>/breakeven|break-even|move the stop|to entry/i.test(l))||'',ex=(Sx[3]||[]).filter(l=>l!==beL).join('\n').toLowerCase();
+  const p={tf:tfm&&+tfm[1]>=1&&+tfm[1]<=240?+tfm[1]:5,rs:rt[0]??570,re:rt[1]??(rt[0]!=null?rt[0]+15:585),maxR:mul(lo(0),/(\d*\.?\d+)\s*[×x*]\s*atr/),
+    stopX:mul(ex,/stop[^\d\n]*?(\d*\.?\d+)\s*[×x*]\s*atr/),tgtX:mul(ex,/(?:target|tp|profit)[^\d\n]*?(\d*\.?\d+)\s*[×x*]\s*atr/),
+    stopP:mul(ex,/stop[^\d\n]*?(\d*\.?\d+)\s*(?:pts|points|pt)\b/),tgtP:mul(ex,/(?:target|tp|profit)[^\d\n]*?(\d*\.?\d+)\s*(?:pts|points|pt)\b/),
+    beX:mul(beL.toLowerCase(),/(\d*\.?\d+)\s*[×x*]\s*atr/),risk:mul(lo(2).replace(/,/g,''),/\$\s?(\d+(?:\.\d+)?)/)??175,
+    maxQ:Math.min(3,mul(lo(2),/min\(\s*(\d+)/)??mul(lo(2),/max\s*(\d+)/)??3),flat:ft.length?Math.min(...ft):null,ism:/\bism\b/.test(lo(1)+' '+lo(4)),orb:/range|break|opening|\bor\b/.test(lo(1))};
+  p.s1=st[0]??p.re+p.tf;p.s2=st[1]??660;
+  if(!rt.length)W.push('No range times found: using 09:30–09:45 ET.');
+  if(!p.orb)W.push('The signal is not an opening-range breakout: the script uses a breakout as a placeholder. Rewrite longSig and shortSig.');
+  if(p.stopX==null&&p.stopP==null){p.stopX=0.08;W.push('No stop found in Exits: using 0.08 × ATR.')}
+  if(p.tgtX==null&&p.tgtP==null){if(p.stopX!=null)p.tgtX=+(2*p.stopX).toFixed(4);else p.tgtP=2*p.stopP;W.push('No target found: using 2 × the stop.')}
+  if(!st.length)W.push(`No signal window found: using closes ${hhmm(p.s1)}–${hhmm(p.s2)} ET.`);
+  p.W=W;return p}
+function genPine(r){const p=stratParams(r),pq=x=>String(x).replace(/["\\]/g,"'"),T=pq(r.title).slice(0,40),A=[];
+  A.push('//@version=5',`// ${pq(r.title)} (v${r.ver}): draft generated by the ORB cockpit from your strategy text on ${today()}.`,'// It draws levels and fires alerts only: it places no orders. Read every line before you rely on it.','//','// Your rules:');
+  SECS.forEach((nm,k)=>(r.secs[k]||[]).forEach(l=>A.push(`//   ${k+1} · ${nm}: ${l}`)));
+  A.push('//',`// Read from the text: ${p.tf}m chart, range ${hhmm(p.rs)}–${hhmm(p.re)} ET, signal closes ${hhmm(p.s1)}–${hhmm(p.s2)} ET`+(p.flat?`, flat by ${hhmm(p.flat)} ET`:'')+'.');
+  p.W.forEach(w=>A.push('// CHECK: '+w));
+  A.push(`indicator("${T}", overlay=true, max_lines_count=500, max_labels_count=500, max_boxes_count=200)`,'',
+    'atrN     = input.int(14, "ATR sessions")',`maxRange = input.float(${p.maxR??0}, "Skip if range > ATR x (0 = off)")`,
+    p.stopX!=null?`stopX    = input.float(${p.stopX}, "Stop ATR x")`:`stopPts  = input.float(${p.stopP}, "Stop points")`,
+    p.tgtX!=null?`tgtX     = input.float(${p.tgtX}, "Target ATR x")`:`tgtPts   = input.float(${p.tgtP}, "Target points")`);
+  if(p.beX)A.push(`beX      = input.float(${p.beX}, "Breakeven at ATR x")`);
+  A.push(`riskUsd  = input.float(${p.risk}, "Risk per trade $")`,`maxQty   = input.int(${p.maxQ}, "Max contracts")`,'tz = "America/New_York"','',
+    `if timeframe.period != "${p.tf}"`,`    runtime.error("Use a ${p.tf}-minute chart")`,'',
+    't = hour(time, tz) * 60 + minute(time, tz)   // bar open time, ET minutes','rth = t >= 570 and t < 960','first = t == 570','',
+    '// ATR: mean true range of the prior N RTH sessions','var trs = array.new_float()','var float sH = na','var float sL = na','var float sC = na','var float pC = na',
+    'if first and not na(sH)','    tr = na(pC) ? sH - sL : math.max(sH, pC) - math.min(sL, pC)','    array.push(trs, tr)','    if array.size(trs) > atrN','        array.shift(trs)','    pC := sC','    sH := na','    sL := na',
+    'if rth','    sH := na(sH) ? high : math.max(sH, high)','    sL := na(sL) ? low : math.min(sL, low)','    sC := close','atr = array.size(trs) == atrN ? array.avg(trs) : na','',
+    'var float orH = na','var float orL = na','var int side = 0','var bool done = false','var float entry = na','var float stp = na','var float tgt = na',
+    `if t == ${p.rs}`,'    orH := high','    orL := low','    side := 0','    done := false','    entry := na',`else if t > ${p.rs} and t < ${p.re}`,'    orH := math.max(orH, high)','    orL := math.min(orL, low)','',
+    'rangeOk = maxRange <= 0 or (not na(atr) and (orH - orL) <= maxRange * atr)');
+  if(p.ism)A.push('dom = dayofmonth(time, tz)','y = year(time, tz)','mo = month(time, tz)','bd = 0','for d = 1 to dom','    wd = dayofweek(timestamp(tz, y, mo, d, 12, 0))','    if wd != dayofweek.saturday and wd != dayofweek.sunday','        bd += 1','isIsm = bd == 1 or bd == 3');
+  A.push(`closeT = t + ${p.tf}`,`sigWin = closeT >= ${p.s1} and closeT <= ${p.s2}${p.ism?' and not (isIsm and (closeT == 600 or closeT == 605))':''}`,
+    'longSig  = rangeOk and sigWin and not done and side == 0 and close > orH and close[1] <= orH','shortSig = rangeOk and sigWin and not done and side == 0 and close < orL and close[1] >= orL',
+    'if longSig or shortSig','    side := longSig ? 1 : -1','    done := true','',`stopDist = ${p.stopX!=null?'stopX * atr':'stopPts'}`,`tgtDist  = ${p.tgtX!=null?'tgtX * atr':'tgtPts'}`,
+    'if done and na(entry) and not (longSig or shortSig) and side != 0','    entry := open','    stp := entry - side * stopDist','    tgt := entry + side * tgtDist',
+    '    qty = math.min(maxQty, math.floor(riskUsd / (stopDist * 2)))','    r = bar_index + 24',
+    '    line.new(bar_index, entry, r, entry, color=color.aqua, width=3)','    line.new(bar_index, stp, r, stp, color=color.red, width=3)','    line.new(bar_index, tgt, r, tgt, color=color.lime, width=3)');
+  if(p.beX)A.push('    beLvl = entry + side * beX * atr','    line.new(bar_index, beLvl, r, beLvl, color=color.orange, width=2, style=line.style_dashed)');
+  A.push('    label.new(bar_index, side == 1 ? low : high, qty < 1 ? "NO TRADE" : (side == 1 ? "LONG " : "SHORT ") + str.tostring(qty), style=side == 1 ? label.style_label_up : label.style_label_down, color=side == 1 ? color.lime : color.red, textcolor=color.black, size=size.large)','',
+    `if t + ${p.tf} == ${p.re} and not na(orH)`,`    box.new(bar_index - ${Math.max(0,Math.round((p.re-p.rs)/p.tf)-1)}, orH, bar_index + 18, orL, border_color=color.new(color.yellow, 30), bgcolor=color.new(color.yellow, 88))`,'');
+  if(p.flat)A.push(`if t + ${p.tf} == ${p.flat}`,`    alert("${T}: flat now", alert.freq_once_per_bar_close)`);
+  A.push('// One TradingView alert covers these: Condition = this indicator, "Any alert() function call"','if longSig',`    alert("${T}: LONG signal, enter at next open", alert.freq_once_per_bar_close)`,'if shortSig',`    alert("${T}: SHORT signal, enter at next open", alert.freq_once_per_bar_close)`);
+  return A.join('\n')+'\n'}
+function genMd(r){const p=stratParams(r),v=r.val&&r.val.ver===r.ver&&r.val.cv===2?r.val:null,L=[`# ${r.title} (v${r.ver})`,'',`Edited ${r.edited}. MNQ, ${p.tf}-minute chart, times in ET. Exported from the ORB cockpit on ${today()}.`,''];
+  SECS.forEach((nm,k)=>{const a=r.secs[k]||[];L.push(`## ${k+1} · ${nm}`,...(a.length?a.map(x=>'- '+x):['- Not set']),'')});
+  L.push('## Validation',...(v?v.checks.map(c=>`- [${c[1]?'x':' '}] ${c[0]}`).concat([`- Validated ${v.at} for v${v.ver}`]):['- Not validated yet']),'',
+    '## Read from the text',`- Range ${hhmm(p.rs)}–${hhmm(p.re)} ET; signal closes ${hhmm(p.s1)}–${hhmm(p.s2)} ET`,
+    `- Stop ${p.stopX!=null?p.stopX+' × ATR':p.stopP+' pts'}; target ${p.tgtX!=null?p.tgtX+' × ATR':p.tgtP+' pts'}${p.beX?'; breakeven at '+p.beX+' × ATR':''}`,
+    `- Risk $${p.risk} per trade, max ${p.maxQ} MNQ${p.flat?'; flat by '+hhmm(p.flat)+' ET':''}`,...p.W.map(w=>'- Check: '+w),'',
+    '## Pine Script','Ask Claude: "Write a Pine Script v5 indicator for this strategy that draws the levels and fires alerts on closed bars. No orders."','');return L.join('\n')}
+const fname=(r,ext)=>(r.title.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')||'strategy')+'_v'+r.ver+ext;
+async function exportTxt(name,data,what){if(dl){try{await dl.save({filename:name,data});toast(what+' saved as '+name);return}catch(e){}}
+  try{await navigator.clipboard.writeText(data);toast(what+' copied: paste it into a new file named '+name)}catch(e){toast('Download and copy were both blocked')}}
+$('ustrats').onclick=e=>{const d=e.target.dataset,id=d.val||d.pine||d.md||d.cpp;if(!id)return;const r=(MR.items||[]).find(x=>x.id===id);if(!r)return;
+  if(d.pine){exportTxt(fname(r,'.pine'),genPine(r),'Pine Script');return}if(d.md){exportTxt(fname(r,'.md'),genMd(r),'Summary');return}
+  if(d.cpp){navigator.clipboard.writeText(genPine(r)).then(()=>toast('Pine Script copied: paste it into the TradingView Pine Editor'),()=>toast('Copy blocked'));return}
+  if(r.val&&r.val.ver===r.ver&&r.val.cv===2)return;const c=checks(r);r.val={ver:r.ver,cv:2,at:today(),checks:c,ok:c.every(x=>x[1])};mrSave();usRender();toast(r.val.ok?'Checks passed':'Validated: see the issues listed')};
 $('rNew').onclick=()=>{mrSel=false;mrPick.clear();$('rDel').dataset.armed='';mrEdit='new';mrRender();$('rTitle').focus()};
 $('rMine').addEventListener('click',e=>{const a=e.target.dataset.a;
   if(a==='cancel'){mrEdit=null;mrRender();return}
@@ -1015,6 +1233,9 @@ $('store').textContent='Saved in this browser only until account storage connect
   uid=await u.id();db=d;coll=db.collection('data/users/'+uid);
   calDoc=db.collection('data/users/'+uid+'/lists/cal').doc('week');
   simDoc=db.collection('data/users/'+uid+'/lists/sim').doc('acct');
+  pineDoc=db.collection('data/users/'+uid+'/lists/pine').doc('mine');
+  pineDoc.onSnapshot(sn=>{if(!sn.exists){if(!sn.metadata?.fromCache&&PI.items.length)piSave();return}const v=JSON.parse(JSON.stringify(sn.data()||{}));
+    if(Array.isArray(v.items)&&(v.savedAt||0)>(PI.savedAt||0)){if(chart)pineClear();PI=v;for(const k in PC)delete PC[k];ls.set('orb.pine',PI);pineUI();if(chart){pineDraw(false);applyMarks()}}},()=>{});
   ruleDoc=db.collection('data/users/'+uid+'/lists/rules').doc('mine');
   ruleDoc.onSnapshot(sn=>{if(!sn.exists){if(!sn.metadata?.fromCache&&(MR.items||[]).length)mrSave();return}const v=JSON.parse(JSON.stringify(sn.data()||{}));
     if(Array.isArray(v.items)&&(v.savedAt||0)>(MR.savedAt||0)){MR=v;fixMR();ls.set('orb.rules',MR);if(!mrEdit)mrRender();else usRender()}},()=>{});
