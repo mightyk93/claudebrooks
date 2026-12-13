@@ -217,3 +217,8 @@ In-sample ATR: median 245, p90 372, max 552 — current ATR is outside the teste
 | $200 | −$5.16, −$5,439 | −$3.87, −$5,070 | −$4.61, −$5,093 | −$2.71, −$4,306 |
 
 Result: tighter stops and bigger caps are both worse. No variant has an edge. No rule change.
+
+## 2026-12-13 — User ICT FVG Silver Bullet (in-sample 2021–2024)
+Script `strategies/user_ict_fvg_silver_bullet/backtest.py`, hash db9c0b156c; table in its README.
+Base: 313 trades, 38% wins, −$12.8/trade, PF 0.78, −$4,000, max DD −$4,212. Chop exit closes 55% of trades.
+All variants negative (best: CE entry + no chop exit, PF 0.94). No edge; not run on validation.
