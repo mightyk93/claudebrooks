@@ -62,40 +62,63 @@
   },
   {
    "key": "orb_fade",
-   "name": "ORB fade v0.9 (09:30-10:10 range)",
+   "name": "ORB fade v0.10 (09:30-10:10 range)",
    "source": "User playbook",
    "status": "Paper trading",
-   "config": "Range 09:30-10:10; price trades beyond, first 5m close back inside (by 13:00) -> fade; limit at 65% of that bar's body, cancel 15 min; 1R = 0.1 ATR(14), stop 1.5R, target 4R, at +2R stop to +0.5R; size min(3, $175/stop); 1 win / 2 losses / -$240 per day",
+   "config": "Range 09:30-10:10; push >= 0.06 ATR beyond, first 5m close back inside (by 13:00) -> fade; limit at 65% of that bar's body, cancel 15 min; stop 0.02 ATR beyond the push extreme (skip if < 0.05 or > 0.30 ATR), target 1.5x stop, no BE; 1 MNQ, skip if > $175; 1 win / 2 losses / -$240 per day",
    "reproduced": true,
    "check": {
     "in_sample": {
      "doc": {
-      "trades": 865,
-      "win_rate": 0.42,
-      "usd_per_day": -2.74
+      "trades": 403,
+      "usd_per_day": 2.71,
+      "max_dd_usd": -883
+     },
+     "mismatches_gt_5pct": []
+    },
+    "validation": {
+     "doc": {
+      "trades": 139,
+      "usd_per_day": -0.75,
+      "max_dd_usd": -1640
      },
      "mismatches_gt_5pct": []
     }
    },
    "in_sample": {
-    "trades": 865,
+    "trades": 403,
     "days": 1031,
-    "win_rate": 0.4197,
-    "avg_pnl_usd": -3.22,
-    "worst_trade_usd": -179.91,
-    "best_trade_usd": 464.09,
-    "max_dd_usd": -6122.35,
-    "rr": 1.326,
-    "sharpe": -0.247,
-    "sortino": -0.406,
-    "calmar": -0.111,
-    "trades_per_week": 4.195,
-    "total_usd": -2786.65,
-    "pf": 0.959,
-    "avg_r": -0.0127,
+    "win_rate": 0.4467,
+    "avg_pnl_usd": 6.83,
+    "worst_trade_usd": -173.7,
+    "best_trade_usd": 245.55,
+    "max_dd_usd": -882.75,
+    "rr": 1.495,
+    "sharpe": 0.806,
+    "sortino": 1.262,
+    "calmar": 0.763,
+    "trades_per_week": 1.954,
+    "total_usd": 2753.9,
+    "pf": 1.207,
     "script_days": 1016
    },
-   "validation": null
+   "validation": {
+    "trades": 139,
+    "days": 384,
+    "win_rate": 0.3885,
+    "avg_pnl_usd": -1.98,
+    "worst_trade_usd": -176.7,
+    "best_trade_usd": 259.05,
+    "max_dd_usd": -1639.55,
+    "rr": 1.514,
+    "sharpe": -0.16,
+    "sortino": -0.238,
+    "calmar": -0.11,
+    "trades_per_week": 1.81,
+    "total_usd": -275.55,
+    "pf": 0.962,
+    "script_days": 369
+   }
   },
   {
    "key": "orb_fixed",
