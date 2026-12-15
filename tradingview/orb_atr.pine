@@ -1,15 +1,15 @@
 //@version=5
-// ORB failed-breakout FADE, rules v0.10 (orb_atr in rules/params.yaml, rulebook §3b). Paper test only.
+// ORB failed-breakout FADE, rules v0.11 (orb_atr in rules/params.yaml, rulebook §3b). Paper test only.
 // MNQ, 5-minute chart. Draws levels and fires alert() calls only: it places NO orders, a human places every order.
 // Closed bars only: all state changes run on confirmed bars; alerts use alert.freq_once_per_bar_close.
 // Order/position tracking on the chart is a 5m-bar estimate (target-first check). Day $ lock, news and FOMC stay manual.
 // One TradingView alert covers everything: Condition = this indicator, "Any alert() function call".
-indicator("ORB fade v0.10", overlay=true, max_lines_count=500, max_labels_count=500, max_boxes_count=200)
+indicator("ORB fade v0.11", overlay=true, max_lines_count=500, max_labels_count=500, max_boxes_count=200)
 
 // ---- inputs (defaults = rules/params.yaml orb_atr) ----
 atrN      = input.int(14, "ATR sessions", minval=1)
 rangeS    = input.string("09:30", "Range start (ET, HH:MM)")
-rangeE    = input.string("10:10", "Range end (ET, HH:MM)")
+rangeE    = input.string("10:00", "Range end (ET, HH:MM)")
 lastS     = input.string("13:00", "Reclaim bar must close by (ET)")
 flatS     = input.string("15:49", "Flat by (ET, last 1m bar)")
 bodyFrac  = input.float(0.65, "Entry: fraction of reclaim body from close", step=0.05)

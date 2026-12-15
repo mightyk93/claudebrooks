@@ -1,6 +1,6 @@
 # params.yaml — all thresholds. Mirrors rules/rulebook.md. Do not edit without an approved CHANGELOG entry.
 # Tags: B = Brooks-stated, C = community proxy, G = my guess, MFFU = prop-firm rule
-version: "0.10"
+version: "0.11"
 frozen: false
 
 instrument:
@@ -81,11 +81,11 @@ s4_ema_trap:                  # testing (search 3)
   ema_touch_atr: 0.25         # G: signal bar low within this of EMA20 (or below)
   max_below_ema_atr: 0.5      # G: close further below EMA20 cancels (trend failed)
 
-orb_atr:                      # paper-trading candidate; v0.10 = failed-breakout FADE of the 09:30-10:10 range (v0.9 user rules + refinement 2026-12-15)
+orb_atr:                      # paper-trading candidate; v0.11 = failed-breakout FADE of the 09:30-10:00 range (v0.10 + range end 10:00, user 2026-12-15)
   enabled: true
   atr_sessions: 14            # ATR = mean true range of the prior 14 completed RTH sessions
   range_start_et: "09:30"
-  range_end_et: "10:10"       # range = high/low of the 5m bars 09:30-10:05
+  range_end_et: "10:00"       # v0.11: range = high/low of the 5m bars 09:30-09:55 (was 10:10)
   max_range_atr: null         # no range-width skip (removed v0.9)
   min_sweep_atr: 0.06         # v0.10: a side arms only when a 5m bar trades >= 0.06 ATR beyond the range edge
   last_signal_close_et: "13:00"   # reclaim bar must close by 13:00

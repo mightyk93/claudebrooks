@@ -1,4 +1,4 @@
-"""Paper ORB fade advisor, rules v0.10 (rulebook §3b)."""
+"""Paper ORB fade advisor, rules v0.11 (rulebook §3b)."""
 import pandas as pd
 import pytest
 
@@ -6,11 +6,11 @@ from brooks.config import load_params
 from brooks.paper import orb
 
 ET = "America/New_York"
-RANGE = [(20000, 20010, 19990, 20002)] + [(20002, 20005, 19995, 20000)] * 7      # 09:30-10:05: H 20010 L 19990
+RANGE = [(20000, 20010, 19990, 20002)] + [(20002, 20005, 19995, 20000)] * 5      # 09:30-09:55: H 20010 L 19990
 FILL = (20000, 20004, 19996, 20001)                                             # inside, no sweep
 # ATR 100 in most tests: min sweep 6 pts, stop buffer 2 pts, stop allowed 5..30 pts, target 1.5 x stop
-SHORT = [(20008, 20017, 20006, 20012),       # 10:10 sweeps 7 pts above (>= 6), closes outside -> arms short
-         (20012, 20013, 20003, 20004)]       # 10:15 closes inside -> reclaim; extreme 20017
+SHORT = [(20008, 20017, 20006, 20012),       # 10:00 sweeps 7 pts above (>= 6), closes outside -> arms short
+         (20012, 20013, 20003, 20004)]       # 10:05 closes inside -> reclaim; extreme 20017
 LONG = (19992, 19996, 19982, 19995)          # sweeps 8 pts below and closes inside (same bar); extreme 19982
 
 
@@ -43,7 +43,7 @@ def plan(p, today_bars, atr=100.0):
     return orb.plan_today(make_bars(days, today, today_bars), today, p, atr=atr)
 
 
-def test_params_are_v010(p):
+def test_params_are_v011(p):
     o = p["orb_atr"]
     assert o["max_range_atr"] is None and o.get("kill_stale_bars") is None
     assert o["breakeven_at_r"] is None and o["breakeven_to_r"] is None
@@ -72,7 +72,7 @@ def test_reclaim_short_levels(p):
     pl = plan(p, RANGE + SHORT, atr=100.0)
     assert pl.status == "signal" and len(pl.signals) == 1
     s = pl.last
-    assert s.side == -1 and s.reclaim_close.tz_convert(ET).strftime("%H:%M") == "10:20" and s.skip is None
+    assert s.side == -1 and s.reclaim_close.tz_convert(ET).strftime("%H:%M") == "10:10" and s.skip is None
     assert s.sweep_ext == 20017
     assert s.limit == pytest.approx(20009.25)             # 20004 + 0.65*8 = 20009.2 -> tick
     assert s.stop_pts == pytest.approx(9.75) and s.stop == pytest.approx(20019.0)      # 20017 + 2 - 20009.25
@@ -144,7 +144,7 @@ def test_no_signal_while_still_outside_and_range_bars_ignored(p):
 
 
 def test_no_signal_after_last_close(p):
-    n_fill = (12 * 60 + 55 - (10 * 60 + 10)) // 5          # filler bars 10:10 .. 12:50 (last closes 12:55)
+    n_fill = (12 * 60 + 55 - (10 * 60 + 0)) // 5           # filler bars 10:00 .. 12:50 (last closes 12:55)
     base = RANGE + [FILL] * n_fill
     ok = plan(p, base + [LONG])                            # bar 12:55, closes 13:00 -> allowed
     assert ok.status == "signal" and ok.last.reclaim_close.tz_convert(ET).strftime("%H:%M") == "13:00"
@@ -158,9 +158,9 @@ def test_forming_bar_ignored(p, tmp_path):
     assert orb.plan_today(b.iloc[:-1], today, p, atr=100.0).status == "waiting"
     f = tmp_path / "bars.csv"
     b.reset_index().assign(ts=lambda d: d.ts.map(lambda x: int(x.timestamp()))).to_csv(f, index=False)
-    now = pd.Timestamp(f"{today} 10:13", tz=ET).tz_convert("UTC")            # 10:10 bar still forming
+    now = pd.Timestamp(f"{today} 10:03", tz=ET).tz_convert("UTC")            # 10:00 bar still forming
     lb = orb.load_bars(str(f), now)
-    assert lb.index[-1].tz_convert(ET).strftime("%H:%M") == "10:05"
+    assert lb.index[-1].tz_convert(ET).strftime("%H:%M") == "09:55"
     assert orb.plan_today(lb, today, p, atr=100.0).status == "waiting"
     lb = orb.load_bars(str(f), now + pd.Timedelta(minutes=2))
     assert orb.plan_today(lb, today, p, atr=100.0).status == "signal"

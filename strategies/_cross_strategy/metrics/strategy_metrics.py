@@ -148,11 +148,11 @@ def run_orb_atr(split, risk=125.0):
 
 
 def run_orb_fade(split):
-    """16_orb_fade_refine.py V10 (rules v0.10): 09:30-10:10 range, push >= 0.06 ATR then 5m close back inside -> fade,
+    """16_orb_fade_refine.py V11 (rules v0.11): 09:30-10:00 range, push >= 0.06 ATR then 5m close back inside -> fade,
     limit at 65% of the body, stop 0.02 ATR beyond the push extreme, target 1.5x stop, no BE, 1 MNQ (skip if > $175)."""
     rth, atr = B15.prep(RAW[split]); news, fomc = B15.news_times()
     days = [d for d in sorted(set(rth.index.date)) if np.isfinite(atr.get(d, np.nan))]
-    t = B16.run(B16.prep_days(rth, atr, news, fomc), B16.V10)
+    t = B16.run(B16.prep_days(rth, atr, news, fomc, range_end=B16.V11["range_end"]), B16.V11)
     return t[["date", "usd"]].reset_index(drop=True), len(days)
 
 
@@ -292,13 +292,13 @@ STRATS = [
                 "target 0.16 ATR, BE at +0.08 ATR, 15-min kill; size min(3, $175/stop) (v0.8 paper risk); 1 win / 2 losses / -$240 per day",
          run=lambda sp: run_orb_atr(sp, risk=175.0), val=False,
          doc={"in_sample": dict(trades=491, win_rate=0.267, usd_per_day=-2.66, max_dd_usd=-4142)}),
-    dict(key="orb_fade", name="ORB fade v0.10 (09:30-10:10 range)", source="User playbook", status="Paper trading",
-         config="Range 09:30-10:10; push >= 0.06 ATR beyond, first 5m close back inside (by 13:00) -> fade; limit at 65% of "
+    dict(key="orb_fade", name="ORB fade v0.11 (09:30-10:00 range)", source="User playbook", status="Paper trading",
+         config="Range 09:30-10:00; push >= 0.06 ATR beyond, first 5m close back inside (by 13:00) -> fade; limit at 65% of "
                 "that bar's body, cancel 15 min; stop 0.02 ATR beyond the push extreme (skip if < 0.05 or > 0.30 ATR), "
                 "target 1.5x stop, no BE; 1 MNQ, skip if > $175; 1 win / 2 losses / -$240 per day",
          run=run_orb_fade, val=True,
-         doc={"in_sample": dict(trades=403, usd_per_day=2.71, max_dd_usd=-883),
-              "validation": dict(trades=139, usd_per_day=-0.75, max_dd_usd=-1640)}),
+         doc={"in_sample": dict(trades=465, usd_per_day=-0.77, max_dd_usd=-2211),
+              "validation": dict(trades=171, usd_per_day=-4.20, max_dd_usd=-2381)}),
     dict(key="orb_fixed", name="ORB fixed points + BE + kill", source="User playbook", status="Break-even",
          config="ORB option A, range <= 65 pts, stop 20 / target 40 pts, 3 MNQ, BE at +20, 15-min kill; "
                 "1 win and done, lock at -$120 or 3 losses",

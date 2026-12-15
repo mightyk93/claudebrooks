@@ -50,15 +50,15 @@ Mirror for bear bars.
 3. Enter on stop beyond that reversal bar. [B]
 4. Prefer when context = range. [B]
 
-### 3b. ORB fade (paper trading, v0.10) — `orb_atr` in params.yaml
+### 3b. ORB fade (paper trading, v0.11) — `orb_atr` in params.yaml
 Long and short, 5-min closed bars, NY time. ATR = mean true range of the prior 14 completed RTH sessions.
-1. Range = high/low of 09:30–10:10 (5m bars 09:30–10:05). No range-width skip.
+1. Range = high/low of 09:30–10:00 (5m bars 09:30–09:55). No range-width skip. Range end moved from 10:10 to 10:00 in v0.11 (*user*).
 2. Setup = a 5m bar trades **at least 0.06 × ATR** beyond the range high (or low) (*v0.10*); the first 5m bar that then **closes back inside** the range (the same bar counts) is the reclaim bar. Fade it: broke above → SHORT, broke below → LONG. Reclaim bars must close by 13:00. One order or position at a time; a side re-arms only after a new sweep.
 3. Entry = limit at 65% of the reclaim bar's body (open–close, no wick), measured from its close back toward the broken edge. Cancel if not filled within 15 min or if price reaches the target first (*my default*).
 4. Exits (*v0.10*): stop 0.02 × ATR beyond the sweep extreme (the highest high for a short / lowest low for a long, from the first sweep bar to the reclaim bar). Skip if that stop is under 0.05 or over 0.30 × ATR from entry. Target = 1.5 × the stop distance. No breakeven move, no other exit.
 5. Size = 1 MNQ; skip if the stop costs more than $175 (paper only). One win and done; stop after 2 losses or −$240; flat by 15:50 (FOMC days 13:58, no entries after 13:30).
 6. Checkpoint unchanged: after 60 trades continue only if average $/trade > 0, max drawdown better than −$1,500 and rule breaks ≤ 10%.
-Evidence: `strategies/playbook_shared/16_orb_fade_refine.py` (V10). In-sample 2021–2024: 403 trades (≈100/yr), 45% wins, +$2.71/day, Sharpe 0.81, max DD −$883, every year positive. Validation 2025–mid-2026 (one run): 139 trades, −$0.75/day, Sharpe −0.16, max DD −$1,640. A forward test, not a validated edge.
+Evidence: `strategies/playbook_shared/16_orb_fade_refine.py` (V11). In-sample 2021–2024: 465 trades (≈115/yr), 38% wins, −$0.77/day, Sharpe −0.20, max DD −$2,211. Validation 2025–mid-2026: 171 trades, −$4.20/day, Sharpe −0.82, max DD −$2,381. Worse than v0.10 (10:10 range: +$2.71/day in-sample, −$0.75/day validation). A forward test with no edge.
 Note: 1 MNQ only trades when the stop is ≤ 87.5 pts ($175); at high ATR many setups are skipped.
 
 ## 4. Orders and exits

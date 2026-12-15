@@ -98,6 +98,10 @@ def run(DAYS, P, diag=None):
             if q < 1: continue
             stop = ent - dirn * sd
             tgt = ent + dirn * (P["tgt_r"] * R if P.get("tgt_r") else P["k"] * sd)      # tgt_r: target in R (v0.10)
+            if P.get("tgt_rng"):                         # v0.11: level tgt_rng of the way across the range from the broken edge
+                w = orH - orL
+                tgt = round(((orH - P["tgt_rng"] * w) if dirn < 0 else (orL + P["tgt_rng"] * w)) / TICK) * TICK
+                if (tgt - ent) * dirn < TICK: continue    # entry already at/through the target
             be_trig = P["be_at_r"] * R if P.get("tgt_r") else P["be_at"] * sd
             be_new = P["be_to_r"] * R if P.get("tgt_r") else P["be_to"] * sd
             i0 = int(np.searchsorted(mins, close_m)); fill = None
@@ -144,6 +148,8 @@ def _one(ch):
 
 V10_STOP_ONLY = dict(V09, stop="sw2", tgt_r=4.0, be=True, be_at_r=2.0, be_to_r=0.5)   # tested, rejected: worse
 V10 = dict(V09, stop="sw2", k=1.5, be=False, sweep=0.06, side=0, size="one")   # adopted v0.10 (user, 2026-12-15)
+V11_TP80 = dict(V10, range_end=600, tgt_rng=0.8)   # user proposal 2026-12-15: range 09:30-10:00 + TP 80% across range; tested, worse
+V11 = dict(V10, range_end=600)   # adopted v0.11 (user, 2026-12-15): range 09:30-10:00, rest v0.10 (call prep_days(..., range_end=600))
 GRID = dict(stop=["r15", "sw2", "sw5"], k=[1.5, 2.0, 3.0], be=[False, True], sweep=[0.0, 0.03, 0.06],
             side=[0, 1, -1], size=["risk", "one"])
 rth, atr = B15.prep(load_ohlcv("data/in_sample/mnq_1m.parquet")); _news, _fomc = B15.news_times()

@@ -1,4 +1,4 @@
-"""Paper-trading ORB fade advisor (rules v0.10, `orb_atr` in params.yaml, rulebook §3b). Deterministic.
+"""Paper-trading ORB fade advisor (rules v0.11, `orb_atr` in params.yaml, rulebook §3b). Deterministic.
 A human places every order. Reference mechanics: strategies/playbook_shared/16_orb_fade_refine.py (config V10).
 
 Input: OHLC bars CSV (1-min or 5-min; TradingView/Tradovate export). Time column: unix seconds (UTC), ISO with
@@ -162,9 +162,9 @@ def plan_today(b5: pd.DataFrame, today: dt.date, p: dict, atr: float | None = No
     if atr is None:
         raise ValueError(f"Need {o['atr_sessions'] + 1}+ prior RTH sessions in the file, or pass --atr")
     if o.get("max_range_atr"):
-        raise ValueError("max_range_atr is set in params but v0.10 has no range-width skip; update orb.py with the rule")
+        raise ValueError("max_range_atr is set in params but v0.11 has no range-width skip; update orb.py with the rule")
     if o.get("breakeven_at_r") or o.get("kill_stale_bars") or o.get("stop_mode") != "sweep_extreme":
-        raise ValueError("params orb_atr has a breakeven / stale-bar exit or a stop mode v0.10 does not have; update orb.py")
+        raise ValueError("params orb_atr has a breakeven / stale-bar exit or a stop mode v0.11 does not have; update orb.py")
     pl = Plan(today, atr)
     et = b5.index.tz_convert(ET); m = et.hour * 60 + et.minute
     rs, re_, last = _hm(o["range_start_et"]), _hm(o["range_end_et"]), _hm(o["last_signal_close_et"])
@@ -242,7 +242,7 @@ def _usd(pts: float, qty: int) -> str:
 
 def alert_text(pl: Plan, p: dict) -> str:
     o = p["orb_atr"]; tf = lambda t: t.tz_convert(ET).strftime("%H:%M")
-    L = [f"ORB fade v0.10 paper | {pl.date} | ATR{o['atr_sessions']} {pl.atr:.1f} pts | min sweep "
+    L = [f"ORB fade v0.11 paper | {pl.date} | ATR{o['atr_sessions']} {pl.atr:.1f} pts | min sweep "
          f"{o['min_sweep_atr'] * pl.atr:.2f} pts | stop allowed {o['stop_min_atr'] * pl.atr:.2f}–{o['stop_max_atr'] * pl.atr:.2f} pts"]
     if pl.orh is not None:
         L.append(f"Range {o['range_start_et']}–{o['range_end_et']}: {pl.orl:.2f} – {pl.orh:.2f} ({pl.orh - pl.orl:.2f} pts) | "

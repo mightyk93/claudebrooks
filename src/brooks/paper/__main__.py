@@ -1,4 +1,4 @@
-"""CLI (ORB fade, rules v0.10): python -m brooks.paper {plan,manage,log,summary} ..."""
+"""CLI (ORB fade, rules v0.11): python -m brooks.paper {plan,manage,log,summary} ..."""
 from __future__ import annotations
 
 import argparse, csv, datetime as dt, os
@@ -55,8 +55,8 @@ def cmd_summary(a):
     print(f"Days logged {days} | trades {len(t)} | win {((t.pnl_usd > 0).mean() if len(t) else 0):.0%} | "
           f"total ${pnl.sum():,.0f} | avg/trade ${t.pnl_usd.mean() if len(t) else 0:+.1f} | green days {(pnl > 0).mean():.0%} | "
           f"max DD ${dd:,.0f} | rule violations {viol:.0%}")
-    print("Backtest expectation (v0.10 fade, 1 MNQ): in-sample 2021–24 403 trades (~0.4/day), 45% wins, +$2.71/day, "
-          "Sharpe 0.81, max DD −$883; validation 2025–mid-2026 −$0.75/day (not a validated edge).")
+    print("Backtest expectation (v0.11 fade, 1 MNQ): in-sample 2021–24 465 trades (~0.46/day), 38% wins, −$0.77/day, "
+          "Sharpe −0.20, max DD −$2,211; validation 2025–mid-2026 −$4.20/day (no edge; v0.10 10:10 range was better).")
     n = len(t)
     if n >= 60:
         verdict = "CONTINUE" if t.pnl_usd.mean() > 0 and dd > -1500 and viol <= 0.10 else "STOP / REVIEW (criteria in docs/paper_trading_orb.md)"

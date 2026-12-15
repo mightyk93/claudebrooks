@@ -1,13 +1,13 @@
-# Paper trading the ORB fade (rules v0.10, `orb_atr` in `rules/params.yaml`)
+# Paper trading the ORB fade (rules v0.11, `orb_atr` in `rules/params.yaml`)
 
 **Purpose:** a forward test on live data with no real money. Backtest (`16_orb_fade_refine.py`, V10, 1 MNQ):
-in-sample 2021–24 403 trades (≈100/yr), 45% wins, +$2.71/day, Sharpe 0.81, max DD −$883; validation 2025–mid-2026
-(one run) 139 trades, −$0.75/day, Sharpe −0.16, max DD −$1,640. Not a validated edge: the paper test is the evidence.
+in-sample 2021–24 465 trades (≈115/yr), 38% wins, −$0.77/day, Sharpe −0.20, max DD −$2,211; validation 2025–mid-2026 171 trades, −$4.20/day, Sharpe −0.82, max DD −$2,381.
+No edge: v0.10 (10:10 range) tested better (+$2.71/day in-sample). The paper test is the evidence.
 The tool never places orders; **you** place every order on a sim account.
 
 ## Rules (summary; full text in `rules/rulebook.md` §3b)
-- ATR = mean true range of the prior 14 RTH sessions. Range = high/low of 09:30–10:10 ET (no width skip).
-- Setup: from the 10:10 bar, a 5m bar trades **at least 0.06 × ATR** beyond the range high or low (a sweep; that side arms).
+- ATR = mean true range of the prior 14 RTH sessions. Range = high/low of 09:30–10:00 ET (no width skip).
+- Setup: from the 10:00 bar, a 5m bar trades **at least 0.06 × ATR** beyond the range high or low (a sweep; that side arms).
   The first 5m bar that then **closes back inside** (same bar counts) is the reclaim bar. Fade it (swept above → SHORT,
   swept below → LONG). Reclaim bars must close by 13:00. Sweeps on both sides before the reclaim → ambiguous, skip.
 - Sweep extreme = highest high (short) / lowest low (long) from the first sweep bar through the reclaim bar.
@@ -18,7 +18,7 @@ The tool never places orders; **you** place every order on a sim account.
 - One order/position at a time. One win and done; stop after 2 losses or −$240; flat by 15:50 ET (FOMC 13:58, no entries after 13:30).
 
 ## Daily routine (ET)
-1. **Before 10:10:** export the last ~25 sessions of 5m bars (or 1m) from TradingView/Tradovate to CSV (columns `time,open,high,low,close`; naive times are read as New York time, unix seconds as UTC).
+1. **Before 10:00:** export the last ~25 sessions of 5m bars (or 1m) from TradingView/Tradovate to CSV (columns `time,open,high,low,close`; naive times are read as New York time, unix seconds as UTC).
 2. **At 10:11, then after each 5m bar until 13:00:** re-export and run
    `python -m brooks.paper plan --bars bars.csv` (add `--fomc` on FOMC days; `--atr 240` to override if you have no history).
    Bars still forming are ignored. It prints range, ATR, the sweep levels that arm each side and the allowed stop range in points;
@@ -33,7 +33,7 @@ The tool never places orders; **you** place every order on a sim account.
 5. `python -m brooks.paper summary` any time.
 
 Check the calendar yourself for FOMC/CPI/NFP (no positions or orders T−2..T+2 min); the tool does not know the news calendar.
-TradingView: `tradingview/orb_atr.pine` ("ORB fade v0.10") draws the range, the sweep extreme, the reclaim bar and LMT/SL/TP lines
+TradingView: `tradingview/orb_atr.pine` ("ORB fade v0.11") draws the range, the sweep extreme, the reclaim bar and LMT/SL/TP lines
 (price, $ and R) and fires alerts (no orders).
 
 ## Pre-registered checkpoints (proposal; edit before you start, not after)

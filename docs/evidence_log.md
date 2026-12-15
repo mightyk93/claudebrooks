@@ -272,3 +272,11 @@ Script `strategies/playbook_shared/16_orb_fade_refine.py` (grid 3a8834d475, 324 
 - Adopted as rules v0.10 (user, 2026-12-15) after a second check: the stop change alone (keep 4R target, +2R → +0.5R BE,
   risk-sized up to 3) was worse than v0.9 in-sample: 754 trades, 32% wins, −$5.32/day, Sharpe −0.47, max DD −$9,658.
   Stop fix + 1.5× target + 1 MNQ without the 0.06 push filter: Sharpe 0.16, max DD −$1,200.
+
+## 2026-12-15 — ORB fade: range 09:30–10:00 and TP at 80% across the range (user proposal)
+`16_orb_fade_refine.py`, everything else v0.10. In-sample / validation:
+- v0.10 (10:10 range, TP 1.5× stop): +$2.71 / −$0.75 per day, Sharpe 0.81 / −0.16, max DD −$883 / −$1,640.
+- 10:00 range only: −$0.77 / −$4.20 per day, Sharpe −0.20 / −0.82, max DD −$2,211 / −$2,381 (2022–24 all negative).
+- TP 80% across the range only: +$0.81 / −$8.95 per day, Sharpe 0.18 / −1.53 (win rate 27%).
+- Both: −$0.21 / −$10.37 per day, Sharpe −0.05 / −1.60, max DD −$3,163 / −$4,596. TP 50/70/90% also negative.
+- User adopted the 10:00 range only as rules v0.11, knowing it tested worse.
