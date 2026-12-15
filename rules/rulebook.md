@@ -50,14 +50,16 @@ Mirror for bear bars.
 3. Enter on stop beyond that reversal bar. [B]
 4. Prefer when context = range. [B]
 
-### 3b. ORB (paper trading, v0.8) — `orb_atr` in params.yaml
-Long and short, 5-min closed bars, NY time. ATR = mean true range of the prior 14 completed RTH sessions.
-1. Range = high/low of 09:30–09:45. Skip the day if range > 0.27 ATR.
-2. Signal = first 5m bar closing beyond the range (previous 5m close was inside/at the level), bar closes 09:50–11:00, once per side. Skip signals closing 10:00/10:05 on ISM days.
-3. Entry = market at the next bar's open. Stop 0.08 ATR, target 0.16 ATR from entry.
-4. Management: at +0.08 ATR move stop to entry + 1 tick; exit at the close of the 3rd consecutive 5m bar with no new favourable extreme.
-5. Size = min(3, floor($175 / stop $)) (v0.8, paper only; was $125, then $150). One win and done; stop after 2 losses or −$240; flat by 15:50 (FOMC days 13:58, no entries after 13:30).
-Evidence: `strategies/playbook_orb_15m/`. In-sample ATR version −$0.62/day, 491 trades; this is a forward test, not a validated edge.
+### 3b. ORB fade (paper trading, v0.9) — `orb_atr` in params.yaml
+Long and short, 5-min closed bars, NY time. ATR = mean true range of the prior 14 completed RTH sessions. **1R = 0.1 × ATR.**
+1. Range = high/low of 09:30–10:10 (5m bars 09:30–10:05). No range-width skip (removed in v0.9).
+2. Setup = a 5m bar trades beyond the range high (or low); the first 5m bar that then **closes back inside** the range (the same bar counts) is the reclaim bar. Fade it: broke above → SHORT, broke below → LONG. Reclaim bars must close by 13:00. One order or position at a time; a side re-arms only after a new cross.
+3. Entry = limit at 65% of the reclaim bar's body (open–close, no wick), measured from its close back toward the broken edge. Cancel if not filled within 15 min or if price reaches the target first (*my default*).
+4. Exits: stop 1.5R, target 4R from entry. At +2R move the stop to +0.5R. No other exit.
+5. Size = min(3, floor($175 / stop $)) (paper only). One win and done; stop after 2 losses or −$240; flat by 15:50 (FOMC days 13:58, no entries after 13:30).
+6. Checkpoint unchanged: after 60 trades continue only if average $/trade > 0, max drawdown better than −$1,500 and rule breaks ≤ 10%.
+Evidence: `strategies/playbook_shared/15_orb_fade_v09.py`. In-sample 2021–2024: 865 trades (≈215/yr), 42% wins, −$2.74/day, Sharpe −0.25, max DD −$6,122. A forward test, not a validated edge.
+Note: at ATR above ≈ 583 pts the stop (0.15 ATR) costs more than $175 for 1 MNQ, so size = 0 (no trade).
 
 ## 4. Orders and exits
 

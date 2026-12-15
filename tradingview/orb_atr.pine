@@ -1,34 +1,59 @@
 //@version=5
-// ORB (ATR units) levels for the paper test, rules v0.8 orb_atr (rules/params.yaml).
-// Use on MNQ, 5-minute chart, exchange time. Draws levels and fires alerts only:
-// it places no orders. ISM days are automatic; kill switch, day limits and FOMC stay manual.
-// For news on the chart: chart Settings > Events > Economic events (filter: USD / high impact).
-indicator("ORB ATR levels (v0.8)", overlay=true, max_lines_count=500, max_labels_count=500, max_boxes_count=200)
+// ORB failed-breakout FADE, rules v0.9 (orb_atr in rules/params.yaml, rulebook §3b). Paper test only.
+// MNQ, 5-minute chart. Draws levels and fires alert() calls only: it places NO orders, a human places every order.
+// Closed bars only: all state changes run on confirmed bars; alerts use alert.freq_once_per_bar_close.
+// Order/position tracking on the chart is a 5m-bar estimate (target-first check). Day $ lock, news and FOMC stay manual.
+// One TradingView alert covers everything: Condition = this indicator, "Any alert() function call".
+indicator("ORB fade v0.9", overlay=true, max_lines_count=500, max_labels_count=500, max_boxes_count=200)
 
-atrN     = input.int(14, "ATR sessions")
-maxRange = input.float(0.27, "Skip if range > ATR x")
-stopX    = input.float(0.08, "Stop ATR x")
-tgtX     = input.float(0.16, "Target ATR x")
-beX      = input.float(0.08, "Breakeven at ATR x")
-riskUsd  = input.float(175, "Risk per trade $")
-maxQty   = input.int(3, "Max contracts")
-autoIsm  = input.bool(true, "Skip 10:00 / 10:05 signal closes on ISM days (1st and 3rd business day, automatic)")
+// ---- inputs (defaults = rules/params.yaml orb_atr) ----
+atrN      = input.int(14, "ATR sessions", minval=1)
+rangeS    = input.string("09:30", "Range start (ET, HH:MM)")
+rangeE    = input.string("10:10", "Range end (ET, HH:MM)")
+lastS     = input.string("13:00", "Reclaim bar must close by (ET)")
+flatS     = input.string("15:49", "Flat by (ET, last 1m bar)")
+bodyFrac  = input.float(0.65, "Entry: fraction of reclaim body from close", step=0.05)
+cancelMin = input.int(15, "Cancel unfilled limit after (min)")
+rAtr      = input.float(0.10, "1R = ATR x", step=0.01)
+stopR     = input.float(1.5, "Stop (R)", step=0.1)
+tgtR      = input.float(4.0, "Target (R)", step=0.1)
+beAtR     = input.float(2.0, "Breakeven trigger (R)", step=0.1)
+beToR     = input.float(0.5, "Breakeven: move stop to (R)", step=0.1)
+riskUsd   = input.float(175, "Risk per trade $")
+maxQty    = input.int(3, "Max contracts")
+maxLosses = input.int(2, "Max losses per day")
+pv        = input.float(2.0, "$ per point (MNQ)")
+extBars   = input.int(30, "Line length (bars)")
 tz = "America/New_York"
 
 if timeframe.period != "5"
     runtime.error("Use a 5-minute chart")
 
-t = hour(time, tz) * 60 + minute(time, tz)   // bar OPEN time in ET minutes
-rth = t >= 570 and t < 960
-first = t == 570
+f_hm(s) =>
+    int(str.tonumber(str.substring(s, 0, 2))) * 60 + int(str.tonumber(str.substring(s, 3, 5)))
+f_usd(v) =>
+    (v >= 0 ? "+$" : "−$") + str.tostring(math.abs(v), "#,##0")
+f_r(x) =>
+    (x >= 0 ? "+" : "−") + str.tostring(math.abs(x)) + "R"
+f_px(x) =>
+    str.tostring(x, format.mintick)
 
-// --- ATR: mean true range of the prior N RTH sessions
+rs = f_hm(rangeS)
+reM = f_hm(rangeE)
+lastClose = f_hm(lastS)
+flatM = f_hm(flatS)
+t = hour(time, tz) * 60 + minute(time, tz)      // bar OPEN time, ET minutes
+closeT = t + 5
+rth = t >= 570 and t < 960
+conf = barstate.isconfirmed
+
+// ---- ATR: mean true range of the prior N completed RTH sessions ----
 var trs = array.new_float()
 var float sH = na
 var float sL = na
 var float sC = na
 var float pC = na
-if first and not na(sH)
+if conf and t == 570 and not na(sH)
     tr = na(pC) ? sH - sL : math.max(sH, pC) - math.min(sL, pC)
     array.push(trs, tr)
     if array.size(trs) > atrN
@@ -36,97 +61,151 @@ if first and not na(sH)
     pC := sC
     sH := na
     sL := na
-if rth
+if conf and rth
     sH := na(sH) ? high : math.max(sH, high)
     sL := na(sL) ? low : math.min(sL, low)
     sC := close
 atr = array.size(trs) == atrN ? array.avg(trs) : na
 
-// --- opening range 09:30-09:45 and the day's state
+// ---- day state ----
 var float orH = na
 var float orL = na
-var int side = 0          // 1 long, -1 short, 0 none yet
-var bool done = false
-var float entry = na
+var int orBar = na
+var bool rangeDone = false
+var bool armUp = false        // traded above the range -> short on reclaim
+var bool armDn = false        // traded below the range -> long on reclaim
+var int state = 0             // 0 idle, 1 limit working, 2 in position
+var int side = 0              // +1 long, -1 short
+var int qty = 0
+var int sigBar = na
+var int fillBar = na
+var int cancelT = na
+var float R = na
+var float lmt = na
 var float stp = na
 var float tgt = na
-var float be = na
-if first
-    orH := high
-    orL := low
-    side := 0
-    done := false
-    entry := na
-else if t > 570 and t < 585
-    orH := math.max(orH, high)
-    orL := math.min(orL, low)
-
-rangeOk = not na(atr) and (orH - orL) <= maxRange * atr
-// ISM day = 1st or 3rd weekday of the month (same rule as the cockpit and CLI)
-dom = dayofmonth(time, tz)
-y = year(time, tz)
-mo = month(time, tz)
-bd = 0
-for d = 1 to dom
-    wd = dayofweek(timestamp(tz, y, mo, d, 12, 0))
-    if wd != dayofweek.saturday and wd != dayofweek.sunday
-        bd += 1
-todayWd = dayofweek(time, tz)
-isIsm = todayWd != dayofweek.saturday and todayWd != dayofweek.sunday and (bd == 1 or bd == 3)
-skip10 = autoIsm and isIsm
-closeT = t + 5
-sigWin = closeT >= 590 and closeT <= 660 and not (skip10 and (closeT == 600 or closeT == 605))
-longSig  = rangeOk and sigWin and not done and side == 0 and close > orH and close[1] <= orH
-shortSig = rangeOk and sigWin and not done and side == 0 and close < orL and close[1] >= orL
-if longSig or shortSig
-    side := longSig ? 1 : -1
-    done := true
-
-// entry at the next bar's open
-if done and na(entry) and not (longSig or shortSig) and side != 0
-    entry := open
-    stp := entry - side * stopX * atr
-    tgt := entry + side * tgtX * atr
-    be  := entry + side * beX * atr
-    qty = math.min(maxQty, math.floor(riskUsd / (stopX * atr * 2)))
-    oneLot = stopX * atr * 2
-    if qty < 1
-        label.new(bar_index, side == 1 ? high : low, "NO TRADE\n1 MNQ risks $" + str.tostring(oneLot, "#") + " > $" + str.tostring(riskUsd, "#"), style=side == 1 ? label.style_label_down : label.style_label_up, color=color.new(color.gray, 0), textcolor=color.white, size=size.normal)
-        entry := na
-        side := 0
-    else
-        r = bar_index + 24
-        line.new(bar_index, entry, r, entry, color=color.aqua, width=3)
-        line.new(bar_index, stp, r, stp, color=color.red, width=3)
-        line.new(bar_index, tgt, r, tgt, color=color.lime, width=3)
-        line.new(bar_index, be, r, be, color=color.orange, width=2, style=line.style_dashed)
-        label.new(r, entry, "IN " + str.tostring(entry, format.mintick), style=label.style_label_left, color=color.aqua, textcolor=color.black, size=size.normal)
-        label.new(r, stp, "STOP " + str.tostring(stp, format.mintick), style=label.style_label_left, color=color.red, textcolor=color.white, size=size.normal)
-        label.new(r, tgt, "TARGET " + str.tostring(tgt, format.mintick), style=label.style_label_left, color=color.lime, textcolor=color.black, size=size.normal)
-        label.new(r, be, "BE", style=label.style_label_left, color=color.orange, textcolor=color.black, size=size.small)
-        label.new(bar_index, side == 1 ? low : high, (side == 1 ? "LONG " : "SHORT ") + str.tostring(qty), style=side == 1 ? label.style_label_up : label.style_label_down, color=side == 1 ? color.lime : color.red, textcolor=side == 1 ? color.black : color.white, size=size.large)
-
+var float beTrig = na
+var float beStop = na
+var bool beDone = false
+var int wins = 0
+var int losses = 0
+var line slLine = na
+var label slLab = na
 var box orBox = na
-if t == 580 and not na(orH)
-    orBox := box.new(bar_index - 2, orH, bar_index + 18, orL, border_color=color.new(color.yellow, 30), bgcolor=color.new(color.yellow, 88), border_width=1)
-bgcolor(t == 580 and not na(atr) and not rangeOk ? color.new(color.red, 70) : na, title="Range too wide")
-if t == 580 and not na(atr) and not rangeOk
-    label.new(bar_index, orH, "RANGE TOO WIDE", style=label.style_label_down, color=color.gray, textcolor=color.white, size=size.normal)
 
-var bool beSent = false
-if first
-    beSent := false
-hitBE = not na(entry) and not beSent and (side == 1 ? high >= be : low <= be) and t < 960
-if hitBE
-    beSent := true
-tooWide = t == 580 and not na(atr) and not rangeOk
+newDay = dayofmonth(time, tz) != dayofmonth(time[1], tz)
+if conf and newDay
+    orH := na
+    orL := na
+    rangeDone := false
+    armUp := false
+    armDn := false
+    state := 0
+    wins := 0
+    losses := 0
 
-// One TradingView alert covers all of these: Condition = this indicator, "Any alert() function call"
-if tooWide
-    alert("ORB: range too wide, no trade today", alert.freq_once_per_bar_close)
-if longSig
-    alert("ORB LONG signal: enter at next open", alert.freq_once_per_bar_close)
-if shortSig
-    alert("ORB SHORT signal: enter at next open", alert.freq_once_per_bar_close)
-if hitBE
-    alert("ORB: breakeven reached, move stop to entry + 1 tick", alert.freq_once_per_bar_close)
+// opening range
+if conf and t >= rs and t < reM
+    if na(orH)
+        orBar := bar_index
+    orH := na(orH) ? high : math.max(orH, high)
+    orL := na(orL) ? low : math.min(orL, low)
+if conf and t == reM - 5 and not na(orH)
+    rangeDone := true
+    orBox := box.new(orBar, orH, bar_index + 1, orL, border_color=color.new(color.yellow, 20), bgcolor=color.new(color.yellow, 88))
+    box.set_right(orBox, bar_index + 1 + int((lastClose - reM) / 5))
+    if not na(atr)
+        Rd = rAtr * atr
+        label.new(orBar, orH, "Range " + f_px(orL) + " – " + f_px(orH) + " (" + str.tostring(orH - orL, "#.##") + " pts) | ATR " + str.tostring(atr, "#.#") + " | 1R " + str.tostring(Rd, "#.##") + " pts", style=label.style_label_down, color=color.new(color.yellow, 30), textcolor=color.black, size=size.small)
+
+// ---- manage a working order / open position (bars after the reclaim bar) ----
+exitedNow = false
+if conf and state == 1 and bar_index > sigBar
+    if time >= cancelT
+        state := 0
+    else if (side < 0 and low <= tgt) or (side > 0 and high >= tgt)
+        state := 0
+        exitedNow := true
+        label.new(bar_index, side < 0 ? low : high, "LMT cancelled: target reached first", style=side < 0 ? label.style_label_up : label.style_label_down, color=color.gray, textcolor=color.white, size=size.small)
+    else if (side < 0 and high >= lmt + syminfo.mintick) or (side > 0 and low <= lmt - syminfo.mintick)
+        state := 2
+        fillBar := bar_index
+        alert("ORB fade: LMT " + f_px(lmt) + " traded through (" + (side > 0 ? "LONG " : "SHORT ") + str.tostring(qty) + " MNQ). SL " + f_px(stp) + " TP " + f_px(tgt), alert.freq_once_per_bar_close)
+    if state == 1 and time + 5 * 60000 >= cancelT
+        state := 0      // cancel window ends with this bar's close
+if conf and state == 2
+    stopHit = (side > 0 and low <= stp) or (side < 0 and high >= stp)
+    tgtHit = bar_index > fillBar and ((side > 0 and high >= tgt + syminfo.mintick) or (side < 0 and low <= tgt - syminfo.mintick))
+    if stopHit
+        state := 0
+        exitedNow := true
+        if beDone
+            wins += 1
+        else
+            losses += 1
+        alert("ORB fade: " + (beDone ? "BE stop " : "stop ") + f_px(stp) + " touched — you should be out. Log it.", alert.freq_once_per_bar_close)
+    else if tgtHit
+        state := 0
+        exitedNow := true
+        wins += 1
+        alert("ORB fade: target " + f_px(tgt) + " traded through — out (TP). Done for the day.", alert.freq_once_per_bar_close)
+    else if closeT > flatM
+        state := 0
+        exitedNow := true
+        alert("ORB fade: flat time — close the position now.", alert.freq_once_per_bar_close)
+    else if bar_index > fillBar and not beDone and ((side > 0 and high >= beTrig) or (side < 0 and low <= beTrig))
+        beDone := true
+        stp := beStop
+        line.set_y1(slLine, stp)
+        line.set_y2(slLine, stp)
+        label.set_y(slLab, stp)
+        label.set_text(slLab, "SL " + f_px(stp) + " " + f_usd(beToR * R * pv * qty) + " (" + f_r(beToR) + ")")
+        label.new(bar_index, side > 0 ? high : low, "BE: SL → " + f_px(stp), style=side > 0 ? label.style_label_down : label.style_label_up, color=color.orange, textcolor=color.black, size=size.small)
+        alert("ORB fade: +" + str.tostring(beAtR) + "R reached (" + f_px(beTrig) + ") — move SL to " + f_px(stp) + " (" + f_r(beToR) + ")", alert.freq_once_per_bar_close)
+
+// ---- reclaim detection (from the range-end bar, reclaim bar must close by lastClose) ----
+dayDone = wins >= 1 or losses >= maxLosses
+if conf and rangeDone and not na(atr) and t >= reM and closeT <= lastClose and not dayDone
+    if high > orH
+        armUp := true
+    if low < orL
+        armDn := true
+    inside = close > orL and close < orH
+    if inside and (armUp or armDn)
+        both = armUp and armDn
+        brokeAbove = armUp
+        armUp := false              // a side re-arms only after a new cross
+        armDn := false
+        if not both and state == 0 and not exitedNow
+            side := brokeAbove ? -1 : 1
+            R := rAtr * atr
+            body = math.abs(open - close)
+            lmt := math.round_to_mintick(close - side * bodyFrac * body)
+            stp := math.round_to_mintick(lmt - side * stopR * R)
+            tgt := math.round_to_mintick(lmt + side * tgtR * R)
+            beTrig := math.round_to_mintick(lmt + side * beAtR * R)
+            beStop := math.round_to_mintick(lmt + side * beToR * R)
+            beDone := false
+            stopPts = stopR * R
+            qty := int(math.min(maxQty, math.floor(riskUsd / (stopPts * pv))))
+            sideTxt = side > 0 ? "LONG" : "SHORT"
+            if qty < 1
+                label.new(bar_index, side > 0 ? low : high, sideTxt + " reclaim\nsize 0: stop $" + str.tostring(stopPts * pv, "#") + " > risk $" + str.tostring(riskUsd, "#"), style=side > 0 ? label.style_label_up : label.style_label_down, color=color.gray, textcolor=color.white, size=size.normal)
+                alert("ORB fade " + sideTxt + " reclaim but size 0: stop $" + str.tostring(stopPts * pv, "#") + " > risk $" + str.tostring(riskUsd, "#") + ". No trade.", alert.freq_once_per_bar_close)
+            else
+                state := 1
+                sigBar := bar_index
+                cancelT := time + 5 * 60000 + cancelMin * 60000     // reclaim close + cancel minutes
+                r = bar_index + extBars
+                stopUsd = math.abs(stp - lmt) * pv * qty
+                tgtUsd = math.abs(tgt - lmt) * pv * qty
+                line.new(bar_index, lmt, r, lmt, color=color.aqua, width=2)
+                slLine := line.new(bar_index, stp, r, stp, color=color.red, width=2)
+                line.new(bar_index, tgt, r, tgt, color=color.lime, width=2)
+                line.new(bar_index, beTrig, r, beTrig, color=color.orange, width=1, style=line.style_dashed)
+                label.new(r, lmt, "LMT " + f_px(lmt) + " x" + str.tostring(qty) + " (cancel " + str.tostring(cancelMin) + "m / TP first)", style=label.style_label_left, color=color.aqua, textcolor=color.black, size=size.small)
+                slLab := label.new(r, stp, "SL " + f_px(stp) + " " + f_usd(-stopUsd) + " (" + f_r(-stopR) + ")", style=label.style_label_left, color=color.red, textcolor=color.white, size=size.small)
+                label.new(r, tgt, "TP " + f_px(tgt) + " " + f_usd(tgtUsd) + " (" + f_r(tgtR) + ")", style=label.style_label_left, color=color.lime, textcolor=color.black, size=size.small)
+                label.new(r, beTrig, "BE at " + f_r(beAtR) + " " + f_px(beTrig) + " → SL " + f_r(beToR) + " " + f_px(beStop), style=label.style_label_left, color=color.orange, textcolor=color.black, size=size.small)
+                label.new(bar_index, side > 0 ? low : high, sideTxt + " reclaim x" + str.tostring(qty), style=side > 0 ? label.style_label_up : label.style_label_down, color=side > 0 ? color.lime : color.red, textcolor=side > 0 ? color.black : color.white, size=size.normal)
+                alert("ORB fade " + sideTxt + " reclaim: LMT " + f_px(lmt) + " | SL " + f_px(stp) + " (" + f_usd(-stopUsd) + ") | TP " + f_px(tgt) + " (" + f_usd(tgtUsd) + ") | BE at " + f_px(beTrig) + " → SL " + f_px(beStop) + " | size " + str.tostring(qty) + " MNQ | cancel after " + str.tostring(cancelMin) + " min or if TP reached first", alert.freq_once_per_bar_close)

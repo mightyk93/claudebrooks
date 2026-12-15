@@ -246,3 +246,14 @@ tested on 2023 and 2024 without re-tuning, ±10% nudges, doubled slippage. Valid
 | brooks_s3 | −0.90 | 1R, 09:35–15:00, news filter (−0.93) | −1.63 | not run |
 
 No config reaches Sharpe 1.0; no rule change proposed. Details in each strategy's refine_sharpe/REFINE_SHARPE.md. Holdout untouched.
+
+## 2026-12-15 — ORB fade v0.9, user rules (in-sample 2021–2024)
+Script `strategies/playbook_shared/15_orb_fade_v09.py`, config hash 309082058f, 1,016 days, ATR median 245, $175 risk.
+Rules fixed by the user before the run; the 15-min limit cancel is my default.
+- BASE: 865 trades (214/yr), 42% wins, −$3.22/trade, −$2.74/day, PF 0.96, RR 1.33, Sharpe −0.25, max DD −$6,122.
+  By year: 2021 +$955, 2022 −$911, 2023 −$270, 2024 −$2,560. Shorts −$2,103, longs −$683.
+- 2-tick slip: −$3.41/day. v0.8 (same split, $175): −$2.66/day, 491 trades.
+- Filters tried (7, so treat any winner as weak evidence): range > 0.50 ATR skip −$5.07/day; range > 0.35 ATR skip −$0.92/day (68/yr);
+  range < 0.15 ATR skip = base; **sweep ≥ 0.03 ATR beyond the edge +$1.79/day, Sharpe 0.18, 164/yr**; reclaim within 3 bars −$1.98;
+  skip news days −$4.38; setups only to 11:30 −$3.40.
+- At today's ATR (~800) the 1.5R stop is ~120 pts = $240 for 1 MNQ, over the $175 cap: size 0. Not validated; holdout untouched.

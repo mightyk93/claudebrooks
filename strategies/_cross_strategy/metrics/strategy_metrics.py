@@ -119,6 +119,7 @@ def metrics(t: pd.DataFrame, split: str) -> dict:
 P11 = _load_module("strategies/playbook_shared/11_playbook_backtest.py", "11_playbook_backtest")
 M12 = _load_module("strategies/playbook_shared/12_playbook_v2_management.py", "12_playbook_v2_management")
 B13 = _load_module("strategies/playbook_shared/13_orb_atr.py", "13_orb_atr")
+B15 = _load_module("strategies/playbook_shared/15_orb_fade_v09.py", "15_orb_fade_v09")
 _news = pd.read_csv("config/news_calendar.csv", parse_dates=["ts"])
 FOMC = {pd.Timestamp(x).tz_convert(ET).date() for x, e in zip(_news.ts, _news.event) if e.startswith("FOMC")}
 
@@ -143,6 +144,15 @@ def run_orb_atr(split, risk=125.0):
         P11.ORB_MAX = 65.0       # 13 mutates the shared module's range filter per day; restore it
         B13.RISK = 125.0
     return _pb_frame(t, days)
+
+
+def run_orb_fade(split, risk=175.0):
+    """15_orb_fade_v09.py BASE: 09:30-10:10 range, fade a 5m close back inside, limit at 65% of the body,
+    1R = 0.1 ATR, stop 1.5R / target 4R / +2R -> stop +0.5R, size min(3, $risk / stop$)."""
+    rth, atr = B15.prep(RAW[split]); news, fomc = B15.news_times()
+    days = [d for d in sorted(set(rth.index.date)) if np.isfinite(atr.get(d, np.nan))]
+    t = B15.run(rth, atr, dict(B15.BASE, risk=risk), news, fomc)
+    return t[["date", "usd", "r"]].rename(columns={"r": "r_net"}).reset_index(drop=True), len(days)
 
 
 def run_orb_fixed(split):
@@ -276,11 +286,17 @@ def run_brooks(split, detect, target_r, window_end="11:30"):
 # ----------------------------------------------------------------------------- strategy table
 # doc: headline numbers as written in the README / evidence log (used for the reproduction check).
 STRATS = [
-    dict(key="orb_atr", name="ORB 15m range, ATR version", source="User playbook", status="Paper trading",
+    dict(key="orb_atr", name="ORB 15m range, ATR version (v0.8)", source="User playbook", status="Superseded by v0.9",
          config="Opening range 09:30-09:45; range <= 0.27 daily ATR(14); 5m close beyond, next open; stop 0.08 ATR, "
                 "target 0.16 ATR, BE at +0.08 ATR, 15-min kill; size min(3, $175/stop) (v0.8 paper risk); 1 win / 2 losses / -$240 per day",
          run=lambda sp: run_orb_atr(sp, risk=175.0), val=False,
          doc={"in_sample": dict(trades=491, win_rate=0.267, usd_per_day=-2.66, max_dd_usd=-4142)}),
+    dict(key="orb_fade", name="ORB fade v0.9 (09:30-10:10 range)", source="User playbook", status="Paper trading",
+         config="Range 09:30-10:10; price trades beyond, first 5m close back inside (by 13:00) -> fade; limit at 65% of "
+                "that bar's body, cancel 15 min; 1R = 0.1 ATR(14), stop 1.5R, target 4R, at +2R stop to +0.5R; "
+                "size min(3, $175/stop); 1 win / 2 losses / -$240 per day",
+         run=lambda sp: run_orb_fade(sp, risk=175.0), val=False,
+         doc={"in_sample": dict(trades=865, win_rate=0.42, usd_per_day=-2.74)}),
     dict(key="orb_fixed", name="ORB fixed points + BE + kill", source="User playbook", status="Break-even",
          config="ORB option A, range <= 65 pts, stop 20 / target 40 pts, 3 MNQ, BE at +20, 15-min kill; "
                 "1 win and done, lock at -$120 or 3 losses",
@@ -388,9 +404,9 @@ def main():
     # side note for orb_atr: the original $125 risk cap (v0.6 headline) on the same rules
     t, sdays = run_orb_atr("in_sample", risk=125.0)
     m125 = metrics(t, "in_sample"); m125["script_days"] = int(sdays)
-    rows[0]["note_v06_risk125_in_sample"] = m125
+    next(r for r in rows if r["key"] == "orb_atr")["note_v06_risk125_in_sample"] = m125
     # side note for drat_b: the 'cap15_2mnq' sizing tier (10 MNQ if stop <= 15 pts, else 2 MNQ)
-    rows[5]["note_cap15_2mnq"] = {sp: metrics(run_drat_b(sp, "cap15_2mnq")[0], sp) for sp in ("in_sample", "validation")}
+    next(r for r in rows if r["key"] == "drat_b")["note_cap15_2mnq"] = {sp: metrics(run_drat_b(sp, "cap15_2mnq")[0], sp) for sp in ("in_sample", "validation")}
     out = dict(generated=dt.date.today().isoformat(), holdout="untouched",
                day_universe={s: len(v) for s, v in DAYS.items()},
                strategies=rows)

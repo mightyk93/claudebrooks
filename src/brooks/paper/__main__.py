@@ -1,4 +1,4 @@
-"""CLI: python -m brooks.paper {plan,manage,log,summary} ..."""
+"""CLI (ORB fade, rules v0.9): python -m brooks.paper {plan,manage,log,summary} ..."""
 from __future__ import annotations
 
 import argparse, csv, datetime as dt, os
@@ -8,7 +8,7 @@ from brooks.config import load_params
 from brooks.paper import orb
 
 JOURNAL = "journal/paper_orb.csv"
-COLS = ["date", "side", "atr", "range_pts", "signal_close_et", "qty", "entry", "exit", "exit_reason",
+COLS = ["date", "side", "atr", "range_pts", "signal_close_et", "qty", "limit", "entry", "exit", "exit_reason",
         "pnl_usd", "followed_rules", "notes"]
 
 
@@ -26,9 +26,10 @@ def cmd_manage(a):
     p = load_params(); now = _now(a); o = p["orb_atr"]
     b5 = orb.load_bars(a.bars, now)
     today = dt.date.fromisoformat(a.date) if a.date else now.tz_convert(orb.ET).date()
-    pl = orb.plan_today(b5, today, p, a.atr, a.fomc)
+    atr = a.atr or orb.daily_atr(b5, today, o["atr_sessions"])
+    if atr is None: raise SystemExit(f"Need {o['atr_sessions'] + 1}+ prior RTH sessions in the file, or pass --atr")
     ets = pd.Timestamp(a.entry_time, tz=orb.ET).tz_convert("UTC") if pd.Timestamp(a.entry_time).tzinfo is None else pd.Timestamp(a.entry_time)
-    print(orb.manage_advice(b5, 1 if a.side == "long" else -1, a.fill, ets, pl.stop_pts, pl.target_pts, pl.be_pts, o["kill_stale_bars"]))
+    print(orb.manage_advice(b5, 1 if a.side == "long" else -1, a.fill, ets, o["r_atr"] * atr, o))
 
 
 def cmd_log(a):
@@ -39,7 +40,7 @@ def cmd_log(a):
     else:
         sg = 1 if a.side == "long" else -1
         pnl = a.qty * ((a.exit - a.entry) * sg * orb.PV - orb.COMM)
-        row = dict(date=a.date, side=a.side, atr=a.atr, range_pts=a.range_pts, signal_close_et=a.signal_close, qty=a.qty,
+        row = dict(date=a.date, side=a.side, atr=a.atr, range_pts=a.range_pts, signal_close_et=a.signal_close, qty=a.qty, limit=a.limit,
                    entry=a.entry, exit=a.exit, exit_reason=a.reason, pnl_usd=round(pnl, 2), followed_rules=a.followed, notes=a.notes or "")
     with open(JOURNAL, "a", newline="") as f:
         w = csv.DictWriter(f, fieldnames=COLS)
@@ -57,7 +58,7 @@ def cmd_summary(a):
     print(f"Days logged {days} | trades {len(t)} | win {((t.pnl_usd > 0).mean() if len(t) else 0):.0%} | "
           f"total ${pnl.sum():,.0f} | avg/trade ${t.pnl_usd.mean() if len(t) else 0:+.1f} | green days {(pnl > 0).mean():.0%} | "
           f"max DD ${dd:,.0f} | rule violations {viol:.0%}")
-    print("Backtest expectation (in-sample ATR version): ~0.45 trades/day, 27% wins, −$0.6/day, max DD ≈ −$2.3k over 4 years.")
+    print("Backtest expectation (v0.9 fade, in-sample 2021–24): ~0.86 trades/day, 42% wins, −$2.7/day, max DD ≈ −$6.1k over 4 years.")
     n = len(t)
     if n >= 60:
         verdict = "CONTINUE" if t.pnl_usd.mean() > 0 and dd > -1500 and viol <= 0.10 else "STOP / REVIEW (criteria in docs/paper_trading_orb.md)"
@@ -78,8 +79,8 @@ def main():
     s = sub.add_parser("log"); s.set_defaults(fn=cmd_log)
     s.add_argument("--date", required=True); s.add_argument("--no-trade"); s.add_argument("--side", choices=["long", "short"])
     s.add_argument("--atr", type=float); s.add_argument("--range-pts", type=float); s.add_argument("--signal-close")
-    s.add_argument("--qty", type=int); s.add_argument("--entry", type=float); s.add_argument("--exit", type=float)
-    s.add_argument("--reason", choices=["TP", "SL", "BE", "KILL", "FLAT", "MANUAL"]); s.add_argument("--followed", default="Y"); s.add_argument("--notes")
+    s.add_argument("--qty", type=int); s.add_argument("--limit", type=float); s.add_argument("--entry", type=float); s.add_argument("--exit", type=float)
+    s.add_argument("--reason", choices=["TP", "SL", "BE", "FLAT", "NEWS", "MANUAL"]); s.add_argument("--followed", default="Y"); s.add_argument("--notes")
     s = sub.add_parser("summary"); s.set_defaults(fn=cmd_summary)
     a = ap.parse_args(); a.fn(a)
 

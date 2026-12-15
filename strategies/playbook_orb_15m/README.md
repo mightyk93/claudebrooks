@@ -81,3 +81,9 @@ Candidate by year: 2021 +$19 · 2022 −$1,784 · 2023 +$1,345 · 2024 −$188 (
 **Result: no edge.** Every ATR variant is slightly negative; trade count is now steady across years (the scaling works),
 but the setup itself does not pay after costs. The fixed-point version's small in-sample profit came from which days
 the 65-pt filter happened to pick, and it was already break-even on validation. MFFU 60-day pass odds ~0% in all rows.
+
+## ORB fade v0.9 (in-sample 2021–2024), script `strategies/playbook_shared/15_orb_fade_v09.py`
+User rules: 09:30–10:10 range, fade the first 5m close back inside after price trades beyond (until 13:00), limit at 65% of
+that bar's body, 1R = 0.1 ATR(14), stop 1.5R, target 4R, +2R → stop +0.5R, $175 risk.
+865 trades, 42% wins, −$2.74/day, Sharpe −0.25, max DD −$6,122 (v0.8 breakout: −$2.66/day). Only helpful filter of 7 tried:
+require the sweep to reach ≥ 0.03 ATR beyond the edge (+$1.79/day, Sharpe 0.18, 164 trades/yr). Not validated.
