@@ -257,3 +257,15 @@ Rules fixed by the user before the run; the 15-min limit cancel is my default.
   range < 0.15 ATR skip = base; **sweep ≥ 0.03 ATR beyond the edge +$1.79/day, Sharpe 0.18, 164/yr**; reclaim within 3 bars −$1.98;
   skip news days −$4.38; setups only to 11:30 −$3.40.
 - At today's ATR (~800) the 1.5R stop is ~120 pts = $240 for 1 MNQ, over the $175 cap: size 0. Not validated; holdout untouched.
+
+## 2026-12-15 — ORB fade v0.9 refinement: Sharpe, drawdown, stop placement
+Script `strategies/playbook_shared/16_orb_fade_refine.py` (grid 3a8834d475, 324 variants; fit 2021–22, test 2023–24).
+- Stop check: the v0.9 fixed 1.5R stop sat inside the fake-out's extreme (a price already traded) on 18% of 1,219 setups.
+- Ranked by FIT Sharpe, winners failed in TEST (e.g. FIT 1.83 → TEST −0.49). Ranked by the weaker half instead, one family
+  stays positive in both: stop 0.02 ATR beyond the sweep extreme, target 1.5× stop, minimum sweep 0.03–0.06 ATR.
+- Candidate (declared before validation): sweep ≥ 0.06 ATR, stop extreme + 0.02 ATR (skip if < 0.05 or > 0.3 ATR), target 1.5× stop,
+  no BE move, 1 MNQ (skip if > $175), rest as v0.9. In-sample: 403 trades (100/yr), 45% wins, +$2.71/day, Sharpe 0.81,
+  max DD −$883, all four years positive; 2-tick slip Sharpe 0.78. Sensitive to the stop buffer (0.01 / 0.03 → Sharpe 0.64 / 0.45)
+  and the 65% body (0.5 / 0.8 → 0.34 / 0.41).
+- Validation 2025–mid-2026 (one run, config 4144ac4835): candidate 139 trades, −$0.75/day, Sharpe −0.16, max DD −$1,640
+  (2025 +$696, 2026 −$971) vs v0.9 −$10.60/day, Sharpe −1.11, max DD −$4,540. Better than v0.9, still no edge. Holdout untouched.

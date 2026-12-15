@@ -14,10 +14,10 @@ Code finds the setups and Claude helps test and journal them. **A human places e
 | Item | Where |
 |---|---|
 | Rules (v0.9) | `rules/rulebook.md` §3b, numbers in `rules/params.yaml` (`orb_atr`) |
-| Cockpit: **Terminal** (replay sim of MNQ 1m/5m/15m, 1–3 MNQ ticket with $ and R on SL/TP, drawing tools, ORB and ICT indicators, MFFU drawdown and target meters, session plan with USD news) · **Journal** (TradingView Paper Trading CSV import, sim trades with their drawings) · **Rules** (built-in ORB plus your own six-step strategies) · **Strategies** (every tested strategy with win rate, avg P/L, max loss per trade, max drawdown, RR, Sharpe and trades per week; filters; validate and Pine Script per strategy) · **Commands** (import TradingView Pine indicators) · **Quick Guide** · **ORB package** export / **Import ORB** | [ORB Cockpit](https://claude.ai/artifact/XBH8uS2KkwEhUduE8YotQN) (source `docs/orb_cockpit.html`) |
+| Cockpit: **Terminal** (replay sim of MNQ 1m/5m/15m, 1–3 MNQ ticket with $ and R on SL/TP, drawing tools, ORB and ICT indicators, MFFU drawdown and target meters) · **Journal** (TradingView Paper Trading CSV import, sim trades with their drawings) · **Rules** (built-in ORB plus your own six-step strategies) · **Strategies** (every tested strategy with win rate, avg P/L, max loss per trade, max drawdown, RR, Sharpe and trades per week; filters; validate and Pine Script per strategy) · **Commands** (import TradingView Pine indicators) · **Quick Guide** · **ORB package** export / **Import ORB** | [ORB Cockpit](https://claude.ai/artifact/XBH8uS2KkwEhUduE8YotQN) (source `docs/orb_cockpit.html`) |
 | TradingView indicators: levels and alerts only | `tradingview/orb_atr.pine` (ORB) · `tradingview/ict_fvg_silver_bullet.pine` (ICT, research; rejected) |
 | New to the cockpit? | [Quick Guide](docs/quick_guide.md): 8 steps from idea to tested strategy (also a tab in the cockpit) |
-| News | ShowMyTrades USD calendar, refreshed into the cockpit every weekday at 08:45 ET (`src/brooks/paper/calendar_fetch.py`) |
+| News | ShowMyTrades USD calendar, refreshed every weekday at 08:45 ET (kept in the cockpit db and the ORB package; the live-session panel was removed 2026-12-15) (`src/brooks/paper/calendar_fetch.py`) |
 | Command-line helper | `python -m brooks.paper plan|manage|log|summary`, guide: `docs/paper_trading_orb.md` |
 
 **ORB rules in one breath (v0.9, fade):**
@@ -29,7 +29,7 @@ Code finds the setups and Claude helps test and journal them. **A human places e
 - Backtest (in-sample 2021–24): 865 trades, 42% wins, −$2.74/day, Sharpe −0.25. Not an edge yet: paper only.
 
 ### Daily checklist (09:30–13:00 ET = 22:30–02:00 SGT)
-- [ ] Before the open: check the cockpit's session plan for news (FOMC, CPI, NFP). FOMC day: no entries after 13:30.
+- [ ] Before the open: check the news calendar (FOMC, CPI, NFP). FOMC day: no entries after 13:30.
 - [ ] 10:10: the range is set. Note ATR and 1R. If the stop (1.5R) costs more than $175 for 1 MNQ, it is a no-trade day.
 - [ ] Setup alert fires: place the limit in TradingView Paper Trading at the price on the label, with its stop and target. Cancel it after 15 min if not filled.
 - [ ] At +2R: move the stop to +0.5R.

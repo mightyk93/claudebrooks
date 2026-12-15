@@ -233,7 +233,7 @@ footer{font-size:14px;color:var(--mut)}
     <div class="px"><b id="xPx">—</b><span id="xChg">—</span><small id="xClock">09:30 ET · simulated</small></div>
     <div class="meter"><div class="mh"><span>Trailing drawdown</span><b id="ddTxt">—</b></div><div class="mbar sg"><i id="ddBar"></i></div><small id="ddSub">—</small></div>
     <div class="meter"><div class="mh"><span>Profit target</span><b id="ptTxt">—</b></div><div class="mbar"><i id="ptBar" class="acc"></i></div><small id="ptSub">—</small></div>
-    <div class="ctl"><div class="stk"><button type="button" id="bRand" style="min-height:38px;padding:4px 12px;font-size:14px">Random replay</button><a class="btn" href="#today" style="min-height:38px;padding:4px 12px;font-size:14px">Live session</a></div>
+    <div class="ctl"><div class="stk"><button type="button" id="bRand" style="min-height:38px;padding:4px 12px;font-size:14px">Random replay</button></div>
       <div class="seg" role="group" aria-label="Replay speed" id="spSeg"><button type="button" id="xPlay" class="acc">Play</button><button type="button" data-sp="0.5">0.5x</button><button type="button" data-sp="1">1x</button><button type="button" data-sp="5" aria-pressed="true">5x</button></div>
     </div>
   </div>
@@ -283,51 +283,6 @@ footer{font-size:14px;color:var(--mut)}
     <button type="button" id="bNext" class="ghost">Next session</button>
     <button type="button" id="bReset" class="ghost">Reset account</button>
     <p class="note" style="flex-basis:100%;margin:0">Practice only: prices are a random walk scaled to the ATR above, not market data. Account rules follow MFFU Pro 50K: $2,000 end-of-day trailing drawdown locking at $50,100, $3,000 target, best day at most 50% of profit, flat by 15:49 ET. Fills: 1 tick slippage on market and stop orders, $1.20 per contract round trip. Saved to your account.</p>
-  </div>
-  <div id="today" style="margin-top:34px;padding-top:24px;border-top:1px solid var(--line)">
-    <h2 style="margin-bottom:6px">Today's live session</h2>
-    <p class="note" style="margin:0 0 14px">For real paper trades on TradingView: enter today's ATR and range from your chart, follow the session plan and news, then trade in TradingView Paper Trading.</p>
-    <div class="grid">
-  <div>
-    <h2>Live ORB ticket</h2>
-    <p class="note">From the 09:30–10:10 ET range and ATR(14 RTH sessions). 1R = 0.1 × ATR. Fade: price broke above → short; broke below → long.</p>
-    <div class="f f3">
-      <label>ATR (14 days)<input id="atr" type="number" step="0.25" inputmode="decimal"></label>
-      <label>Range high<input id="rh" type="number" step="0.25" inputmode="decimal"></label>
-      <label>Range low<input id="rl" type="number" step="0.25" inputmode="decimal"></label>
-    </div>
-    <div class="f f2" style="margin-top:12px">
-      <div><label id="sideL">Fade side</label>
-        <div class="seg" role="group" aria-labelledby="sideL"><button id="sL" type="button" aria-pressed="true">Long</button><button id="sS" type="button" aria-pressed="false">Short</button></div></div>
-      <label>Limit / fill price (65% of reclaim bar body)<input id="fill" type="number" step="0.25" inputmode="decimal"></label>
-    </div>
-    <div id="status" class="status" role="status"></div>
-    <div class="tk" id="tk"></div>
-    <div class="kill" hidden>
-      <div><b>Kill switch</b><div class="note">After each closed 5m bar: did it make a new favourable extreme?</div></div>
-      <div class="dots" id="dots"><i></i><i></i><i></i></div>
-      <div class="kb"><button type="button" id="kNew">New extreme</button><button type="button" id="kStale" class="acc">No new extreme</button></div>
-    </div>
-    <p id="kMsg" class="note" aria-live="polite" hidden></p>
-    <p class="note">Example numbers shown until you type your own.</p>
-  </div>
-  <div>
-    <svg id="ladder" class="ladder" role="img" aria-label="Price ladder with opening range, entry, stop, breakeven and target"></svg>
-    <h3 style="margin-top:22px">Session plan</h3>
-    <div class="cal">
-      <p id="calSrc" class="note" style="flex-basis:100%;margin:0">USD events, high and medium impact plus holidays, from the ShowMyTrades calendar API. Claude refreshes them each weekday at 08:45 ET.</p>
-      <details id="calWeek"><summary id="calSum">This week's calendar: none read yet</summary><div id="calList"></div><button type="button" id="calClear" style="margin-top:10px">Clear calendar</button></details>
-      <details id="calBak"><summary>Backup: read a screenshot</summary>
-        <div class="cal" style="margin-top:0">
-          <a class="btn" href="https://www.marketwatch.com/economy-politics/calendar" target="_blank" rel="noopener">Open MarketWatch calendar</a>
-          <button type="button" class="acc" id="shotB" hidden>Read screenshot</button><input type="file" id="shot" accept="image/png,image/jpeg,image/webp" multiple hidden>
-          <details id="calTxt" hidden><summary>Or paste the calendar as text</summary><textarea id="calPaste" rows="4" aria-label="Calendar text"></textarea><button type="button" id="calGo" style="margin-top:8px">Read text</button></details>
-          <p id="calMsg" class="note" aria-live="polite" style="flex-basis:100%;margin:0">Use this only if the daily update is missing. Take a screenshot of the calendar page, then tap Read screenshot.</p>
-        </div></details>
-    </div>
-    <ol class="steps" id="steps"></ol>
-  </div>
-</div>
   </div>
 </div></section>
 
@@ -459,11 +414,11 @@ const views=['terminal','journal','rules','strategies','commands','guide'];
 function route(){const h=location.hash.slice(1),v=views.includes(h)?h:'terminal';
   for(const n of views)$('v-'+n).hidden=n!==v;
   for(const a of $('nav').children){if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
-  if(v==='terminal'){drawLadder();if(h==='today')setTimeout(()=>$('today').scrollIntoView(),50)} if(v==='journal')renderJournal(); termShow(v==='terminal');}
+   if(v==='journal')renderJournal(); termShow(v==='terminal');}
 addEventListener('hashchange',route);
 
 /* ---------- clocks + session steps ---------- */
-const STEPS=[[540,'Pre-session','Read this week\u2019s calendar screenshot if it is stale. Export ~25 sessions of 5m bars.'],
+const STEPS=[[540,'Pre-session','Check today\u2019s news (FOMC, CPI, NFP). Export ~25 sessions of 5m bars.'],
  [570,'Range opens','09:30–10:10 bars form the range. No trades yet.'],
  [610,'Range done','Note ATR(14), range high/low, 1R = 0.1 × ATR. No width skip.'],
  [611,'Watch for setup','A bar trades beyond the range, then a 5m close back inside: place the fade limit at 65% of that bar\u2019s body. Cancel after 15 min.'],
@@ -484,64 +439,10 @@ function ruleFor(ev){const m=hmOf(ev.time_et),n=String(ev.event).toLowerCase();
   if(m<570&&/cpi|consumer price|nonfarm|payroll|ppi|producer price|retail sales|gdp|pce|jobless/.test(n))return['Before the open','Big report: the opening range may be too wide; the range filter decides.','mid'];
   if(m>660&&m<960)return['After entries close','Matters only if a trade is still open.',ev.impact==='high'?'mid':'lo'];
   return['Outside the session','No action.','lo']}
-function renderSteps(){const now=new Date(),e=etParts(now);const ticks=ls.get('orb.steps.'+e.date,{});
-  let cur=-1;STEPS.forEach((s,i)=>{if(e.min>=s[0])cur=i});
-  const hhmm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
-  const items=STEPS.map((s,i)=>({m:s[0],k:0,h:`<li class="${i===cur?'now':ticks[i]?'done':''}"><input type="checkbox" data-i="${i}" ${ticks[i]?'checked':''} aria-label="Done: ${esc(s[1])}"><div><time>${hhmm(s[0])} ET · ${sgFor(s[0])} SGT</time><span class="dash"> — </span><b>${esc(s[1])}</b><small>${esc(s[2])}</small></div></li>`}));
-  for(const ev of CAL.events.filter(x=>x.date===e.date)){const m=hmOf(ev.time_et);const r=ruleFor(ev);
-    items.push({m:m??-1,k:1,h:`<li class="ev ${r[2]}"><span class="mk" aria-hidden="true">!</span><div><time>${m!=null?hhmm(m)+' ET · '+sgFor(m)+' SGT':'Time not shown'}</time><span class="dash"> — </span><b>${esc(ev.event)}</b><small>${ev.impact?esc(ev.impact[0].toUpperCase()+ev.impact.slice(1))+' impact. ':''}${esc(r[0])}: ${esc(r[1])}${ev.forecast?' Forecast '+esc(ev.forecast)+'.':''}${ev.actual?' Actual '+esc(ev.actual)+'.':''}</small></div></li>`})}
-  items.sort((a,b)=>a.m-b.m||a.k-b.k);
-  $('steps').innerHTML=items.map(x=>x.h).join('');
+function renderSteps(){const now=new Date(),e=etParts(now);
   $('tNY').textContent=fmtT('America/New_York',now);$('tSG').textContent=fmtT('Asia/Singapore',now);
   const nx=STEPS.find(s=>s[0]>e.min);$('tNext').textContent=nx?`${nx[1]} at ${sgFor(nx[0])} SGT`:'Session over — log the day';}
-$('steps').addEventListener('change',ev=>{const i=ev.target.dataset.i;if(i==null)return;const k='orb.steps.'+etParts(new Date()).date;const t=ls.get(k,{});t[i]=ev.target.checked;ls.set(k,t);renderSteps()});
 const clk=setInterval(renderSteps,30000);
-
-/* ---------- ticket ---------- */
-const DEF={atr:244.5,rh:21452.25,rl:21401.5,side:1,fill:21458.5};
-let T=Object.assign({},DEF,ls.get('orb.ticket',{}));
-let edited=!!ls.get('orb.ticket',null);
-for(const k of ['atr','rh','rl','fill'])$(k).value=T[k];
-function setSide(s){T.side=s;$('sL').setAttribute('aria-pressed',s>0);$('sS').setAttribute('aria-pressed',s<0);calc()}
-$('sL').onclick=()=>setSide(1);$('sS').onclick=()=>setSide(-1);
-for(const k of ['atr','rh','rl','fill'])$(k).addEventListener('input',()=>{T[k]=parseFloat($(k).value);calc()});
-let C={};
-function calc(){
-  const a=T.atr,rng=T.rh-T.rl,r1=0.1*a,S=q(1.5*r1),Tg=q(4*r1),BE=q(2*r1),s=T.side,fl=T.fill;
-  const qty=S>0?Math.min(3,Math.floor(175/(S*PV))):0;
-  C={a,rng,S,Tg,BE,s,fl,qty,stop:fl-s*S,tgt:fl+s*Tg,be:fl+s*BE,bes:q(fl+s*0.5*r1),lvl:s>0?T.rl:T.rh};
-  const st=$('status');let ok=Number.isFinite(rng)&&Number.isFinite(a)&&a>0;
-  if(!ok){st.className='status';st.textContent='Enter ATR and the range.'}
-  else if(qty<1){st.className='status no';st.textContent=`No trade: one contract would risk ${usd(S*PV)}, over $175 (stop 1.5R = ${f2(S)} pts).`}
-  else{st.className='status go';st.textContent=`Range ${f2(rng)} pts (${(rng/a).toFixed(2)} ATR). Wait for price to trade ${s>0?'below':'above'} ${f2(C.lvl)}, then a 5m close back inside, by 13:00. Limit at 65% of that bar's body; cancel after 15 min.`}
-  const win=qty*(Tg*PV-COMM),risk=qty*(S+0.5)*PV;
-  $('tk').innerHTML=[['Contracts',qty+' MNQ',1],['Stop',f2(C.stop)],['Target',f2(C.tgt)],['At +2R',f2(C.be)],['Then stop to +0.5R',f2(C.bes)],
-    ['Stop distance',f2(S)+' pts'],['Target distance',f2(Tg)+' pts'],['Win ≈',usd(win)],['Risk ≈',usd(risk)]]
-    .map(([k,v,h])=>`<div class="${h?'hot':''}"><span>${k}</span><b>${esc(v)}</b></div>`).join('');
-  if(edited||JSON.stringify(T)!==JSON.stringify(DEF)){ls.set('orb.ticket',T);edited=true}
-  drawLadder();}
-function drawLadder(){const svg=$('ladder');const W=svg.clientWidth||600,H=svg.clientHeight||440;if(!Number.isFinite(C.fl))return;
-  const nar=W<520;
-  const lv=[{p:C.tgt,t:'Target',c:'var(--up)'},{p:C.be,t:nar?'BE trigger':'Breakeven trigger',c:'var(--or)'},{p:C.fl,t:'Fill',c:'var(--ink)'},{p:C.stop,t:'Stop',c:'var(--dn)'}];
-  const ps=[...lv.map(x=>x.p),T.rh,T.rl].filter(Number.isFinite);if(ps.length<3){svg.innerHTML='';return}
-  const lo=Math.min(...ps),hi=Math.max(...ps),pad=(hi-lo)*0.12||10,y=p=>24+(H-48)*(1-(p-(lo-pad))/((hi+pad)-(lo-pad)));
-  const x0=8,x1=nar?W*0.40:W*0.45,zx=x1+8,zw=nar?14:W*0.05;
-  const ty=Math.min(y(T.rh),y(T.rl)),bh=Math.abs(y(T.rl)-y(T.rh));
-  let s=`<rect x="${x0}" y="${ty}" width="${x1-x0}" height="${bh}" fill="var(--sky)" opacity=".55" rx="6"/>`;
-  s+=`<text x="${x0+8}" y="${ty+17}" fill="var(--ink)" font-size="13">High ${f2(T.rh)}</text><text x="${x0+8}" y="${ty+bh-8}" fill="var(--ink)" font-size="13">Low ${f2(T.rl)}</text>`;
-  if(bh>64)s+=`<text x="${x0+8}" y="${ty+bh/2+5}" fill="var(--ink)" font-size="14" font-weight="600">Range ${f2(C.rng)} pts</text>`;
-  const zone=(a,b,c)=>`<rect x="${zx}" y="${Math.min(y(a),y(b))}" width="${zw}" height="${Math.abs(y(a)-y(b))}" fill="${c}" opacity=".4" rx="4"/>`;
-  s+=zone(C.fl,C.tgt,'var(--up)')+zone(C.fl,C.stop,'var(--dn)');
-  const order=[...lv].sort((a,b)=>y(a.p)-y(b.p));let last=-99;
-  for(const l of order){const yy=y(l.p);let ly=yy-6;if(ly-last<18)ly=last+18;last=ly;
-    s+=`<line x1="${x0}" x2="${W-8}" y1="${yy}" y2="${yy}" stroke="${l.c}" stroke-width="${l.t==='Fill'?3:2}" ${l.c==='var(--or)'?'stroke-dasharray="6 5"':''}/>`;
-    s+=`<text x="${W-8}" y="${ly}" text-anchor="end" fill="${l.c}" font-size="${nar?13:14}" font-weight="600">${esc(l.t)} ${f2(l.p)}</text>`;}
-  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;}
-const ro=new ResizeObserver(drawLadder);ro.observe($('ladder'));
-/* kill switch */
-let stale=0;function dots(){[...$('dots').children].forEach((d,i)=>d.classList.toggle('on',i<stale));
-  $('kMsg').textContent=stale>=3?'KILL: exit at market now at this bar’s close, then log it.':stale?`${stale} of 3 stale bars.`:'Counter reset. Tap after each closed 5m bar.';}
-$('kNew').onclick=()=>{stale=0;dots()};$('kStale').onclick=()=>{stale=Math.min(3,stale+1);dots()};
 
 /* ---------- journal ---------- */
 let rows=[],db=null,uid=null,coll=null;
@@ -698,38 +599,11 @@ const CM=[['Plan the day (after 10:10, then after each 5m bar)','python -m brook
 $('cmds').innerHTML=CM.map((c,i)=>`<div class="cmd"><div class="row"><b>${c[0]}</b><button type="button" data-cp="${i}">Copy</button></div><pre>${esc(c[1])}</pre></div>`).join('')+'<p class="note">Command examples use sample prices.</p>';
 $('cmds').addEventListener('click',async ev=>{const i=ev.target.dataset.cp;if(i==null)return;try{await navigator.clipboard.writeText(CM[i][1]);toast('Copied')}catch(e){toast('Copy blocked')}});
 
-/* ---------- economic calendar (read from a screenshot by Claude) ---------- */
-let CAL=Object.assign({events:[],read_at:''},ls.get('orb.cal',{})),calDoc=null,sample=null;
+/* ---------- economic calendar data (kept for the ORB package; refreshed daily into the db) ---------- */
+let CAL=Object.assign({events:[],read_at:''},ls.get('orb.cal',{})),calDoc=null;
 const keyOf=x=>(x.date+'|'+x.time_et+'|'+String(x.event).toLowerCase().replace(/[^a-z0-9]/g,''));
-function renderCal(){const today=etParts(new Date()).date;const ev=[...CAL.events].sort((a,b)=>(a.date+a.time_et)<(b.date+b.time_et)?-1:1);
-  $('calSum').textContent=ev.length?`This week's calendar: ${ev.length} events, ${ev.filter(x=>x.date===today).length} today (${CAL.source==='showmytrades'?'updated':'read'} ${CAL.read_at||'—'})`:"This week's calendar: none read yet";
-  $('calList').innerHTML=ev.length?ev.map(x=>{const r=ruleFor(x);return `<div class="cl"><b>${esc(x.date.slice(5))}</b><span>${esc(x.time_et||'—')}</span><span>${esc(x.event)}${x.impact==='high'?' <span class="tag">high</span>':''}${r[2]==='hi'?' <span class="tag">'+esc(r[0])+'</span>':''}</span><button type="button" data-k="${esc(keyOf(x))}" aria-label="Remove ${esc(x.event)}">Remove</button></div>`}).join(''):'<p class="note">Nothing yet.</p>';
-  renderSteps()}
+function renderCal(){renderSteps()}
 async function saveCal(){ls.set('orb.cal',CAL);if(calDoc){try{await calDoc.set(CAL)}catch(e){toast('Calendar saved in this browser only')}}}
-function mergeEvents(list){const today=new Date(etParts(new Date()).date+'T00:00:00Z'),cut=new Date(today-7*864e5).toISOString().slice(0,10);
-  const ok=(Array.isArray(list)?list:[]).filter(x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&typeof x.event==='string'&&x.event.trim()).slice(0,300)
-    .map(x=>({date:x.date,time_et:/^\d{1,2}:\d{2}$/.test(x.time_et||'')?String(x.time_et).padStart(5,'0'):'',event:String(x.event).trim().slice(0,120),period:String(x.period||'').slice(0,30),forecast:String(x.forecast||'').slice(0,30),previous:String(x.previous||'').slice(0,30),impact:['high','medium','low','holiday'].includes(x.impact)?x.impact:'',actual:String(x.actual||'').slice(0,30)}));
-  const m=new Map(CAL.events.filter(x=>x.date>=cut).map(x=>[keyOf(x),x]));for(const x of ok)m.set(keyOf(x),x);
-  CAL={events:[...m.values()],read_at:etParts(new Date()).date+' '+fmtT('America/New_York',new Date())+' ET',source:'screenshot'};return ok.length}
-const PROMPT=src=>`${src} Times on that page are US Eastern Time. Today is ${etParts(new Date()).date} (Eastern); use it to work out the full date of each day heading. Extract every event row, including Fed speakers. Reply with only a JSON array, one object per row: {"date":"YYYY-MM-DD","time_et":"HH:MM" (24-hour, "" if no time is shown),"event":string,"period":string or "","forecast":string or "","previous":string or ""}. Example: [{"date":"2026-12-15","time_et":"08:30","event":"Empire State manufacturing survey","period":"Dec.","forecast":"5.0","previous":"18.7"}]. If it is not an economic calendar, reply [].`;
-const ERR={not_granted:'Claude access was declined for this page.',sampling_disabled:'Claude is not available for this account.',rate_limited:'Too many requests just now; try again in a minute.',image_rejected:'That image could not be read; try a PNG or JPEG screenshot.',invalid_json:'Could not read a table from it; try a clearer or tighter screenshot.',refused:'Claude declined this input.',images_unavailable:'Images cannot be sent from this view; paste the text instead.'};
-async function readCal(opts,src){$('calMsg').textContent='Reading the calendar… (uses your Claude usage)';$('shotB').disabled=$('calGo').disabled=true;
-  try{const out=await sample.json(PROMPT(src),Object.assign({modelTier:'default',cache:false},opts));
-    const n=mergeEvents(out);await saveCal();renderCal();$('calMsg').textContent=n?`Read ${n} events. Today's are in the session plan; check them against the page.`:'No events found in that input.';$('calWeek').open=n>0}
-  catch(e){$('calMsg').textContent=ERR[e?.code]||'Reading failed; try again.';if(['not_granted','sampling_disabled','not_declared','capability_disabled'].includes(e?.code)){$('shotB').hidden=true;$('calTxt').hidden=true}}
-  finally{$('shotB').disabled=$('calGo').disabled=false}}
-let maxImg=1;
-$('shotB').onclick=()=>$('shot').click();
-$('shot').addEventListener('change',()=>{const f=[...$('shot').files].slice(0,maxImg);$('shot').value='';if(f.length)readCal({images:f},'These images are screenshots of the MarketWatch U.S. economic calendar.')});
-$('calGo').onclick=()=>{const t=$('calPaste').value.trim();if(!t){toast('Paste the calendar text first');return}readCal({},'Below is text copied from the MarketWatch U.S. economic calendar.\n\n'+t.slice(0,20000)+'\n\n')};
-document.addEventListener('paste',ev=>{if($('v-terminal').hidden||!sample||$('shotB').hidden)return;const f=[...(ev.clipboardData?.files||[])].filter(x=>x.type.startsWith('image/')).slice(0,maxImg);if(f.length){ev.preventDefault();readCal({images:f},'This image is a screenshot of the MarketWatch U.S. economic calendar.')}});
-$('calList').addEventListener('click',async ev=>{const k=ev.target.dataset.k;if(!k)return;CAL.events=CAL.events.filter(x=>keyOf(x)!==k);await saveCal();renderCal()});
-$('calClear').onclick=async ev=>{if(ev.target.dataset.armed!=='1'){ev.target.dataset.armed='1';ev.target.textContent='Tap again to clear';setTimeout(()=>{ev.target.dataset.armed='';ev.target.textContent='Clear calendar'},3000);return}
-  CAL={events:[],read_at:''};await saveCal();renderCal();ev.target.dataset.armed='';ev.target.textContent='Clear calendar'};
-(async()=>{try{sample=await window.claude?.use?.('sample');if(!sample){$('calMsg').textContent='Reading screenshots needs Claude in the page: open the cockpit on claude.ai.';return}
-  $('calTxt').hidden=false;const lim=await sample.limits().catch(()=>null);
-  if(lim?.images){maxImg=lim.images.maxCount||1;$('shotB').hidden=false;$('shot').accept=lim.images.mediaTypes.join(',')}
-  else $('calMsg').textContent='Screenshots cannot be sent from this view; paste the calendar as text instead.';}catch(e){}})();
 
 /* ---------- terminal: simulated MNQ practice account ---------- */
 const R={rEnd:40,sigEnd:210,body:0.65,rAtr:0.10,stopR:1.5,tgtR:4,beAt:2,beTo:0.5,cancel:15,risk:175,maxq:3,start:50000,dd:2000,lock:50100,target:3000,comm:0.6};
@@ -1461,7 +1335,7 @@ function builtinMd(){const sec=document.querySelector('#v-rules .rd .rules'),h=d
   if(sec)for(const d of sec.children){L.push('## '+(d.querySelector('h3')?.textContent||''));d.querySelectorAll('li').forEach(li=>L.push('- '+li.textContent));L.push('')}return L.join('\n')}
 async function pkBuild(){const D=today(),root=`ORB_package_${D}/`,F=[],add=(n,d)=>F.push({name:root+n,data:d}),items=MR.items||[];
   const sim=rows.filter(isSim),man=rows.filter(r=>!isSim(r)),simCols=[...new Set(sim.flatMap(r=>Object.keys(r)))].filter(k=>!['drawings','sim'].includes(k));
-  const data={app:'orb-cockpit',kind:'orb-package',v:1,at:new Date().toISOString(),rules:MR,pine:PI,journal:rows,sim:A,draw:DR,cal:CAL,ticket:T,ict:ictCfg};
+  const data={app:'orb-cockpit',kind:'orb-package',v:1,at:new Date().toISOString(),rules:MR,pine:PI,journal:rows,sim:A,draw:DR,cal:CAL,ict:ictCfg};
   add('data/orb_package.json',JSON.stringify(data,null,1));
   add('strategies/builtin_orb_15m_atr.md',builtinMd());
   for(const r of items){add(`strategies/${fname(r,'.md')}`,genMd(r));add(`strategies/${fname(r,'.pine')}`,pineOf(r))}
@@ -1505,7 +1379,7 @@ $('pkI').onclick=()=>$('pkF').click();
 $('pkF').addEventListener('change',()=>{const f=$('pkF').files[0];$('pkF').value='';if(f)pkImport(f)});
 
 /* ---------- boot ---------- */
-setSide(T.side);dots();renderCal();route();
+renderCal();route();
 rows=ls.get('orb.journal',[]);renderJournal();
 $('store').textContent='Saved in this browser only until account storage connects.';
 (async()=>{try{
