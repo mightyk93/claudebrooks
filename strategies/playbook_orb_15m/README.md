@@ -87,3 +87,9 @@ User rules: 09:30–10:10 range, fade the first 5m close back inside after price
 that bar's body, 1R = 0.1 ATR(14), stop 1.5R, target 4R, +2R → stop +0.5R, $175 risk.
 865 trades, 42% wins, −$2.74/day, Sharpe −0.25, max DD −$6,122 (v0.8 breakout: −$2.66/day). Only helpful filter of 7 tried:
 require the sweep to reach ≥ 0.03 ATR beyond the edge (+$1.79/day, Sharpe 0.18, 164 trades/yr). Not validated.
+
+## ORB fade v0.10 (adopted 2026-12-15), script `strategies/playbook_shared/16_orb_fade_refine.py` (`V10`)
+v0.9 plus: push ≥ 0.06 ATR to arm; stop 0.02 ATR beyond the push extreme (skip if < 0.05 or > 0.30 ATR); target 1.5× stop;
+no breakeven; 1 MNQ (skip if > $175). In-sample: 403 trades, 45% wins, +$2.71/day, Sharpe 0.81, max DD −$883, all years positive.
+Validation (one run): 139 trades, −$0.75/day, Sharpe −0.16, max DD −$1,640 (v0.9: −$10.60/day). Better, still no proven edge.
+The stop change alone (keeping 4R target and BE) was worse than v0.9: Sharpe −0.47, max DD −$9,658.

@@ -1,6 +1,6 @@
 # params.yaml — all thresholds. Mirrors rules/rulebook.md. Do not edit without an approved CHANGELOG entry.
 # Tags: B = Brooks-stated, C = community proxy, G = my guess, MFFU = prop-firm rule
-version: "0.9"
+version: "0.10"
 frozen: false
 
 instrument:
@@ -81,24 +81,27 @@ s4_ema_trap:                  # testing (search 3)
   ema_touch_atr: 0.25         # G: signal bar low within this of EMA20 (or below)
   max_below_ema_atr: 0.5      # G: close further below EMA20 cancels (trend failed)
 
-orb_atr:                      # paper-trading candidate; v0.9 = failed-breakout FADE of the 09:30-10:10 range (user rules 2026-12-15)
+orb_atr:                      # paper-trading candidate; v0.10 = failed-breakout FADE of the 09:30-10:10 range (v0.9 user rules + refinement 2026-12-15)
   enabled: true
   atr_sessions: 14            # ATR = mean true range of the prior 14 completed RTH sessions
   range_start_et: "09:30"
   range_end_et: "10:10"       # range = high/low of the 5m bars 09:30-10:05
-  max_range_atr: null         # v0.9: range-width skip removed (was 0.27)
+  max_range_atr: null         # no range-width skip (removed v0.9)
+  min_sweep_atr: 0.06         # v0.10: a side arms only when a 5m bar trades >= 0.06 ATR beyond the range edge
   last_signal_close_et: "13:00"   # reclaim bar must close by 13:00
-  setup: fade_reclaim         # bar trades beyond the range, then the first 5m bar that CLOSES back inside (same bar counts) -> fade
+  setup: fade_reclaim         # after the sweep, the first 5m bar that CLOSES back inside (same bar counts) -> fade
   entry_body_frac: 0.65       # limit at 65% of the reclaim bar's body (open-close), measured from its close toward the broken edge
   entry_cancel_min: 15        # cancel unfilled limit after 15 min or if price reaches the target first (default, not user-stated)
-  r_atr: 0.10                 # 1R = 0.1 x ATR
-  stop_r: 1.5                 # stop 1.5R from entry
-  target_r: 4.0               # target 4R
-  breakeven_at_r: 2.0         # at +2R ...
-  breakeven_to_r: 0.5         # ... move the stop to +0.5R
-  kill_stale_bars: null       # v0.9: no other exit (was 3)
-  risk_usd: 175   # v0.8: paper only (v0.6 125, v0.7 150)
-  max_contracts: 3
+  stop_mode: sweep_extreme    # v0.10: stop beyond the sweep extreme (highest high / lowest low from first sweep to reclaim bar)
+  stop_buffer_atr: 0.02       # ... plus 0.02 ATR, rounded out to the tick
+  stop_min_atr: 0.05          # skip the setup if the stop is closer than 0.05 ATR (entry at/beyond the extreme)
+  stop_max_atr: 0.30          # skip the setup if the stop is wider than 0.30 ATR
+  target_x_stop: 1.5          # v0.10: target = 1.5 x stop distance (v0.9: 4R)
+  breakeven_at_r: null        # v0.10: no breakeven move (v0.9: +2R -> +0.5R)
+  breakeven_to_r: null
+  kill_stale_bars: null       # no other exit
+  risk_usd: 175               # max $ risk per trade (paper only); skip if 1 MNQ at the stop costs more
+  max_contracts: 1            # v0.10: always 1 MNQ (v0.9: up to 3)
   max_losses_per_day: 2
   stop_day_after_win: true
   day_loss_lock_usd: 240

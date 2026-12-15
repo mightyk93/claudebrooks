@@ -269,3 +269,6 @@ Script `strategies/playbook_shared/16_orb_fade_refine.py` (grid 3a8834d475, 324 
   and the 65% body (0.5 / 0.8 → 0.34 / 0.41).
 - Validation 2025–mid-2026 (one run, config 4144ac4835): candidate 139 trades, −$0.75/day, Sharpe −0.16, max DD −$1,640
   (2025 +$696, 2026 −$971) vs v0.9 −$10.60/day, Sharpe −1.11, max DD −$4,540. Better than v0.9, still no edge. Holdout untouched.
+- Adopted as rules v0.10 (user, 2026-12-15) after a second check: the stop change alone (keep 4R target, +2R → +0.5R BE,
+  risk-sized up to 3) was worse than v0.9 in-sample: 754 trades, 32% wins, −$5.32/day, Sharpe −0.47, max DD −$9,658.
+  Stop fix + 1.5× target + 1 MNQ without the 0.06 push filter: Sharpe 0.16, max DD −$1,200.

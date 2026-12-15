@@ -120,6 +120,7 @@ P11 = _load_module("strategies/playbook_shared/11_playbook_backtest.py", "11_pla
 M12 = _load_module("strategies/playbook_shared/12_playbook_v2_management.py", "12_playbook_v2_management")
 B13 = _load_module("strategies/playbook_shared/13_orb_atr.py", "13_orb_atr")
 B15 = _load_module("strategies/playbook_shared/15_orb_fade_v09.py", "15_orb_fade_v09")
+B16 = _load_module("strategies/playbook_shared/16_orb_fade_refine.py", "16_orb_fade_refine")
 _news = pd.read_csv("config/news_calendar.csv", parse_dates=["ts"])
 FOMC = {pd.Timestamp(x).tz_convert(ET).date() for x, e in zip(_news.ts, _news.event) if e.startswith("FOMC")}
 
@@ -146,13 +147,13 @@ def run_orb_atr(split, risk=125.0):
     return _pb_frame(t, days)
 
 
-def run_orb_fade(split, risk=175.0):
-    """15_orb_fade_v09.py BASE: 09:30-10:10 range, fade a 5m close back inside, limit at 65% of the body,
-    1R = 0.1 ATR, stop 1.5R / target 4R / +2R -> stop +0.5R, size min(3, $risk / stop$)."""
+def run_orb_fade(split):
+    """16_orb_fade_refine.py V10 (rules v0.10): 09:30-10:10 range, push >= 0.06 ATR then 5m close back inside -> fade,
+    limit at 65% of the body, stop 0.02 ATR beyond the push extreme, target 1.5x stop, no BE, 1 MNQ (skip if > $175)."""
     rth, atr = B15.prep(RAW[split]); news, fomc = B15.news_times()
     days = [d for d in sorted(set(rth.index.date)) if np.isfinite(atr.get(d, np.nan))]
-    t = B15.run(rth, atr, dict(B15.BASE, risk=risk), news, fomc)
-    return t[["date", "usd", "r"]].rename(columns={"r": "r_net"}).reset_index(drop=True), len(days)
+    t = B16.run(B16.prep_days(rth, atr, news, fomc), B16.V10)
+    return t[["date", "usd"]].reset_index(drop=True), len(days)
 
 
 def run_orb_fixed(split):
@@ -291,12 +292,13 @@ STRATS = [
                 "target 0.16 ATR, BE at +0.08 ATR, 15-min kill; size min(3, $175/stop) (v0.8 paper risk); 1 win / 2 losses / -$240 per day",
          run=lambda sp: run_orb_atr(sp, risk=175.0), val=False,
          doc={"in_sample": dict(trades=491, win_rate=0.267, usd_per_day=-2.66, max_dd_usd=-4142)}),
-    dict(key="orb_fade", name="ORB fade v0.9 (09:30-10:10 range)", source="User playbook", status="Paper trading",
-         config="Range 09:30-10:10; price trades beyond, first 5m close back inside (by 13:00) -> fade; limit at 65% of "
-                "that bar's body, cancel 15 min; 1R = 0.1 ATR(14), stop 1.5R, target 4R, at +2R stop to +0.5R; "
-                "size min(3, $175/stop); 1 win / 2 losses / -$240 per day",
-         run=lambda sp: run_orb_fade(sp, risk=175.0), val=False,
-         doc={"in_sample": dict(trades=865, win_rate=0.42, usd_per_day=-2.74)}),
+    dict(key="orb_fade", name="ORB fade v0.10 (09:30-10:10 range)", source="User playbook", status="Paper trading",
+         config="Range 09:30-10:10; push >= 0.06 ATR beyond, first 5m close back inside (by 13:00) -> fade; limit at 65% of "
+                "that bar's body, cancel 15 min; stop 0.02 ATR beyond the push extreme (skip if < 0.05 or > 0.30 ATR), "
+                "target 1.5x stop, no BE; 1 MNQ, skip if > $175; 1 win / 2 losses / -$240 per day",
+         run=run_orb_fade, val=True,
+         doc={"in_sample": dict(trades=403, usd_per_day=2.71, max_dd_usd=-883),
+              "validation": dict(trades=139, usd_per_day=-0.75, max_dd_usd=-1640)}),
     dict(key="orb_fixed", name="ORB fixed points + BE + kill", source="User playbook", status="Break-even",
          config="ORB option A, range <= 65 pts, stop 20 / target 40 pts, 3 MNQ, BE at +20, 15-min kill; "
                 "1 win and done, lock at -$120 or 3 losses",

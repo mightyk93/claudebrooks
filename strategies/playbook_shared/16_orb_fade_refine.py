@@ -96,7 +96,10 @@ def run(DAYS, P, diag=None):
                 diag.append(dict(inside=(ent - dirn * 1.5 * R - sweep_ext) * dirn > 0))
             q = int(min(1 if P["size"] == "one" else P["maxq"], np.floor(P["risk"] / (sd * PV))))   # never above $risk
             if q < 1: continue
-            stop, tgt = ent - dirn * sd, ent + dirn * P["k"] * sd
+            stop = ent - dirn * sd
+            tgt = ent + dirn * (P["tgt_r"] * R if P.get("tgt_r") else P["k"] * sd)      # tgt_r: target in R (v0.10)
+            be_trig = P["be_at_r"] * R if P.get("tgt_r") else P["be_at"] * sd
+            be_new = P["be_to_r"] * R if P.get("tgt_r") else P["be_to"] * sd
             i0 = int(np.searchsorted(mins, close_m)); fill = None
             for i in range(i0, min(len(mins), i0 + P["cancel_min"])):
                 if mins[i] >= flat: break
@@ -112,8 +115,8 @@ def run(DAYS, P, diag=None):
                 if i == fill: continue
                 if (l[i] <= tgt - TICK) if dirn < 0 else (h[i] >= tgt + TICK):
                     exit_px, why = tgt, "target"; break
-                if P["be"] and not be and ((dirn < 0 and l[i] <= ent - P["be_at"] * sd) or (dirn > 0 and h[i] >= ent + P["be_at"] * sd)):
-                    st = ent + dirn * P["be_to"] * sd; be = True
+                if P["be"] and not be and ((dirn < 0 and l[i] <= ent - be_trig) or (dirn > 0 and h[i] >= ent + be_trig)):
+                    st = ent + dirn * be_new; be = True
             if exit_px is None: exit_px, why = c[-1] - dirn * slip, "flat"
             usd = q * ((exit_px - ent) * dirn * PV - COST)
             pnl += usd; wins += usd > 0; losses += usd <= 0; busy_until = mins[i] + 1
@@ -139,6 +142,8 @@ def _one(ch):
     return dict(**ch, FIT=stats(tt, _fit), TEST=stats(tt, _test), ALL=stats(tt, _days))
 
 
+V10_STOP_ONLY = dict(V09, stop="sw2", tgt_r=4.0, be=True, be_at_r=2.0, be_to_r=0.5)   # tested, rejected: worse
+V10 = dict(V09, stop="sw2", k=1.5, be=False, sweep=0.06, side=0, size="one")   # adopted v0.10 (user, 2026-12-15)
 GRID = dict(stop=["r15", "sw2", "sw5"], k=[1.5, 2.0, 3.0], be=[False, True], sweep=[0.0, 0.03, 0.06],
             side=[0, 1, -1], size=["risk", "one"])
 rth, atr = B15.prep(load_ohlcv("data/in_sample/mnq_1m.parquet")); _news, _fomc = B15.news_times()

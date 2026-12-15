@@ -3,7 +3,7 @@
 A rules engine and research lab for intraday **MNQ (Micro E-mini Nasdaq-100) futures** on the 5-minute chart.
 Code finds the setups and Claude helps test and journal them. **A human places every order.** Claude never sizes live trades or places orders.
 
-> **Status (2026-12-15): no strategy has a proven edge after costs.** The ORB is being **paper traded** (rules v0.9, fade version) as a forward test. Do not pay for an evaluation until the paper checkpoint passes.
+> **Status (2026-12-15): no strategy has a proven edge after costs.** The ORB is being **paper traded** (rules v0.10, fade version) as a forward test. Do not pay for an evaluation until the paper checkpoint passes.
 
 ## Objective
 - Small, steady days: **+$50 to $200 a day**, sized up to 10 MNQ (= 1 NQ) once an edge is proven. Right now the size is 1–3 MNQ.
@@ -13,26 +13,25 @@ Code finds the setups and Claude helps test and journal them. **A human places e
 ## Current plan: paper trade the ORB
 | Item | Where |
 |---|---|
-| Rules (v0.9) | `rules/rulebook.md` §3b, numbers in `rules/params.yaml` (`orb_atr`) |
+| Rules (v0.10) | `rules/rulebook.md` §3b, numbers in `rules/params.yaml` (`orb_atr`) |
 | Cockpit: **Terminal** (replay sim of MNQ 1m/5m/15m, 1–3 MNQ ticket with $ and R on SL/TP, drawing tools, ORB and ICT indicators, MFFU drawdown and target meters) · **Journal** (TradingView Paper Trading CSV import, sim trades with their drawings) · **Rules** (built-in ORB plus your own six-step strategies) · **Strategies** (every tested strategy with win rate, avg P/L, max loss per trade, max drawdown, RR, Sharpe and trades per week; filters; validate and Pine Script per strategy) · **Commands** (import TradingView Pine indicators) · **Quick Guide** · **ORB package** export / **Import ORB** | [ORB Cockpit](https://claude.ai/artifact/XBH8uS2KkwEhUduE8YotQN) (source `docs/orb_cockpit.html`) |
 | TradingView indicators: levels and alerts only | `tradingview/orb_atr.pine` (ORB) · `tradingview/ict_fvg_silver_bullet.pine` (ICT, research; rejected) |
 | New to the cockpit? | [Quick Guide](docs/quick_guide.md): 8 steps from idea to tested strategy (also a tab in the cockpit) |
 | News | ShowMyTrades USD calendar, refreshed every weekday at 08:45 ET (kept in the cockpit db and the ORB package; the live-session panel was removed 2026-12-15) (`src/brooks/paper/calendar_fetch.py`) |
 | Command-line helper | `python -m brooks.paper plan|manage|log|summary`, guide: `docs/paper_trading_orb.md` |
 
-**ORB rules in one breath (v0.9, fade):**
-- The range is the 09:30–10:10 ET high and low. No width skip. 1R = 0.1 × ATR(14 RTH sessions).
-- When price trades beyond the range, wait for the first 5m bar that closes back inside (by 13:00 ET), then fade it: broke above → short, broke below → long.
+**ORB rules in one breath (v0.10, fade):**
+- The range is the 09:30–10:10 ET high and low. No width skip. ATR = ATR(14 RTH sessions).
+- Wait for a push of at least 0.06 × ATR beyond the range, then the first 5m bar that closes back inside (by 13:00 ET). Fade it: broke above → short, broke below → long.
 - Limit order at 65% of that bar's body (open–close, no wick), back toward the broken edge; cancel after 15 min.
-- Stop 1.5R, target 4R; at +2R move the stop to +0.5R. No other exit.
-- Size min(3, floor($175 ÷ stop $)). One win and done; stop after 2 losses or −$240.
-- Backtest (in-sample 2021–24): 865 trades, 42% wins, −$2.74/day, Sharpe −0.25. Not an edge yet: paper only.
+- Stop 0.02 × ATR beyond the push's extreme (skip if under 0.05 or over 0.30 ATR from entry); target 1.5 × the stop. No breakeven move.
+- 1 MNQ; skip if the stop costs more than $175. One win and done; stop after 2 losses or −$240.
+- Backtest: in-sample 2021–24 ~100 trades/yr, 45% wins, +$2.71/day, Sharpe 0.81, max DD −$883; validation 2025–26 −$0.75/day, max DD −$1,640. Not a proven edge: paper only.
 
 ### Daily checklist (09:30–13:00 ET = 22:30–02:00 SGT)
 - [ ] Before the open: check the news calendar (FOMC, CPI, NFP). FOMC day: no entries after 13:30.
-- [ ] 10:10: the range is set. Note ATR and 1R. If the stop (1.5R) costs more than $175 for 1 MNQ, it is a no-trade day.
-- [ ] Setup alert fires: place the limit in TradingView Paper Trading at the price on the label, with its stop and target. Cancel it after 15 min if not filled.
-- [ ] At +2R: move the stop to +0.5R.
+- [ ] 10:10: the range is set. Note ATR; a setup needs a push ≥ 0.06 ATR past the edge.
+- [ ] Setup alert fires: place the 1 MNQ limit in TradingView Paper Trading at the price on the label, with its stop and target (skip if the label says size 0). Cancel it after 15 min if not filled. No breakeven move.
 - [ ] After: export Balance history from TradingView Paper Trading and import it in the cockpit Journal; log no-trade days with the form. Copy the CSV to `journal/paper_orb.csv` weekly.
 
 ### Checkpoint after 60 paper trades

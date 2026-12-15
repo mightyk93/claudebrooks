@@ -13,7 +13,7 @@ Cockpit: https://claude.ai/artifact/XBH8uS2KkwEhUduE8YotQN (also the **Quick Gui
    Already have an indicator in TradingView? Export it as a .pine file and drop it in the same box.
 5. **Pick what to test.** Open **Terminal** and tick the indicators you want. Tick **Pause on … signal** to stop the replay at every signal.
 6. **Replay a random day.** Press **Random replay**, then **Play**. 0.5x, 1x and 5x set the speed; 1m, 5m and 15m under MNQ change the timeframe.
-7. **Trade it.** Pick 1–3 contracts and press **Buy market** or **Sell market**. The stop and target show in $ and R. On an ORB setup, press **Place ORB limit order** (it cancels itself after 15 min). Use **Stop to breakeven** (moves the stop to +0.5R) and **Flatten** to manage the trade. The ATR gauge shows how much of the day's ATR(14) range is used (0 to 1).
+7. **Trade it.** Pick 1–3 contracts and press **Buy market** or **Sell market**. The stop and target show in $ and R. On an ORB setup, press **Place ORB limit order** (it cancels itself after 15 min). Use **Flatten** if needed (**Stop to breakeven** is a manual tool, not an ORB rule). The ATR gauge shows how much of the day's ATR(14) range is used (0 to 1).
 8. **Repeat 6–7 until you make +$3,000**, the MFFU Pro 50K profit target. Every sim trade is logged in **Journal** with your drawings.
 
 **Pass or fail:** if your balance drops through the $2,000 trailing drawdown, the evaluation fails: the strategy is not good enough yet. Change it under Rules and start again.
