@@ -1,5 +1,5 @@
-"""Paper-trading ORB fade advisor (rules v0.9, `orb_atr` in params.yaml, rulebook §3b). Deterministic.
-A human places every order. Reference mechanics: strategies/playbook_shared/15_orb_fade_v09.py.
+"""Paper-trading ORB fade advisor (rules v0.10, `orb_atr` in params.yaml, rulebook §3b). Deterministic.
+A human places every order. Reference mechanics: strategies/playbook_shared/16_orb_fade_refine.py (config V10).
 
 Input: OHLC bars CSV (1-min or 5-min; TradingView/Tradovate export). Time column: unix seconds (UTC), ISO with
 offset, or naive (treated as America/New_York). Bars still forming at `now` are dropped (closed bars only).
@@ -52,6 +52,11 @@ def _q(x: float) -> float:
     return round(x / TICK) * TICK
 
 
+def _out(pts: float) -> float:
+    """Round a distance OUT (away from entry) to the tick."""
+    return float(np.ceil(round(pts / TICK, 9)) * TICK)
+
+
 def daily_atr(b5: pd.DataFrame, today: dt.date, n: int) -> float | None:
     """Mean true range of the prior n completed RTH sessions (today's bars never used)."""
     et = b5.index.tz_convert(ET); m = et.hour * 60 + et.minute
@@ -65,27 +70,26 @@ def daily_atr(b5: pd.DataFrame, today: dt.date, n: int) -> float | None:
 
 @dataclass
 class Signal:
-    side: int                         # +1 LONG (broke below, reclaimed), -1 SHORT (broke above, reclaimed)
+    side: int                         # +1 LONG (swept below, reclaimed), -1 SHORT (swept above, reclaimed)
     reclaim_close: pd.Timestamp       # close time of the reclaim bar (UTC)
     bar_open: float
     bar_close: float
+    sweep_ext: float                  # highest high (short) / lowest low (long) from the first sweep bar to the reclaim bar
     limit: float
     stop: float
     target: float
-    be_trigger: float
-    be_stop: float
+    stop_pts: float                   # entry -> stop, rounded out to the tick
+    target_pts: float
+    qty: int
     cancel_at: pd.Timestamp           # limit cancel time (UTC)
-    order_status: str = "pending"     # pending | traded_through | cancelled_target | expired (5m-bar estimate)
+    skip: str | None = None           # reason the setup is not traded (stop too close / too wide / size 0)
+    order_status: str = "pending"     # pending | traded_through | cancelled_target | expired | skipped (5m-bar estimate)
 
 
 @dataclass
 class Plan:
     date: dt.date
     atr: float
-    R: float                          # 1R in points
-    stop_pts: float
-    target_pts: float
-    qty: int
     status: str = "no_range_yet"      # no_range_yet | waiting | signal | no_signal_window_closed
     orh: float | None = None
     orl: float | None = None
@@ -97,15 +101,29 @@ class Plan:
         return self.signals[-1] if self.signals else None
 
 
-def levels(side: int, bar_open: float, bar_close: float, R: float, o: dict) -> dict:
-    """Limit / stop / target / BE prices for a reclaim bar (side = trade direction)."""
-    ent = _q(bar_close - side * o["entry_body_frac"] * abs(bar_open - bar_close))
-    return dict(limit=ent, stop=_q(ent - side * o["stop_r"] * R), target=_q(ent + side * o["target_r"] * R),
-                be_trigger=_q(ent + side * o["breakeven_at_r"] * R), be_stop=_q(ent + side * o["breakeven_to_r"] * R))
-
-
 def size(stop_pts: float, o: dict) -> int:
     return int(min(o["max_contracts"], np.floor(o["risk_usd"] / (stop_pts * PV)))) if stop_pts > 0 else 0
+
+
+def target_from(side: int, entry: float, stop: float, o: dict) -> float:
+    """Target = target_x_stop x the stop distance from entry, rounded out to the tick."""
+    return entry + side * _out(o["target_x_stop"] * abs(entry - stop))
+
+
+def levels(side: int, bar_open: float, bar_close: float, sweep_ext: float, atr: float, o: dict) -> dict:
+    """Limit / stop / target / size for a reclaim bar (side = trade direction) and the skip reason, if any."""
+    ent = _q(bar_close - side * o["entry_body_frac"] * abs(bar_open - bar_close))
+    sd = _out((sweep_ext - side * o["stop_buffer_atr"] * atr - ent) * -side)      # entry -> beyond-extreme stop
+    stop = ent - side * sd
+    tgt = target_from(side, ent, stop, o)
+    qty, skip = size(sd, o), None
+    if sd < o["stop_min_atr"] * atr:
+        skip = f"stop {sd:.2f} pts < {o['stop_min_atr']:g} ATR ({o['stop_min_atr'] * atr:.2f} pts): entry at/beyond the sweep extreme"
+    elif sd > o["stop_max_atr"] * atr:
+        skip = f"stop {sd:.2f} pts > {o['stop_max_atr']:g} ATR ({o['stop_max_atr'] * atr:.2f} pts): too wide"
+    elif qty < 1:
+        skip = f"size 0: stop ${sd * PV:.0f} > risk ${o['risk_usd']:.0f}"
+    return dict(limit=ent, stop=stop, target=tgt, stop_pts=sd, target_pts=abs(tgt - ent), qty=qty, skip=skip)
 
 
 def _order_status(sig: Signal, after: pd.DataFrame) -> tuple[str, int | None]:
@@ -123,22 +141,18 @@ def _order_status(sig: Signal, after: pd.DataFrame) -> tuple[str, int | None]:
     return "pending", None
 
 
-def _walk(bars: pd.DataFrame, side: int, fill: float, R: float, o: dict) -> tuple[str, int | None, float, bool]:
-    """Walk closed 5m bars from the fill bar: on the fill bar only the stop counts; then stop, target, BE move
-    (in that order, like the backtest). Returns (event 'stop'|'be'|'target'|'open', bar position, stop, be_moved)."""
-    tgt = _q(fill + side * o["target_r"] * R)
-    be_trig, be_stop = _q(fill + side * o["breakeven_at_r"] * R), _q(fill + side * o["breakeven_to_r"] * R)
-    st, be = _q(fill - side * o["stop_r"] * R), False
+def _walk(bars: pd.DataFrame, side: int, stop: float, target: float) -> tuple[str, int | None]:
+    """Walk closed 5m bars from the fill bar: on the fill bar only the stop counts; then stop before target
+    (target must trade through by a tick), like the backtest. No breakeven move.
+    Returns (event 'stop'|'target'|'open', bar position)."""
     for i in range(len(bars)):
         b = bars.iloc[i]
-        if (side > 0 and b.low <= st) or (side < 0 and b.high >= st):
-            return ("be" if be else "stop"), i, st, be
+        if (side > 0 and b.low <= stop) or (side < 0 and b.high >= stop):
+            return "stop", i
         if i == 0: continue
-        if (side > 0 and b.high >= tgt + TICK) or (side < 0 and b.low <= tgt - TICK):
-            return "target", i, st, be
-        if not be and ((side > 0 and b.high >= be_trig) or (side < 0 and b.low <= be_trig)):
-            st, be = be_stop, True
-    return "open", None, st, be
+        if (side > 0 and b.high >= target + TICK) or (side < 0 and b.low <= target - TICK):
+            return "target", i
+    return "open", None
 
 
 def plan_today(b5: pd.DataFrame, today: dt.date, p: dict, atr: float | None = None, fomc: bool = False) -> Plan:
@@ -147,13 +161,11 @@ def plan_today(b5: pd.DataFrame, today: dt.date, p: dict, atr: float | None = No
     atr = atr or daily_atr(b5, today, o["atr_sessions"])
     if atr is None:
         raise ValueError(f"Need {o['atr_sessions'] + 1}+ prior RTH sessions in the file, or pass --atr")
-    R = o["r_atr"] * atr
-    sd, td = o["stop_r"] * R, o["target_r"] * R
-    pl = Plan(today, atr, R, sd, td, size(sd, o))
-    if pl.qty < 1:
-        pl.notes.append(f"size 0: stop ${sd * PV:.0f} > risk ${o['risk_usd']:.0f} (1 MNQ). No trade today.")
     if o.get("max_range_atr"):
-        raise ValueError("max_range_atr is set in params but v0.9 has no range-width skip; update orb.py with the rule")
+        raise ValueError("max_range_atr is set in params but v0.10 has no range-width skip; update orb.py with the rule")
+    if o.get("breakeven_at_r") or o.get("kill_stale_bars") or o.get("stop_mode") != "sweep_extreme":
+        raise ValueError("params orb_atr has a breakeven / stale-bar exit or a stop mode v0.10 does not have; update orb.py")
+    pl = Plan(today, atr)
     et = b5.index.tz_convert(ET); m = et.hour * 60 + et.minute
     rs, re_, last = _hm(o["range_start_et"]), _hm(o["range_end_et"]), _hm(o["last_signal_close_et"])
     day = b5[(et.date == today) & (m >= rs) & (m < 960)]
@@ -165,7 +177,9 @@ def plan_today(b5: pd.DataFrame, today: dt.date, p: dict, atr: float | None = No
     pl.status = "waiting"
     if fomc:
         pl.notes.append(f"FOMC day: no entries after {o['fomc_no_entry_after_et']}, flat by {o['fomc_flat_et']}.")
-    armed = {1: False, -1: False}                              # 1 = traded above the range (-> short)
+    sweep = o["min_sweep_atr"] * atr - 1e-9                    # "at least" (tolerance for float noise only)
+    armed = {1: False, -1: False}                              # 1 = swept above the range (-> short)
+    ext = {1: -np.inf, -1: np.inf}                             # sweep extreme since the side armed
     busy_until = None                                          # earlier order/position blocks new ones
     wins = losses = 0
     for j in np.flatnonzero(dm >= re_):
@@ -173,25 +187,32 @@ def plan_today(b5: pd.DataFrame, today: dt.date, p: dict, atr: float | None = No
         if close_m > last: break
         if wins >= 1 or losses >= o["max_losses_per_day"]: break
         b = day.iloc[j]
-        if b.high > pl.orh: armed[1] = True
-        if b.low < pl.orl: armed[-1] = True
+        if b.high - pl.orh >= sweep: armed[1] = True
+        if pl.orl - b.low >= sweep: armed[-1] = True
+        if armed[1]: ext[1] = max(ext[1], float(b.high))
+        if armed[-1]: ext[-1] = min(ext[-1], float(b.low))
         if not (pl.orl < b.close < pl.orh) or not (armed[1] or armed[-1]):
             continue
-        both = armed[1] and armed[-1]
-        armed = {1: False, -1: False}                          # a side re-arms only after a new cross
+        both, up, sweep_ext = armed[1] and armed[-1], armed[1], ext[1] if armed[1] else ext[-1]
+        armed = {1: False, -1: False}                          # a side re-arms only after a new sweep
+        ext = {1: -np.inf, -1: np.inf}
         if both:
-            pl.notes.append(f"Reclaim bar {_tf(close_m)} after crosses on both sides: ambiguous, skipped.")
+            pl.notes.append(f"Reclaim bar {_tf(close_m)} after sweeps on both sides: ambiguous, skipped.")
             continue
         rc = day.index[j] + BAR
         if busy_until is not None and rc <= busy_until:
             pl.notes.append(f"Reclaim bar {_tf(close_m)} ignored: earlier order or position still working (5m estimate).")
             continue
-        side = -1 if _broke_above(day, j, pl.orh, pl.orl) else 1
-        lv = levels(side, float(b.open), float(b.close), R, o)
-        sig = Signal(side, rc, float(b.open), float(b.close), cancel_at=rc + pd.Timedelta(minutes=o["entry_cancel_min"]), **lv)
+        side = -1 if up else 1
+        lv = levels(side, float(b.open), float(b.close), sweep_ext, atr, o)
+        sig = Signal(side, rc, float(b.open), float(b.close), sweep_ext,
+                     cancel_at=rc + pd.Timedelta(minutes=o["entry_cancel_min"]), **lv)
+        pl.signals.append(sig)
+        if sig.skip:                                           # not traded: keep watching for the next sweep
+            sig.order_status = "skipped"
+            continue
         after = day.iloc[j + 1:]
         sig.order_status, k = _order_status(sig, after)
-        pl.signals.append(sig)
         if sig.order_status == "pending":
             busy_until = sig.cancel_at
         elif sig.order_status == "expired":
@@ -199,12 +220,12 @@ def plan_today(b5: pd.DataFrame, today: dt.date, p: dict, atr: float | None = No
         elif sig.order_status == "cancelled_target":
             busy_until = after.index[k] + BAR
         else:                                                  # traded through: follow the trade
-            ev, i, _, _ = _walk(after.iloc[k:], side, sig.limit, R, o)
+            ev, i = _walk(after.iloc[k:], side, sig.stop, sig.target)
             if ev == "open":
                 busy_until = pd.Timestamp.max.tz_localize("UTC")
             else:
                 busy_until = after.index[k + i] + BAR
-                wins += ev == "target" or (ev == "be" and o["breakeven_to_r"] > 0)
+                wins += ev == "target"
                 losses += ev == "stop"
                 sig.order_status = f"filled, exited {ev} at {after.index[k + i].tz_convert(ET) + BAR:%H:%M} (5m estimate)"
     if pl.signals:
@@ -214,69 +235,64 @@ def plan_today(b5: pd.DataFrame, today: dt.date, p: dict, atr: float | None = No
     return pl
 
 
-def _broke_above(day: pd.DataFrame, j: int, orh: float, orl: float) -> bool:
-    """Which edge was crossed most recently (only one side is armed when this is called)."""
-    for k in range(j, -1, -1):
-        b = day.iloc[k]
-        if b.high > orh: return True
-        if b.low < orl: return False
-    raise AssertionError("reclaim without a cross")
-
-
 def _usd(pts: float, qty: int) -> str:
     v = pts * PV * qty
     return f"{'+' if v >= 0 else '−'}${abs(v):,.0f}"
 
 
-def _r(x: float) -> str:
-    return f"{'+' if x >= 0 else '−'}{abs(x):g}R"
-
-
 def alert_text(pl: Plan, p: dict) -> str:
     o = p["orb_atr"]; tf = lambda t: t.tz_convert(ET).strftime("%H:%M")
-    L = [f"ORB fade v0.9 paper | {pl.date} | ATR{o['atr_sessions']} {pl.atr:.1f} pts | 1R = {pl.R:.2f} pts "
-         f"(stop {pl.stop_pts:.2f}, target {pl.target_pts:.2f}) | size {pl.qty} MNQ"]
+    L = [f"ORB fade v0.10 paper | {pl.date} | ATR{o['atr_sessions']} {pl.atr:.1f} pts | min sweep "
+         f"{o['min_sweep_atr'] * pl.atr:.2f} pts | stop allowed {o['stop_min_atr'] * pl.atr:.2f}–{o['stop_max_atr'] * pl.atr:.2f} pts"]
     if pl.orh is not None:
-        L.append(f"Range {o['range_start_et']}–{o['range_end_et']}: {pl.orl:.2f} – {pl.orh:.2f} ({pl.orh - pl.orl:.2f} pts)")
+        L.append(f"Range {o['range_start_et']}–{o['range_end_et']}: {pl.orl:.2f} – {pl.orh:.2f} ({pl.orh - pl.orl:.2f} pts) | "
+                 f"arms above {pl.orh + o['min_sweep_atr'] * pl.atr:.2f} / below {pl.orl - o['min_sweep_atr'] * pl.atr:.2f}")
     msg = {"no_range_yet": f"Range not complete yet (needs the bars to {o['range_end_et']} closed).",
-           "waiting": f"Waiting for a bar beyond the range and a 5m close back inside (reclaim bars closing by {o['last_signal_close_et']}).",
+           "waiting": f"Waiting for a sweep ≥ {o['min_sweep_atr']:g} ATR beyond the range and a 5m close back inside "
+                      f"(reclaim bars closing by {o['last_signal_close_et']}).",
            "no_signal_window_closed": "Setup window closed with no reclaim. NO TRADE TODAY."}.get(pl.status)
     if msg: L.append(msg)
     for k, s in enumerate(pl.signals):
         latest = k == len(pl.signals) - 1
         side = "LONG" if s.side > 0 else "SHORT"; edge = "low" if s.side > 0 else "high"
         if not latest:
-            L.append(f"Earlier reclaim {side} at {tf(s.reclaim_close)} (limit {s.limit:.2f}, {s.order_status}). "
-                     f"One order/position at a time: ignore the newer one if that trade is still open; day limits apply.")
+            L.append(f"Earlier reclaim {side} at {tf(s.reclaim_close)} (limit {s.limit:.2f}, "
+                     f"{'skipped: ' + s.skip if s.skip else s.order_status}). One order/position at a time; day limits apply.")
             continue
-        q = pl.qty
-        L += [f"SIGNAL: {side} — reclaim bar closed {tf(s.reclaim_close)} ET back inside after trading beyond the range {edge} "
-              f"(open {s.bar_open:.2f}, close {s.bar_close:.2f}). Order status (5m estimate): {s.order_status}.",
-              f"  LMT {s.limit:.2f}  ({o['entry_body_frac']:.0%} of body from close); cancel at {tf(s.cancel_at)} ET or if price reaches TP first",
-              f"  SL  {s.stop:.2f}  {_usd(-abs(s.stop - s.limit), q)} ({_r(-o['stop_r'])})",
-              f"  TP  {s.target:.2f}  {_usd(abs(s.target - s.limit), q)} ({_r(o['target_r'])})",
-              f"  BE  at {s.be_trigger:.2f} ({_r(o['breakeven_at_r'])}) → move SL to {s.be_stop:.2f} ({_r(o['breakeven_to_r'])}, "
-              f"{_usd(abs(s.be_stop - s.limit), q)})",
-              (f"  Contracts {q} MNQ (min({o['max_contracts']}, floor(${o['risk_usd']:.0f} / ${pl.stop_pts * PV:.0f}))). "
-               if q >= 1 else f"  size 0: stop ${pl.stop_pts * PV:.0f} > risk ${o['risk_usd']:.0f}. NO TRADE. "),
-              f"  No other exit. Flat by {o['flat_et']} ET. One win and done; stop after {o['max_losses_per_day']} losses "
-              f"or −${o['day_loss_lock_usd']} on the day. You place the order manually."]
+        L.append(f"SIGNAL: {side} — reclaim bar closed {tf(s.reclaim_close)} ET back inside after sweeping the range {edge} "
+                 f"(open {s.bar_open:.2f}, close {s.bar_close:.2f}). Sweep extreme {s.sweep_ext:.2f}.")
+        if s.skip:
+            L.append(f"  SKIP: {s.skip}. NO TRADE on this setup (LMT would be {s.limit:.2f}, SL {s.stop:.2f}). "
+                     f"Keep watching for a new sweep until {o['last_signal_close_et']}.")
+        else:
+            q = s.qty
+            L += [f"  Order status (5m estimate): {s.order_status}.",
+                  f"  LMT {s.limit:.2f}  ({o['entry_body_frac']:.0%} of body from close); cancel at {tf(s.cancel_at)} ET or if price reaches TP first",
+                  f"  SL  {s.stop:.2f}  {s.stop_pts:.2f} pts, {_usd(-s.stop_pts, q)} (sweep extreme {s.sweep_ext:.2f} + {o['stop_buffer_atr']:g} ATR, rounded out)",
+                  f"  TP  {s.target:.2f}  {s.target_pts:.2f} pts, {_usd(s.target_pts, q)} ({o['target_x_stop']:g} × stop)",
+                  f"  $ for 1 MNQ: risk {_usd(-s.stop_pts, 1)}, reward {_usd(s.target_pts, 1)}",
+                  f"  Size {q} MNQ (min({o['max_contracts']}, floor(${o['risk_usd']:.0f} / ${s.stop_pts * PV:.0f}))).",
+                  f"  No breakeven move, no other exit. Flat by {o['flat_et']} ET. One win and done; stop after "
+                  f"{o['max_losses_per_day']} losses or −${o['day_loss_lock_usd']} on the day. You place the order manually."]
     L += [f"Note: {n}" for n in pl.notes]
     return "\n".join(L)
 
 
-def manage_advice(b5: pd.DataFrame, side: int, fill: float, entry_ts: pd.Timestamp, R: float, o: dict) -> str:
-    """Advice from CLOSED 5m bars since entry (bar containing the entry counts; on it only the stop is checked)."""
+def manage_advice(b5: pd.DataFrame, side: int, fill: float, entry_ts: pd.Timestamp, stop: float, o: dict,
+                  target: float | None = None) -> str:
+    """Advice from CLOSED 5m bars since entry (bar containing the entry counts; on it only the stop is checked).
+    stop = the SL from the plan; target defaults to target_x_stop x |fill - stop| from the fill, rounded out."""
+    if (stop - fill) * side >= 0:
+        raise ValueError(f"stop {stop:.2f} is on the wrong side of the fill {fill:.2f}")
+    tgt = target if target is not None else target_from(side, fill, stop, o)
     bars = b5[b5.index + BAR > entry_ts]
-    tgt = _q(fill + side * o["target_r"] * R)
-    be_trig, be_stop = _q(fill + side * o["breakeven_at_r"] * R), _q(fill + side * o["breakeven_to_r"] * R)
-    ev, i, st, be = _walk(bars, side, fill, R, o)
-    if ev != "open":
+    ev, i = _walk(bars, side, stop, tgt)
+    if ev == "target":
         t = (bars.index[i] + BAR).tz_convert(ET).strftime("%H:%M")
-        if ev == "target":
-            return f"Target {tgt:.2f} traded through (bar closing {t}) — you should be out (TP). Log it and STOP for the day."
-        return f"{'BE stop' if be else 'Stop'} {st:.2f} was touched (bar closing {t}) — you should be out. Log it ({'BE' if be else 'SL'})."
-    out = [f"BE rule active: move SL to {be_stop:.2f} ({_r(o['breakeven_to_r'])})." if be
-           else f"BE not reached yet (needs {be_trig:.2f}, {_r(o['breakeven_at_r'])}; then SL → {be_stop:.2f})."]
-    out.append(f"SL {st:.2f} | TP {tgt:.2f} | 1R {R:.2f} pts | flat by {o['flat_et']} ET")
-    return "\n".join(out)
+        return f"Target {tgt:.2f} traded through (bar closing {t}) — you should be out (TP). Log it and STOP for the day."
+    if ev == "stop":
+        t = (bars.index[i] + BAR).tz_convert(ET).strftime("%H:%M")
+        return f"Stop {stop:.2f} was touched (bar closing {t}) — you should be out. Log it (SL)."
+    sd = abs(fill - stop)
+    return (f"Open. Keep SL {stop:.2f} ({_usd(-sd, 1)}/MNQ) and TP {tgt:.2f} ({_usd(abs(tgt - fill), 1)}/MNQ). "
+            f"No breakeven move. Flat by {o['flat_et']} ET.")

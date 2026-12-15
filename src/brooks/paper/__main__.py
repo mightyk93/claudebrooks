@@ -1,4 +1,4 @@
-"""CLI (ORB fade, rules v0.9): python -m brooks.paper {plan,manage,log,summary} ..."""
+"""CLI (ORB fade, rules v0.10): python -m brooks.paper {plan,manage,log,summary} ..."""
 from __future__ import annotations
 
 import argparse, csv, datetime as dt, os
@@ -8,7 +8,7 @@ from brooks.config import load_params
 from brooks.paper import orb
 
 JOURNAL = "journal/paper_orb.csv"
-COLS = ["date", "side", "atr", "range_pts", "signal_close_et", "qty", "limit", "entry", "exit", "exit_reason",
+COLS = ["date", "side", "atr", "range_pts", "signal_close_et", "qty", "limit", "stop", "entry", "exit", "exit_reason",
         "pnl_usd", "followed_rules", "notes"]
 
 
@@ -25,11 +25,8 @@ def cmd_plan(a):
 def cmd_manage(a):
     p = load_params(); now = _now(a); o = p["orb_atr"]
     b5 = orb.load_bars(a.bars, now)
-    today = dt.date.fromisoformat(a.date) if a.date else now.tz_convert(orb.ET).date()
-    atr = a.atr or orb.daily_atr(b5, today, o["atr_sessions"])
-    if atr is None: raise SystemExit(f"Need {o['atr_sessions'] + 1}+ prior RTH sessions in the file, or pass --atr")
     ets = pd.Timestamp(a.entry_time, tz=orb.ET).tz_convert("UTC") if pd.Timestamp(a.entry_time).tzinfo is None else pd.Timestamp(a.entry_time)
-    print(orb.manage_advice(b5, 1 if a.side == "long" else -1, a.fill, ets, o["r_atr"] * atr, o))
+    print(orb.manage_advice(b5, 1 if a.side == "long" else -1, a.fill, ets, a.stop, o, a.target))
 
 
 def cmd_log(a):
@@ -40,7 +37,7 @@ def cmd_log(a):
     else:
         sg = 1 if a.side == "long" else -1
         pnl = a.qty * ((a.exit - a.entry) * sg * orb.PV - orb.COMM)
-        row = dict(date=a.date, side=a.side, atr=a.atr, range_pts=a.range_pts, signal_close_et=a.signal_close, qty=a.qty, limit=a.limit,
+        row = dict(date=a.date, side=a.side, atr=a.atr, range_pts=a.range_pts, signal_close_et=a.signal_close, qty=a.qty, limit=a.limit, stop=a.stop,
                    entry=a.entry, exit=a.exit, exit_reason=a.reason, pnl_usd=round(pnl, 2), followed_rules=a.followed, notes=a.notes or "")
     with open(JOURNAL, "a", newline="") as f:
         w = csv.DictWriter(f, fieldnames=COLS)
@@ -58,7 +55,8 @@ def cmd_summary(a):
     print(f"Days logged {days} | trades {len(t)} | win {((t.pnl_usd > 0).mean() if len(t) else 0):.0%} | "
           f"total ${pnl.sum():,.0f} | avg/trade ${t.pnl_usd.mean() if len(t) else 0:+.1f} | green days {(pnl > 0).mean():.0%} | "
           f"max DD ${dd:,.0f} | rule violations {viol:.0%}")
-    print("Backtest expectation (v0.9 fade, in-sample 2021–24): ~0.86 trades/day, 42% wins, −$2.7/day, max DD ≈ −$6.1k over 4 years.")
+    print("Backtest expectation (v0.10 fade, 1 MNQ): in-sample 2021–24 403 trades (~0.4/day), 45% wins, +$2.71/day, "
+          "Sharpe 0.81, max DD −$883; validation 2025–mid-2026 −$0.75/day (not a validated edge).")
     n = len(t)
     if n >= 60:
         verdict = "CONTINUE" if t.pnl_usd.mean() > 0 and dd > -1500 and viol <= 0.10 else "STOP / REVIEW (criteria in docs/paper_trading_orb.md)"
@@ -71,16 +69,20 @@ def main():
     ap = argparse.ArgumentParser(prog="brooks.paper"); sub = ap.add_subparsers(required=True)
     for name, fn in (("plan", cmd_plan), ("manage", cmd_manage)):
         s = sub.add_parser(name); s.set_defaults(fn=fn)
-        s.add_argument("--bars", required=True); s.add_argument("--date"); s.add_argument("--now", help="UTC ISO; default now")
-        s.add_argument("--atr", type=float, help="override 14-session ATR (pts)"); s.add_argument("--fomc", action="store_true")
-        if name == "manage":
+        s.add_argument("--bars", required=True); s.add_argument("--now", help="UTC ISO; default now")
+        if name == "plan":
+            s.add_argument("--date"); s.add_argument("--atr", type=float, help="override 14-session ATR (pts)")
+            s.add_argument("--fomc", action="store_true")
+        else:
             s.add_argument("--side", choices=["long", "short"], required=True); s.add_argument("--fill", type=float, required=True)
             s.add_argument("--entry-time", dest="entry_time", required=True, help="ET naive or ISO with offset")
+            s.add_argument("--stop", type=float, required=True, help="SL price from the plan")
+            s.add_argument("--target", type=float, help="TP price from the plan; default 1.5 x stop distance from the fill")
     s = sub.add_parser("log"); s.set_defaults(fn=cmd_log)
     s.add_argument("--date", required=True); s.add_argument("--no-trade"); s.add_argument("--side", choices=["long", "short"])
     s.add_argument("--atr", type=float); s.add_argument("--range-pts", type=float); s.add_argument("--signal-close")
-    s.add_argument("--qty", type=int); s.add_argument("--limit", type=float); s.add_argument("--entry", type=float); s.add_argument("--exit", type=float)
-    s.add_argument("--reason", choices=["TP", "SL", "BE", "FLAT", "NEWS", "MANUAL"]); s.add_argument("--followed", default="Y"); s.add_argument("--notes")
+    s.add_argument("--qty", type=int); s.add_argument("--limit", type=float); s.add_argument("--stop", type=float); s.add_argument("--entry", type=float); s.add_argument("--exit", type=float)
+    s.add_argument("--reason", choices=["TP", "SL", "FLAT", "NEWS", "MANUAL"]); s.add_argument("--followed", default="Y"); s.add_argument("--notes")
     s = sub.add_parser("summary"); s.set_defaults(fn=cmd_summary)
     a = ap.parse_args(); a.fn(a)
 
