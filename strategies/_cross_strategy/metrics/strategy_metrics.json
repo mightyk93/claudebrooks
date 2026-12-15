@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-13",
+ "generated": "2026-12-15",
  "holdout": "untouched",
  "day_universe": {
   "in_sample": 1031,
@@ -8,9 +8,9 @@
  "strategies": [
   {
    "key": "orb_atr",
-   "name": "ORB 15m range, ATR version",
+   "name": "ORB 15m range, ATR version (v0.8)",
    "source": "User playbook",
-   "status": "Paper trading",
+   "status": "Superseded by v0.9",
    "config": "Opening range 09:30-09:45; range <= 0.27 daily ATR(14); 5m close beyond, next open; stop 0.08 ATR, target 0.16 ATR, BE at +0.08 ATR, 15-min kill; size min(3, $175/stop) (v0.8 paper risk); 1 win / 2 losses / -$240 per day",
    "reproduced": true,
    "check": {
@@ -59,6 +59,43 @@
     "pf": 0.975,
     "script_days": 983
    }
+  },
+  {
+   "key": "orb_fade",
+   "name": "ORB fade v0.9 (09:30-10:10 range)",
+   "source": "User playbook",
+   "status": "Paper trading",
+   "config": "Range 09:30-10:10; price trades beyond, first 5m close back inside (by 13:00) -> fade; limit at 65% of that bar's body, cancel 15 min; 1R = 0.1 ATR(14), stop 1.5R, target 4R, at +2R stop to +0.5R; size min(3, $175/stop); 1 win / 2 losses / -$240 per day",
+   "reproduced": true,
+   "check": {
+    "in_sample": {
+     "doc": {
+      "trades": 865,
+      "win_rate": 0.42,
+      "usd_per_day": -2.74
+     },
+     "mismatches_gt_5pct": []
+    }
+   },
+   "in_sample": {
+    "trades": 865,
+    "days": 1031,
+    "win_rate": 0.4197,
+    "avg_pnl_usd": -3.22,
+    "worst_trade_usd": -179.91,
+    "best_trade_usd": 464.09,
+    "max_dd_usd": -6122.35,
+    "rr": 1.326,
+    "sharpe": -0.247,
+    "sortino": -0.406,
+    "calmar": -0.111,
+    "trades_per_week": 4.195,
+    "total_usd": -2786.65,
+    "pf": 0.959,
+    "avg_r": -0.0127,
+    "script_days": 1016
+   },
+   "validation": null
   },
   {
    "key": "orb_fixed",

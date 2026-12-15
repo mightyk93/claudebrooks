@@ -47,7 +47,8 @@ Uniform metrics for every strategy (same costs, same day count; also on the cock
 
 | Strategy | Type | Split | Trades | Win % | Avg $/trade | Max loss/trade | Max profit/trade | Max DD | RR | Sharpe | Sortino | Calmar | Trades/week | Total $ | PF |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| ORB ATR ($175 risk) | User playbook | IS | 491 | 27% | −5.3 | −180 | 337 | −4,273 | 2.52 | −0.39 | −0.58 | −0.15 | 2.38 | −2,611 | 0.92 |
+| ORB fade v0.9 ($175 risk) | User playbook | IS | 865 | 42% | −3.2 | −180 | 464 | −6,122 | 1.33 | −0.25 | −0.41 | −0.11 | 4.20 | −2,787 | 0.96 |
+| ORB ATR v0.8 ($175 risk) | User playbook | IS | 491 | 27% | −5.3 | −180 | 337 | −4,273 | 2.52 | −0.39 | −0.58 | −0.15 | 2.38 | −2,611 | 0.92 |
 | ORB fixed + BE + kill | User playbook | IS | 412 | 30% | +7.8 | −125 | 236 | −1,616 | 2.64 | 0.53 | 0.94 | 0.48 | 2.00 | 3,201 | 1.14 |
 | ORB fixed + BE + kill | User playbook | VAL | 48 | 27% | −0.1 | −224 | 236 | −670 | 2.69 | −0.00 | −0.00 | −0.00 | 0.62 | −3 | 1.00 |
 | VWAP / 21 EMA | User playbook | IS | 1,130 | 31% | −15.3 | −125 | 176 | −17,780 | 1.73 | −1.98 | −2.53 | −0.24 | 5.48 | −17,324 | 0.78 |
