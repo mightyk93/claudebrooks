@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ORB Cockpit</title>
-<meta name="claude:search" content="A dark trading terminal and cockpit for paper trading an MNQ opening range fade (09:30–10:00). The terminal replays simulated MNQ candles or, with Random replay, real past MNQ 1-minute bars with a TradingView-style chart, a 1 to 3 contract order ticket with hotkeys click-to-trade limit and stop orders from a plus button on the chart, and draggable stop, target and order lines, trailing drawdown and profit target meters for a 50K prop account, and a position, history and equity blotter whose simulated trades can be logged to the journal or replayed on the chart. A random replay button jumps to a random past date and time. The ORB indicator draws the range, signals and planned levels. Enter the daily ATR and opening range to get the trade ticket, a price ladder with stop, target and breakeven, a kill-switch counter, a session timeline in New York and Singapore time that shows this week's USD economic calendar events, and a trade journal that imports TradingView paper trading exports, with stats and CSV export. Also lists the rules, the strategies tested and the command-line steps.">
+<meta name="claude:search" content="A dark, neon-orange trading terminal and cockpit for paper trading an MNQ opening range fade (09:30–10:00). The terminal replays simulated MNQ candles or, with Random replay, real past MNQ 1-minute bars with a TradingView-style chart, a 1 to 3 contract order ticket with hotkeys click-to-trade limit and stop orders from a plus button on the chart, and draggable stop, target and order lines, trailing drawdown and profit target meters for a 50K prop account, and a position, history and equity blotter whose simulated trades can be logged to the journal or replayed on the chart. A random replay button jumps to a random past date and time. The ORB indicator draws the range, signals and planned levels. Enter the daily ATR and opening range to get the trade ticket, a price ladder with stop, target and breakeven, a kill-switch counter, a session timeline in New York and Singapore time that shows this week's USD economic calendar events, and a trade journal that imports TradingView paper trading exports, with stats and CSV export. Also lists the rules, the strategies tested and the command-line steps.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
 --bg:#0B0E11;--ink:#D1D4DC;--sky:#131722;--skyink:#D1D4DC;--pale:#1E222D;--line:#2A2E39;--mut:#8A8E99;--or:#2962FF;--orink:#6D95FF;
@@ -211,18 +211,121 @@ footer{font-size:14px;color:var(--mut)}
  .toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 }
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+
+/* ===== neon orange on dark skin (dashboard style: sidebar, tinted KPI tiles, mono labels) ===== */
+:root{--bg:#07090F;--ink:#E8ECF5;--sky:#07090F;--skyink:#E8ECF5;--pale:#121621;--line:#1F2433;--mut:#8B93A7;--or:#FF7A1A;--orink:#FF9A4D;
+--card:#0C0F18;--tint:#24140A;--tintink:#F5B98A;--up:#14D39A;--dn:#FF4D5C;--warn:#FFB020;--hot:#FF3B3B;--med:#FFD60A;
+--sans:Sora,Inter,system-ui,sans-serif;--glow:0 0 0 1px rgba(255,122,26,.5),0 0 18px rgba(255,122,26,.3)}
+body{font:15px/1.55 var(--sans)}
+h1,h2,h3{font-family:var(--sans)}h2{font-size:clamp(22px,2.4vw,28px)}h3{font-size:16px}
+.band{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
+input,select,textarea{font-family:var(--sans);font-size:15px;background:#0A0D15;border:1px solid var(--line);border-radius:6px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--or);box-shadow:var(--glow)}
+button,a.btn{font-family:var(--sans);font-size:14px;border-radius:6px;border:1px solid #2A3142;font-weight:600}
+button:hover:not(:disabled){border-color:var(--or)}button:disabled{opacity:.45;cursor:default}
+button.acc,button.pri{background:var(--or);border-color:var(--or);color:#160A02;box-shadow:0 0 18px rgba(255,122,26,.35)}
+button.acc:hover,button.pri:hover{background:#FF8F3D!important;border-color:#FF8F3D}
+.seg button[aria-pressed=true],.inst .seg button[aria-pressed=true],.ctl .seg button[aria-pressed=true],.qty button[aria-pressed=true],.unit button[aria-pressed=true],#dbar button[aria-pressed=true]{background:rgba(255,122,26,.12);border-color:rgba(255,122,26,.6);color:var(--or)}
+.inst .seg button,.ctl .seg button{font-family:var(--mono);font-weight:500}
+button.warn{background:var(--warn);border-color:var(--warn);color:#160A02}
+button.buy{background:#0FB884;border-color:#0FB884}button.sell{background:#F23645;border-color:#F23645}
+.chip.live{background:var(--or);border-color:var(--or);color:#160A02}.steps li.now{color:#160A02}.qg>li::before{color:#160A02}.qg a{color:var(--or)}
+th{font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.note{color:var(--mut)}
+/* cards */
+.tel,.ticket,.chartbox,.blot,#tvImp,.us,.rd,.xt,.cmd pre,.qbox{background:var(--card);border:1px solid var(--line);border-radius:12px}
+.rd,.us{border-radius:12px}.qg>li,.steps li,.rules div,.st{background:var(--pale);border-radius:10px}
+.tabs button{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.tabs button[aria-selected=true]{color:var(--or);box-shadow:inset 0 -2px var(--or)}
+.over{background:rgba(7,9,15,.86)}.over b{font-size:20px}
+#atrG{background:rgba(12,15,24,.92)}.ag-bar{background:#1F2433}
+#dbar{background:rgba(12,15,24,.94)}#omenu,#dpop{background:#121621}
+#plus{background:#0C0F18}#plus:hover{background:var(--or);color:#160A02}
+.drop.on{background:rgba(255,122,26,.08)}
+/* KPI tiles */
+.kpis{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.kpis div{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:6px;border:0;background:var(--tint);border-radius:6px;padding:12px 14px}
+.kpis span{font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--tintink)}
+.kpis b{font:500 22px var(--mono);color:var(--ink)}
+.kpis .ddk ol{list-style:none;margin:4px 0 0;padding:0;font:11px/1.5 var(--mono);color:var(--mut);order:-1}
+.kpis .ddk b{font-size:18px}.kpis .ddk ol b{display:inline;font:inherit;color:var(--dn)}
+/* header = sidebar on desktop */
+header.band{padding-top:16px;padding-bottom:14px;background:var(--sky)}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;max-width:none}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.logo{width:34px;height:34px;border-radius:8px;border:1px solid rgba(255,122,26,.6);background:rgba(255,122,26,.1);display:grid;place-items:center;box-shadow:0 0 14px rgba(255,122,26,.25)}
+.logo::after{content:'';width:12px;height:12px;border-radius:50%;border:2px solid var(--or)}
+.brand h1{font:600 16px var(--mono);letter-spacing:.14em;text-transform:uppercase}
+.hb{display:flex;gap:8px;flex-wrap:wrap}.hb button{min-height:38px;padding:4px 12px}
+.clocks{display:flex;gap:14px;align-items:center}
+.clocks figure{margin:0;display:grid;justify-items:center;gap:2px}.clocks svg{width:78px;height:78px;display:block}
+.clocks figcaption{font:600 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mut);text-align:center}
+.clocks figcaption b{display:block;font:500 13px var(--mono);letter-spacing:0;color:var(--ink)}
+.evl{display:grid;gap:3px;font:12px var(--mono);color:var(--mut);min-width:0}.evl div{display:flex;gap:6px;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.evl div{white-space:normal;align-items:flex-start}.evl i{margin-top:4px;flex:none;width:8px;height:8px;border-radius:2px}.evl .hi{background:var(--hot);box-shadow:0 0 6px var(--hot)}.evl .md{background:var(--med)}
+nav{margin-top:0;flex-basis:100%}
+nav a{font-weight:500;font-size:14px;color:var(--mut);border-radius:6px;padding:10px 14px}
+nav a:hover{color:var(--ink)}nav a[aria-current=page]{background:rgba(255,122,26,.1);color:var(--or)}
+@media(min-width:1001px){
+ header.band{position:fixed;inset:0 auto 0 0;width:236px;padding:22px 14px;border-right:1px solid var(--line);border-bottom:0;overflow-y:auto;z-index:10}
+ header .wrap{flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:18px}
+ .brand{margin:0}
+ nav{flex-direction:column;gap:4px;overflow:visible;padding-bottom:16px;border-bottom:1px solid var(--line)}
+ nav a[aria-current=page]{box-shadow:inset 2px 0 var(--or)}
+ .hb{flex-direction:column}.hb button{width:100%}
+ .clocks{justify-content:space-between;padding-top:4px}.clocks svg{width:92px;height:92px}
+ main,footer{margin-left:236px}
+}
+@media(max-width:700px){
+ header.band{padding-top:12px;padding-bottom:10px}
+ .clocks svg{width:64px;height:64px}.evl{flex-basis:100%}
+ nav{background:#07090F}nav a{padding:12px 2px;font-size:12px}nav a[aria-current=page]{background:rgba(255,122,26,.14);color:var(--or)}
+}
+/* terminal */
+.tel{grid-template-columns:auto auto minmax(290px,1fr) auto}
+.acctd{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:center}
+.acctd svg{width:96px;height:96px;display:block}
+.accl{display:grid;gap:6px}.accl div{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:2px 8px;align-items:center}
+.accl i{width:10px;height:10px;border-radius:2px}.accl span{font:600 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.accl b{font:600 14px var(--mono);font-variant-numeric:tabular-nums}.accl small{grid-column:2/-1;font:11px var(--mono);color:var(--mut)}
+@media(max-width:1000px){.tel{grid-template-columns:auto minmax(0,1fr) auto}.acctd{grid-column:1/-1}}
+@media(max-width:700px){.tel{grid-template-columns:auto minmax(0,1fr)}.ctl{grid-column:1/-1;justify-content:flex-start}}
+.blot{min-height:0}.blot .pane{min-height:64px}
+.tkh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+button.mini{min-height:30px;padding:2px 10px;font:600 12px var(--mono);border-color:rgba(255,122,26,.6);color:var(--or);background:rgba(255,122,26,.08)}
+.lab{font-size:13px;color:var(--mut)}
+.tkq{display:flex;align-items:center;justify-content:space-between;gap:8px}.tkq .qty{display:flex;gap:4px}.tkq .qty button{width:36px;height:34px;min-height:0;padding:0;flex:none;font-family:var(--mono)}
+.sl{grid-template-columns:78px minmax(0,1fr) 134px}
+.sl .pin{margin:0}.sl .pin input{min-height:32px}
+.gone{display:none!important}
+.ind{display:grid;gap:2px;border-top:1px solid var(--line);padding-top:8px}
+.ir{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;align-items:center;gap:6px;min-height:34px;font-size:13px;color:var(--ink)}
+.ir.ih{min-height:0;font:600 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}.ir.ih span:not(:first-child){text-align:center}
+.ir input{width:18px;min-height:18px;height:18px;margin:0 auto;accent-color:var(--or)}
+.ir>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eqc{padding:0}.eqc .ch{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 0}.eqc h3{font-size:14px}
+.blot .scroll{max-height:420px}
+#pHist td,#pHist th{padding:5px 8px;font-size:13px}#pHist button{min-height:30px;padding:2px 8px;font-size:12px}
+/* journal */
+.jt td,.jt th{padding:5px 8px;font-size:13px}.jt td{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.jt .tm{color:var(--mut);font-size:12px}.jt button{min-height:28px;padding:2px 8px;font-size:12px}
+.eqleg{display:flex;gap:14px;flex-wrap:wrap;font:12px var(--mono);color:var(--mut);margin-top:4px}.eqleg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+/* rules */
+.rd.sm .rules{font-size:13px;gap:10px}.rd.sm .rules h3{font-size:14px}.rd.sm .rules div{padding:12px}
+.rd.sm .rules ul{padding-left:18px}.rd .rbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}.rd .rbar button{min-height:34px;font-size:13px}
+.rd.sm textarea{min-height:120px;font:13px/1.45 var(--sans);margin:0}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <div class="top">
-    <div><div class="hb"><h1>ORB Cockpit</h1><button type="button" class="acc" id="pkB">ORB package</button><button type="button" class="ghost" id="pkI">Import ORB</button><input type="file" id="pkF" accept=".zip,.json,application/zip,application/json" hidden></div><p class="sub">MNQ opening range fade (09:30–10:00) · rules v0.12 (+ experimental midday box) · sim only, you place every order</p></div>
-    <div class="clock"><div>New York<b id="tNY">--:--</b></div><div>Singapore<b id="tSG">--:--</b></div><div>Next<b id="tNext" style="font-size:16px;max-width:220px">—</b></div></div>
-  </div>
+  <div class="brand"><span class="logo" aria-hidden="true"></span><h1>ORB Cockpit</h1></div>
   <nav id="nav">
     <a href="#terminal">Terminal</a><a href="#journal">Journal</a><a href="#rules">Rules</a><a href="#strategies">Strategies</a><a href="#commands">Commands</a><a href="#guide">Quick Guide</a>
   </nav>
+  <div class="hb"><button type="button" class="acc" id="pkB">ORB package</button><button type="button" class="ghost" id="pkI">Import ORB</button><input type="file" id="pkF" accept=".zip,.json,application/zip,application/json" hidden></div>
+  <div class="clocks"><figure><svg id="ckNY" viewBox="0 0 100 100" role="img" aria-label="New York clock"></svg><figcaption>New York<b id="tNY">--:--</b></figcaption></figure><figure><svg id="ckSG" viewBox="0 0 100 100" role="img" aria-label="Singapore clock"></svg><figcaption>Singapore<b id="tSG">--:--</b></figcaption></figure></div>
+  <div class="evl" id="evl" aria-label="Upcoming news: red folder high impact, yellow folder medium impact"></div>
 </div></header>
 
 <main>
@@ -231,8 +334,9 @@ footer{font-size:14px;color:var(--mut)}
   <div class="tel">
     <div class="inst"><b>MNQ</b><span>$2/pt · $0.50/tick</span><div class="seg" role="group" aria-label="Timeframe" id="tfSeg"><button type="button" data-tf="1">1m</button><button type="button" data-tf="5" aria-pressed="true">5m</button><button type="button" data-tf="15">15m</button></div></div>
     <div class="px"><b id="xPx">—</b><span id="xChg">—</span><small id="xClock">09:30 ET · simulated</small></div>
-    <div class="meter"><div class="mh"><span>Trailing drawdown</span><b id="ddTxt">—</b></div><div class="mbar sg"><i id="ddBar"></i></div><small id="ddSub">—</small></div>
-    <div class="meter"><div class="mh"><span>Profit target</span><b id="ptTxt">—</b></div><div class="mbar"><i id="ptBar" class="acc"></i></div><small id="ptSub">—</small></div>
+    <div class="acctd"><svg id="accD" viewBox="0 0 100 100" role="img" aria-label="Outer ring: drawdown buffer left. Inner ring: progress to the profit target"></svg>
+      <div class="accl"><div><i id="ddSw" style="background:var(--up)"></i><span>Drawdown left</span><b id="ddTxt">—</b><small id="ddSub">—</small></div>
+        <div><i style="background:var(--or)"></i><span>Profit target</span><b id="ptTxt">—</b><small id="ptSub">—</small></div></div></div>
     <div class="ctl"><div class="stk"><button type="button" id="bRand" style="min-height:38px;padding:4px 12px;font-size:14px">Random replay</button></div>
       <div class="seg" role="group" aria-label="Replay speed" id="spSeg"><button type="button" id="xPlay" class="acc">Play</button><button type="button" data-sp="0.5">0.5x</button><button type="button" data-sp="1">1x</button><button type="button" data-sp="5" aria-pressed="true">5x</button></div>
     </div>
@@ -247,41 +351,39 @@ footer{font-size:14px;color:var(--mut)}
       <button type="button" id="plus" aria-label="Place an order at this price" title="Place an order at this price">+</button><div id="omenu" hidden></div>
       <div class="over" id="over"><b id="ovT">Session ready: 09:30 ET</b><p id="ovP">Simulated MNQ prices, scaled to today's volatility. Press Play, then trade with the ticket or the hotkeys.</p><button type="button" class="acc" id="ovB">Play</button></div></div>
     <aside class="ticket">
-      <h3>Order ticket</h3>
-      <div class="tkrow"><div><span id="qL">Contracts (max 3)</span><div class="qty" role="group" aria-labelledby="qL" id="qSeg"><button type="button" data-q="1" aria-pressed="true">1</button><button type="button" data-q="2">2</button><button type="button" data-q="3">3</button></div><input type="hidden" id="oQty" value="1"></div>
-        <label>Stop (pts)<span class="pin"><input id="oSL" type="number" min="0" step="0.25" inputmode="decimal"><small id="slUsd">$0</small></span></label>
-        <label>Target (pts)<span class="pin"><input id="oTP" type="number" min="0" step="0.25" inputmode="decimal"><small id="tpUsd">$0</small></span></label></div>
-      <label class="sl">Drag stop<input type="range" id="slR" min="1" max="100" step="0.25" value="1"></label>
-      <label class="sl">Drag target<input type="range" id="tpR" min="1" max="200" step="0.25" value="1"></label>
+      <div class="tkh"><h3>Order ticket</h3><button type="button" class="mini" id="bOrb" title="Fill stop and target from the ORB setup">ORB levels</button></div>
+      <div class="tkq"><span id="qL" class="lab">Contracts (max 3)</span><div class="qty" role="group" aria-labelledby="qL" id="qSeg"><button type="button" data-q="1" aria-pressed="true">1</button><button type="button" data-q="2">2</button><button type="button" data-q="3">3</button></div><input type="hidden" id="oQty" value="1"></div>
+      <div class="sl"><label for="slR">Drag stop</label><input type="range" id="slR" min="1" max="100" step="0.25" value="1"><span class="pin"><input id="oSL" type="number" min="0" step="0.25" inputmode="decimal" aria-label="Stop (pts)" placeholder="pts"><small id="slUsd">$0</small></span></div>
+      <div class="sl"><label for="tpR">Drag target</label><input type="range" id="tpR" min="1" max="200" step="0.25" value="1"><span class="pin"><input id="oTP" type="number" min="0" step="0.25" inputmode="decimal" aria-label="Target (pts)" placeholder="pts"><small id="tpUsd">$0</small></span></div>
       <div class="risk"><div>Risk<b id="rRisk">—</b></div><div>Reward<b id="rRew">—</b></div><div>R:R<b id="rRR">—</b></div><div><span id="atrL">ATR(14) 5m</span><b id="atr14">—</b></div></div>
-      <button type="button" class="ghost" id="bOrb">Use ORB levels</button>
       <button type="button" class="acc" id="bOrbL" hidden>Place ORB limit order</button>
-      <p class="note" id="orbTxt" style="margin:0">—</p>
+      <p class="note gone" id="orbTxt">—</p>
       <button type="button" class="acc" id="bMidL" hidden>Place midday market order</button>
-      <p class="note" id="midTxt" style="margin:0" hidden>—</p>
+      <p class="note gone" id="midTxt" hidden>—</p>
       <div class="acts">
         <button type="button" class="buy" id="bBuy">Buy market<kbd class="hk">B</kbd></button><button type="button" class="sell" id="bSell">Sell market<kbd class="hk">S</kbd></button>
         <button type="button" id="bBE">Stop to breakeven<kbd class="hk">E</kbd></button><button type="button" class="warn" id="bFlat">Flatten<kbd class="hk">F</kbd></button>
       </div>
-      <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="oInd" checked style="width:20px;min-height:20px;margin:0;accent-color:var(--or)">ORB fade indicator (rules v0.11, same as the Pine script)</label>
-      <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="oPause" checked style="width:20px;min-height:20px;margin:0;accent-color:var(--or)">Pause on ORB setup</label>
-      <label class="ck"><input type="checkbox" id="mInd" checked>Midday box breakout (experimental, failed validation)</label>
-      <label class="ck"><input type="checkbox" id="mPause" checked>Pause on midday setup</label>
-      <label class="ck"><input type="checkbox" id="aInd" checked>ATR(14 RTH) gauge and targets</label>
-      <label class="ck"><input type="checkbox" id="iInd"><span id="iIndN">ICT FVG Silver Bullet + NY AM</span></label>
-      <label class="ck"><input type="checkbox" id="iPause" checked><span id="iPauseN">Pause on ICT FVG Silver Bullet + NY AM signal</span></label>
+      <div class="ind" role="group" aria-label="Indicators on the chart">
+        <div class="ir ih"><span>Indicator</span><span>Show</span><span>Pause</span></div>
+        <div class="ir"><span>ORB fade v0.11</span><input type="checkbox" id="oInd" checked aria-label="Show ORB fade indicator"><input type="checkbox" id="oPause" checked aria-label="Pause on ORB setup"></div>
+        <div class="ir"><span>Midday box (experimental)</span><input type="checkbox" id="mInd" checked aria-label="Show midday box"><input type="checkbox" id="mPause" checked aria-label="Pause on midday setup"></div>
+        <div class="ir"><span>ATR(14 RTH) gauge</span><input type="checkbox" id="aInd" checked aria-label="Show ATR gauge"><span></span></div>
+        <div class="ir"><span id="iIndN">ICT FVG Silver Bullet + NY AM</span><input type="checkbox" id="iInd" aria-label="Show ICT indicator"><input type="checkbox" id="iPause" checked aria-label="Pause on ICT signal"></div>
+        <div id="pineT" style="display:contents"></div>
+      </div>
       <p class="note" id="ictTxt" style="margin:0" hidden>—</p>
       <button type="button" class="ghost" id="bIct" hidden>Place ICT limit order</button>
-      <div id="pineT" style="display:contents"></div>
       <button type="button" class="ghost" id="bHk">Show hotkeys (?)</button>
     </aside>
   </div>
   <div class="blot">
-    <div class="tabs" role="tablist" id="bTabs"><button type="button" role="tab" aria-selected="true" data-p="pPos">Open position</button><button type="button" role="tab" aria-selected="false" data-p="pHist">Trade history</button><button type="button" role="tab" aria-selected="false" data-p="pEq">Equity and drawdown</button></div>
+    <div class="tabs" role="tablist" id="bTabs"><button type="button" role="tab" aria-selected="true" data-p="pPos">Open position</button><button type="button" role="tab" aria-selected="false" data-p="pHist">Trade history</button></div>
     <div class="pane" id="pPos"></div>
     <div class="pane" id="pHist" hidden></div>
-    <div class="pane" id="pEq" hidden><svg id="eqSvg" role="img" aria-label="Account equity after each trade against the drawdown floor"></svg><p class="note" style="margin:6px 0 0"><span style="color:var(--or)">Blue</span>: equity after each trade. <span style="color:var(--dn)">Red</span>: drawdown floor.</p></div>
   </div>
+  <div class="blot eqc"><div class="ch"><h3>Equity and drawdown</h3><div class="eqleg"><span><i style="background:var(--or)"></i>Equity after each trade</span><span><i style="background:var(--dn)"></i>Drawdown floor</span></div></div>
+    <div class="pane" id="pEq"><svg id="eqSvg" role="img" aria-label="Account equity after each trade against the drawdown floor"></svg></div></div>
   <div class="acct">
     <label>Simulated ATR (pts)<input id="xAtr" type="number" min="50" step="10" inputmode="decimal"></label>
     <button type="button" id="bNext" class="ghost">Next session</button>
@@ -297,8 +399,8 @@ footer{font-size:14px;color:var(--mut)}
   <p class="note" id="store">Connecting storage…</p>
   <div class="seg" role="group" aria-label="Which trades" id="jSrc" style="max-width:340px;margin-top:14px"><button type="button" data-s="paper" aria-pressed="true">Paper trades</button><button type="button" data-s="sim" aria-pressed="false">Sim trades</button></div>
   <div class="kpis" id="kpis"></div>
-  <div style="margin-top:14px"><div class="note" id="ckText"></div><div class="bar"><i id="ckBar" style="width:0"></i></div></div>
-  <svg id="eq" class="eq" role="img" aria-label="Cumulative profit by day"></svg>
+  <div style="margin-top:14px" id="ckBox"><div class="note" id="ckText"></div><div class="bar"><i id="ckBar" style="width:0"></i></div></div>
+  <svg id="eq" class="eq" role="img" aria-label="Cumulative profit after each trade, with the drawdown from the peak after each trade"></svg><div class="eqleg" id="eqLeg"></div>
   <div id="tvImp" style="margin-top:22px;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--card)">
     <h3>Import from TradingView</h3>
     <p class="note" style="margin:6px 0 10px">After the session: in TradingView's Paper Trading panel open <b>Balance history</b> (or <b>Order history</b>), click the download icon on the right, then drop the file below. Trades already imported are skipped.</p>
@@ -306,38 +408,18 @@ footer{font-size:14px;color:var(--mut)}
     <p class="note" id="tvMsg" aria-live="polite" style="margin:8px 0 0"></p>
     <div id="tvPrev"></div>
   </div>
-  <form id="jf" style="margin-top:22px">
-    <h3>Log a day</h3>
-    <div class="f" style="margin-top:10px">
-      <label>Date<input id="jDate" type="date" required></label>
-      <label>Outcome<select id="jReason"><option>TP</option><option>SL</option><option>BE</option><option>KILL</option><option>FLAT</option><option>MANUAL</option><option value="NT_range">No trade: wide range</option><option value="NT_signal">No trade: no signal</option><option value="NT_news">No trade: news</option><option value="NT_skip">No trade: skipped</option></select></label>
-      <label>Side<select id="jSide"><option value="long">Long</option><option value="short">Short</option></select></label>
-      <label>Contracts<input id="jQty" type="number" min="1" max="3" step="1" value="3"></label>
-      <label>Entry<input id="jEntry" type="number" step="0.25"></label>
-      <label>Exit<input id="jExit" type="number" step="0.25"></label>
-      <label>ATR<input id="jAtr" type="number" step="0.25"></label>
-      <label>Range (pts)<input id="jRng" type="number" step="0.25"></label>
-      <label>Signal close (ET)<input id="jSig" type="time"></label>
-      <label>Followed rules<select id="jFol"><option>Y</option><option>N</option></select></label>
-    </div>
-    <label style="margin-top:12px">Notes<textarea id="jNotes" rows="2"></textarea></label>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center">
-      <button class="pri" type="submit" id="jSave">Save day</button><span class="note" id="jPnl"></span>
-    </div>
-  </form>
   <div class="exp" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:24px">
     <button type="button" id="cpCsv">Copy CSV</button><button type="button" id="dlCsv" hidden>Download CSV</button>
   </div>
   <p class="note">CSV columns match <code>journal/paper_orb.csv</code> in the repo, so you can drop it there for <code>python -m brooks.paper summary</code>.</p>
-  <div class="scroll" style="margin-top:12px"><table class="stack"><thead><tr><th>Date</th><th>Outcome</th><th>Side</th><th>Qty</th><th>Entry</th><th>Exit</th><th>P&amp;L</th><th>Rules</th><th>Notes</th><th></th></tr></thead><tbody id="jRows"></tbody></table></div>
+  <div class="scroll" style="margin-top:12px"><table class="stack jt"><thead><tr><th>Date (entry–exit)</th><th>Outcome</th><th>Side</th><th>Qty</th><th>Entry</th><th>Exit</th><th>P&amp;L</th><th>Rules</th><th></th></tr></thead><tbody id="jRows"></tbody></table></div>
 </div></section>
 
 <section id="v-rules" class="band" hidden><div class="wrap">
   <h2>The rules, in order</h2>
   <p class="note">Tap a title to open its six steps.</p>
-  <details class="rd"><summary><h3 class="sth">ORB fade · 09:30–10:00 range, v0.11 <span class="chip live">Paper trading</span></h3><span class="tog"></span></summary>
-  <p class="note">From <code>rules/rulebook.md</code> §3b and <code>orb_atr</code> in <code>rules/params.yaml</code>. ATR = mean true range of the prior 14 RTH sessions.</p>
-  <div class="rules">
+  <details class="rd sm" id="orbRd"><summary><h3 class="sth">ORB fade · 09:30–10:00 range, v0.11 <span class="chip live">Paper trading</span></h3><span class="tog"></span></summary>
+  <div class="rules" id="orbRules">
     <div><h3>1 · Range</h3><ul><li>High and low of 09:30–10:00 ET.</li><li>No range-width skip.</li></ul></div>
     <div><h3>2 · Signal</h3><ul><li>A 5m bar trades at least 0.06 × ATR beyond the range high or low.</li><li>Wait for the first 5m bar that closes back inside the range (the same bar counts).</li><li>Fade it: broke above → short, broke below → long. Setups until the 13:00 close.</li></ul></div>
     <div><h3>3 · Entry</h3><ul><li>Limit at 65% of that bar's body (open–close, no wick), measured from its close back toward the broken edge.</li><li>Cancel if not filled in 15 min.</li><li>Size = 1 MNQ; skip if the stop costs more than $175.</li></ul></div>
@@ -345,7 +427,7 @@ footer{font-size:14px;color:var(--mut)}
     <div><h3>5 · Day limits</h3><ul><li>One win and done.</li><li>Stop after 2 losses or −$240.</li><li>Flat by 15:50 ET; FOMC days flat 13:58, no entries after 13:30.</li></ul></div>
     <div><h3>6 · Checkpoint</h3><ul><li>After 60 trades: continue only if average $/trade &gt; 0, max drawdown better than −$1,500 and rule breaks ≤ 10%.</li><li>Backtest v0.11: in-sample 2021–24 ~115 trades/yr, 38% wins, −$0.77/day, Sharpe −0.20, max DD −$2,211; validation 2025–26 −$4.20/day, max DD −$2,381. v0.10 (10:10 range) tested better.</li></ul></div>
   </div>
-  <p class="note" style="margin-top:16px">Check the calendar yourself for 10:00 releases (JOLTS, consumer sentiment) and FOMC/CPI/NFP days. Confirm MFFU limits in their help centre before any live use.</p></details>
+  <div class="rbar"><button type="button" id="orbEd">Edit</button><button type="button" class="acc" id="orbSv" hidden>Save</button><button type="button" class="ghost" id="orbCx" hidden>Cancel</button><button type="button" class="ghost" id="orbRs" hidden>Reset to v0.11</button><span class="note" id="orbEdN" hidden>One line per bullet. This edits the text only: the indicator and backtests keep v0.11 until a rule change is approved.</span></div></details>
   <details class="rd"><summary><h3 class="sth">Midday box breakout · 11:00–12:00 box, v0.12 <span class="chip meh">Experimental</span></h3><span class="tog"></span></summary>
   <p class="note">From <code>rules/rulebook.md</code> §3c and <code>midday_box</code> in <code>rules/params.yaml</code>. Paper only: it failed validation (2025–26 −$4.06/day).</p>
   <div class="rules">
@@ -393,7 +475,7 @@ footer{font-size:14px;color:var(--mut)}
     <li><b>Repeat 6–7 until you make +$3,000</b><p>That is the MFFU Pro 50K profit target. Every sim trade is logged in <a href="#journal">Journal</a> with your drawings.</p></li>
   </ol>
   <div class="qbox no"><h3>Pass or fail</h3><p>If your balance drops through the $2,000 trailing drawdown, the evaluation fails: the strategy is not good enough yet. Change it under Rules and start again.</p></div>
-  <div class="qbox"><h3>Save your work</h3><ul><li><b>ORB package</b> (top of the page) saves everything in one .zip: strategies (.md and Pine), logs, a chart screenshot.</li><li><b>Import ORB</b> loads a package on another device. It only adds what is missing.</li></ul></div>
+  <div class="qbox"><h3>Save your work</h3><ul><li><b>ORB package</b> (top of the page) saves everything in one .zip: strategies (.md and Pine) and logs.</li><li><b>Import ORB</b> loads a package on another device. It only adds what is missing.</li></ul></div>
   <div class="qbox ok"><h3>From sim to real money</h3><ol><li>Claude backtests the strategy on past data (see Strategies for every result).</li><li>It passes the sim replay above.</li><li>Paper trade it for 60 days.</li><li>Only then trade real money, small size, aiming for about $50–100 a day.</li></ol><p class="note" style="margin-top:8px">You place every order. Check MFFU’s help centre for the current rules before going live.</p></div>
 </div></section>
 
@@ -453,10 +535,26 @@ function ruleFor(ev){const m=hmOf(ev.time_et),n=String(ev.event).toLowerCase();
   if(m<570&&/cpi|consumer price|nonfarm|payroll|ppi|producer price|retail sales|gdp|pce|jobless/.test(n))return['Before the open','Big report: the opening range may be too wide; the range filter decides.','mid'];
   if(m>660&&m<960)return['After entries close','Matters only if a trade is still open.',ev.impact==='high'?'mid':'lo'];
   return['Outside the session','No action.','lo']}
-function renderSteps(){const now=new Date(),e=etParts(now);
-  $('tNY').textContent=fmtT('America/New_York',now);$('tSG').textContent=fmtT('Asia/Singapore',now);
-  const nx=STEPS.find(s=>s[0]>e.min);$('tNext').textContent=nx?`${nx[1]} at ${sgFor(nx[0])} SGT`:'Session over — log the day';}
-const clk=setInterval(renderSteps,30000);
+/* analog clocks: red folder = high impact, yellow folder = medium impact news in the next 12 hours (from the daily calendar) */
+function etInstant(date,hm){const m=hmOf(hm);if(m==null)return null;const [y,mo,d]=date.split('-').map(Number);let t=Date.UTC(y,mo-1,d,Math.floor(m/60)+5,m%60);
+  for(let i=0;i<2;i++){const e=etParts(new Date(t)),dd=(Date.UTC(...e.date.split('-').map((v,j)=>j===1?v-1:+v))-Date.UTC(y,mo-1,d))/60000;t-=((dd+e.min)-m)*60000}return t}
+function newsSoon(now){const out=[];for(const ev of CAL.events||[]){if(ev.impact!=='high'&&ev.impact!=='medium')continue;const t=etInstant(ev.date,ev.time_et);
+  if(t!=null&&t>=now-15*60000&&t<=now+12*3600000)out.push({t,ev})}return out.sort((a,b)=>a.t-b.t||(a.ev.impact==='high'?-1:1))}
+function clockSvg(tz,now,soon){const hm=fmtT(tz,new Date(now)).split(':').map(Number),ang=(h,m)=>((h%12)*60+m)/720*2*Math.PI,P=(a,r)=>[(50+r*Math.sin(a)).toFixed(2),(50-r*Math.cos(a)).toFixed(2)];
+  let g='<circle cx="50" cy="50" r="47" fill="#0C0F18" stroke="#1F2433" stroke-width="2"/>';
+  for(let i=0;i<12;i++){const a=i/12*2*Math.PI,[x1,y1]=P(a,i%3?40:37),[x2,y2]=P(a,43);g+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${i%3?'#2A3142':'#8B93A7'}" stroke-width="${i%3?1.5:2.5}" stroke-linecap="round"/>`}
+  const mk={};for(const x of soon){const l=fmtT(tz,new Date(x.t)).split(':').map(Number),k=l[0]%12*60+l[1];if(!mk[k]||x.ev.impact==='high')mk[k]={l,x,n:(mk[k]?.n||0)+1};else mk[k].n++}
+  for(const k in mk){const {l,x,n}=mk[k],[cx,cy]=P(ang(l[0],l[1]),33),hi=x.ev.impact==='high',c=hi?'#FF3B3B':'#FFD60A';
+    g+=`<rect x="${(cx-4.5).toFixed(2)}" y="${(cy-3.5).toFixed(2)}" width="9" height="7" rx="1.5" fill="${c}"${hi?' filter="url(#gl'+tz.length+')"':''}><title>${esc(x.ev.time_et)} ET · ${esc(x.ev.event)} (${hi?'red folder':'yellow folder'})${n>1?' +'+(n-1)+' more':''}</title></rect>`}
+  const [hx,hy]=P(ang(hm[0],hm[1]),22),[mx,my]=P(hm[1]/60*2*Math.PI,34);
+  g+=`<line x1="50" y1="50" x2="${hx}" y2="${hy}" stroke="#E8ECF5" stroke-width="4" stroke-linecap="round"/><line x1="50" y1="50" x2="${mx}" y2="${my}" stroke="#FF7A1A" stroke-width="2.5" stroke-linecap="round"/><circle cx="50" cy="50" r="3.5" fill="#FF7A1A"/>`;
+  return `<defs><filter id="gl${tz.length}" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`+g}
+function renderSteps(){const now=Date.now(),d=new Date(now),soon=newsSoon(now);
+  $('tNY').textContent=fmtT('America/New_York',d);$('tSG').textContent=fmtT('Asia/Singapore',d);
+  $('ckNY').innerHTML=clockSvg('America/New_York',now,soon);$('ckSG').innerHTML=clockSvg('Asia/Singapore',now,soon);
+  $('evl').innerHTML=soon.length?soon.slice(0,4).map(x=>`<div title="${esc(x.ev.event)}"><i class="${x.ev.impact==='high'?'hi':'md'}"></i>${esc(x.ev.time_et)} ET · ${esc(fmtT('Asia/Singapore',new Date(x.t)))} SGT · ${esc(x.ev.event)}</div>`).join('')
+    :`<div><i class="md" style="opacity:.3"></i>No red or yellow folder news in the next 12 h</div>`}
+const clk=setInterval(renderSteps,20000);
 
 /* ---------- journal ---------- */
 let rows=[],db=null,uid=null,coll=null;
@@ -472,36 +570,29 @@ function renderJournal(){
   let eq=0,pk=0,dd=0;const curve=days.map(d=>{eq+=byDay[d];pk=Math.max(pk,eq);dd=Math.min(dd,eq-pk);return eq});
   const wins=tr.filter(r=>r.pnl_usd>0).length,viol=V.filter(r=>String(r.followed_rules).toUpperCase().startsWith('N')).length;
   const tot=tr.reduce((s,r)=>s+(+r.pnl_usd||0),0),avg=tr.length?tot/tr.length:0;
-  $('kpis').innerHTML=[['Days logged',days.length],['Trades',tr.length],['Win rate',tr.length?Math.round(100*wins/tr.length)+'%':'—'],['Total',usd(tot)],['Avg per trade',tr.length?usd(avg):'—'],['Max drawdown',usd(dd)],['Rule breaks',V.length?Math.round(100*viol/V.length)+'%':'—']]
-    .map(([k,v])=>`<div><b>${esc(v)}</b><span>${k}</span></div>`).join('');
+  let te=0,tp=0;const tcur=tr.map(r=>{te+=(+r.pnl_usd||0);tp=Math.max(tp,te);return{eq:te,dd:te-tp,d:r.date}});
+  const eps=[];{let pk=0,lo=0,ld='',pd='';for(const c of tcur){if(c.eq>=pk){if(lo<0)eps.push({dd:lo,d:ld,from:pd});pk=c.eq;lo=0;pd=c.d}else if(c.eq-pk<lo){lo=c.eq-pk;ld=c.d}}if(lo<0)eps.push({dd:lo,d:ld,from:pd})}
+  const top5=eps.sort((a,b)=>a.dd-b.dd).slice(0,5),mdd=top5.length?top5[0].dd:0;
+  $('kpis').innerHTML=[['Days logged',days.length],['Trades',tr.length],['Avg trades / day',days.length?(tr.length/days.length).toFixed(1):'—'],['Win rate',tr.length?Math.round(100*wins/tr.length)+'%':'—'],['Total',usd(tot)],['Avg per trade',tr.length?usd(avg):'—'],['Rule breaks',V.length?Math.round(100*viol/V.length)+'%':'—']]
+    .map(([k,v])=>`<div><b>${esc(v)}</b><span>${k}</span></div>`).join('')+`<div class="ddk"><b>${esc(usd(mdd))}</b><span>Max drawdown · top 5</span><ol>${top5.length?top5.map((x,i)=>`<li>${i+1}. <b>${esc(usd(x.dd))}</b> ${esc(String(x.d).slice(5))}</li>`).join(''):'<li>None yet</li>'}</ol></div>`;
   const n=tr.length;$('ckBar').style.width=Math.min(100,100*n/60)+'%';
-  $('ckText').textContent=jSrc==='sim'?'Sim trades are practice: they do not count toward the 60-trade checkpoint.':n>=60?((avg>0&&dd>-1500&&viol/V.length<=0.1)?'Checkpoint reached: criteria met. CONTINUE.':'Checkpoint reached: criteria not met. STOP and review.'):`${n} of 60 trades to the first checkpoint.`;
-  const svg=$('eq'),W=svg.clientWidth||600,H=curve.length>1?160:40;let s='';
-  if(curve.length>1){const lo=Math.min(0,...curve),hi=Math.max(0,...curve),sp=(hi-lo)||1,X=i=>10+(W-20)*i/(curve.length-1),Y=v=>10+(H-30)*(1-(v-lo)/sp);
-    s=`<line x1="10" x2="${W-10}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)"/><polyline fill="none" stroke="var(--or)" stroke-width="3" points="${curve.map((v,i)=>X(i)+','+Y(v)).join(' ')}"/><text x="${W-12}" y="${Y(curve.at(-1))-8}" text-anchor="end" fill="var(--ink)" font-size="14" font-weight="600">${esc(usd(curve.at(-1)))}</text>`}
-  else s=`<text x="0" y="24" fill="var(--mut)" font-size="14">The equity line appears after two logged days.</text>`;
-  svg.style.height=curve.length>1?'160px':'40px';
+  $('ckBox').hidden=jSrc==='sim';$('ckText').textContent=n>=60?((avg>0&&dd>-1500&&viol/V.length<=0.1)?'Checkpoint reached: criteria met. CONTINUE.':'Checkpoint reached: criteria not met. STOP and review.'):`${n} of 60 trades to the first checkpoint.`;
+  const svg=$('eq'),W=svg.clientWidth||600,ok=tcur.length>1,H=ok?190:40;let s='';
+  if(ok){const ys=tcur.flatMap(c=>[c.eq,c.dd]),lo=Math.min(0,...ys),hi=Math.max(0,...ys),sp=(hi-lo)||1,X=i=>10+(W-20)*i/(tcur.length),Y=v=>12+(H-30)*(1-(v-lo)/sp);
+    const eqP=[[X(0),Y(0)]].concat(tcur.map((c,i)=>[X(i+1),Y(c.eq)])),ddP=[[X(0),Y(0)]].concat(tcur.map((c,i)=>[X(i+1),Y(c.dd)])),j=a=>a.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+    const wi=tcur.reduce((b,c,i)=>c.dd<tcur[b].dd?i:b,0);
+    s=`<line x1="10" x2="${W-10}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)"/><polygon fill="rgba(255,77,92,.22)" stroke="none" points="${j(ddP)} ${X(tcur.length).toFixed(1)},${Y(0)} "/><polyline fill="none" stroke="var(--dn)" stroke-width="1.5" points="${j(ddP)}"/>`
+     +`<polyline fill="none" stroke="var(--or)" stroke-width="2.5" points="${j(eqP)}"/><text x="${W-12}" y="${Math.max(14,Y(tcur.at(-1).eq)-8)}" text-anchor="end" fill="var(--ink)" font-size="13" font-family="JetBrains Mono, monospace">${esc(usd(tcur.at(-1).eq))}</text>`
+     +(mdd<0?`<circle cx="${X(wi+1)}" cy="${Y(tcur[wi].dd)}" r="3.5" fill="var(--dn)"/><text x="${Math.min(W-12,Math.max(60,X(wi+1)))}" y="${Math.min(H-4,Y(tcur[wi].dd)+16)}" text-anchor="middle" fill="var(--dn)" font-size="12" font-family="JetBrains Mono, monospace">max DD ${esc(usd(mdd))}</text>`:'')}
+  else s=`<text x="0" y="24" fill="var(--mut)" font-size="14">The equity line appears after two trades.</text>`;
+  svg.style.height=ok?'190px':'40px';
+  $('eqLeg').innerHTML=ok?'<span><i style="background:var(--or)"></i>Cumulative P&amp;L after each trade</span><span><i style="background:var(--dn)"></i>Drawdown from the peak after each trade</span>':'';
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
-  $('jRows').innerHTML=V.length?[...V].reverse().map(r=>{const p=+r.pnl_usd||0;return `<tr><td>${esc(r.date)}</td><td>${esc(isNT(r)?r.exit_reason.replace('NO_TRADE:','No trade: '):r.exit_reason)}</td><td>${esc(r.side||'')}</td><td>${esc(r.qty||'')}</td><td>${esc(r.entry??'')}</td><td>${esc(r.exit??'')}</td><td class="${p>0?'p':p<0?'n':''}">${isNT(r)?'':esc(usd(p))}</td><td>${esc(r.followed_rules)}</td><td style="white-space:normal">${esc(r.notes||'')}</td><td style="white-space:nowrap">${r.sim?`<button type="button" data-jrev="${esc(r.id)}">Review${(r.drawings||[]).length?' · '+r.drawings.length+' drawing'+(r.drawings.length>1?'s':''):''}</button> `:''}<button type="button" data-del="${esc(r.id)}" aria-label="Delete ${esc(r.date)}">Delete</button></td></tr>`}).join(''):`<tr><td colspan="10" class="note empty">No days logged yet. Log every session, including no-trade days.</td></tr>`;}
+  $('jRows').innerHTML=V.length?[...V].reverse().map(r=>{const p=+r.pnl_usd||0,[a,b]=jTimes(r);return `<tr><td>${esc(r.date)}${a?` <span class="tm">(${esc(a)}${b?' – '+esc(b):''})</span>`:''}</td><td>${esc(isNT(r)?r.exit_reason.replace('NO_TRADE:','No trade: '):r.exit_reason)}</td><td>${esc(r.side||'')}</td><td>${esc(r.qty||'')}</td><td>${esc(r.entry??'')}</td><td>${esc(r.exit??'')}</td><td class="${p>0?'p':p<0?'n':''}">${isNT(r)?'':esc(usd(p))}</td><td>${esc(r.followed_rules)}</td><td><button type="button" data-del="${esc(r.id)}" aria-label="Delete ${esc(r.date)}">Delete</button></td></tr>`}).join(''):`<tr><td colspan="9" class="note empty">No trades yet. Import from TradingView above, or log sim trades from the Terminal.</td></tr>`;}
+function jTimes(r){if(r.sim)return[r.sim.t0||'',r.sim.t1||''];if(r.t0||r.t1)return[r.t0||'',r.t1||''];const m=/(\d{1,2}:\d{2})/.exec(r.notes||'');return[r.signal_close_et||'',m?m[1]:'']}
 const ero=new ResizeObserver(()=>{if(!$('v-journal').hidden)renderJournal()});ero.observe($('eq'));
-function jPreview(){const r=$('jReason').value;if(r.startsWith('NT')){$('jPnl').textContent='No-trade day: P&L $0.';return}
-  const p=pnlOf($('jSide').value,+$('jQty').value,+$('jEntry').value,+$('jExit').value);$('jPnl').textContent=Number.isFinite(p)&&$('jEntry').value&&$('jExit').value?`P&L after commission: ${usd(p)}`:''}
-for(const id of ['jReason','jSide','jQty','jEntry','jExit'])$(id).addEventListener('input',jPreview);
-const todayLocal=()=>etParts(new Date()).date;$('jDate').value=todayLocal();
+const todayLocal=()=>etParts(new Date()).date;
 async function save(r){if(coll){await coll.doc(r.id).set(r)}else{ls.set('orb.journal',rows)}}
-$('jf').addEventListener('submit',async ev=>{ev.preventDefault();const reason=$('jReason').value,nt=reason.startsWith('NT');
-  const map={NT_range:'wide_range',NT_signal:'no_signal',NT_news:'news',NT_skip:'skipped'};
-  if(!nt&&(!$('jEntry').value||!$('jExit').value)){toast('Enter entry and exit');return}
-  const r={id:'d'+Date.now(),ts:Date.now(),date:$('jDate').value,followed_rules:$('jFol').value,notes:$('jNotes').value.trim(),
-    side:nt?'':$('jSide').value,qty:nt?0:+$('jQty').value,entry:nt?'':+$('jEntry').value,exit:nt?'':+$('jExit').value,
-    exit_reason:nt?'NO_TRADE:'+map[reason]:reason,atr:$('jAtr').value?+$('jAtr').value:'',range_pts:$('jRng').value?+$('jRng').value:'',signal_close_et:$('jSig').value};
-  r.pnl_usd=nt?0:Math.round(pnlOf(r.side,r.qty,r.entry,r.exit)*100)/100;
-  rows.push(r);renderJournal();try{await save(r);toast('Saved')}catch(e){toast('Could not save: '+(e.message||e))}
-  $('jEntry').value=$('jExit').value=$('jNotes').value='';jPreview();});
-$('jRows').addEventListener('click',ev=>{const id=ev.target.dataset.jrev;if(!id)return;const r=rows.find(x=>x.id===id);if(!r||!r.sim)return;
-  const t=Object.assign({id:r.id,d:r.date},A.trades.find(x=>x.id===id)||{},r.sim,{drawings:r.drawings||[]});
-  const go=()=>{if(!sesOf(t)){toast('That sim session is no longer stored');return}location.hash='terminal';setTimeout(()=>review(t),80)};
-  if(t.rd)rpEnsure(t.rd).then(go,()=>toast('Could not load the real MNQ replay data'));else go()});
 $('jRows').addEventListener('click',async ev=>{const id=ev.target.dataset.del;if(!id)return;const r=rows.find(x=>x.id===id);
   if(ev.target.dataset.armed!=='1'){ev.target.dataset.armed='1';ev.target.textContent='Confirm';setTimeout(()=>{ev.target.dataset.armed='';ev.target.textContent='Delete'},3000);return}
   rows=rows.filter(x=>x.id!==id);renderJournal();try{if(coll)await coll.doc(id).delete();else ls.set('orb.journal',rows);toast('Deleted '+r.date)}catch(e){toast('Delete failed')}});
@@ -552,7 +643,7 @@ $('tvFile').addEventListener('change',async()=>{const f=$('tvFile').files[0];$('
 $('tvPrev').addEventListener('click',async e=>{if(e.target.id!=='tvAdd')return;let n=0;
   for(const [i,t] of TV.entries()){if(t.dup)continue;const rs=$('tvPrev').querySelector(`[data-tr="${i}"]`),fo=$('tvPrev').querySelector(`[data-tf="${i}"]`);
     const r={id:t.id,ts:Date.now()+i,source:'tradingview',date:tvDate(t.t),side:t.side,qty:t.qty,entry:t.entry,exit:t.exit,exit_reason:rs?rs.value:'MANUAL',pnl_usd:Math.round(t.pnl*100)/100,
-      atr:'',range_pts:'',signal_close_et:tvTime(t.t0||''),followed_rules:fo?fo.value:'Y',notes:`TradingView ${tvTime(t.t)} ${t.sym||''}`.trim()};
+      atr:'',range_pts:'',signal_close_et:tvTime(t.t0||''),t0:tvTime(t.t0||''),t1:tvTime(t.t),followed_rules:fo?fo.value:'Y',notes:`TradingView ${tvTime(t.t)} ${t.sym||''}`.trim()};
     rows=rows.filter(x=>x.id!==r.id);rows.push(r);try{await save(r);n++}catch(err){toast('Could not save');break}}
   jSrc='paper';for(const b of $('jSrc').children)b.setAttribute('aria-pressed',b.dataset.s==='paper');renderJournal();tvShow({trades:TV.map(t=>({...t}))});toast(`Added ${n} trade${n===1?'':'s'} from TradingView`)});
 let dl=null;$('dlCsv').onclick=async()=>{try{await dl.save({filename:'paper_orb.csv',data:csv()});}catch(e){toast('Download declined')}};
@@ -621,6 +712,7 @@ let CAL=Object.assign({events:[],read_at:''},ls.get('orb.cal',{})),calDoc=null;
 const keyOf=x=>(x.date+'|'+x.time_et+'|'+String(x.event).toLowerCase().replace(/[^a-z0-9]/g,''));
 function renderCal(){renderSteps()}
 async function saveCal(){ls.set('orb.cal',CAL);if(calDoc){try{await calDoc.set(CAL)}catch(e){toast('Calendar saved in this browser only')}}}
+renderCal();
 
 /* ---------- terminal: simulated MNQ practice account ---------- */
 const MB={b0:90,b1:150,w:0.20,end:330,fomcEnd:240,kT:1.5,risk:175,lock:240};
@@ -679,12 +771,11 @@ const vb=b=>({time:b.time,value:b.v,color:b.close>=b.open?'rgba(8,153,129,.45)':
 
 /* chart */
 function initChart(){if(chart||!LW)return;const el=$('chart');
-  chart=LW.createChart(el,{autoSize:true,layout:{background:{type:'solid',color:'#131722'},textColor:'#8A8E99',fontFamily:'JetBrains Mono, ui-monospace, monospace',fontSize:12},
-    grid:{vertLines:{color:'#1E222D'},horzLines:{color:'#1E222D'}},rightPriceScale:{borderColor:'#2A2E39'},timeScale:{borderColor:'#2A2E39',timeVisible:true,secondsVisible:false,rightOffset:6},crosshair:{mode:LW.CrosshairMode.Normal}});
+  chart=LW.createChart(el,{autoSize:true,layout:{background:{type:'solid',color:'#0C0F18'},textColor:'#8B93A7',fontFamily:'JetBrains Mono, ui-monospace, monospace',fontSize:12},
+    grid:{vertLines:{color:'#141925'},horzLines:{color:'#141925'}},rightPriceScale:{borderColor:'#1F2433'},timeScale:{borderColor:'#1F2433',timeVisible:true,secondsVisible:false,rightOffset:6},crosshair:{mode:LW.CrosshairMode.Normal}});
   candles=chart.addCandlestickSeries({upColor:'#089981',downColor:'#F23645',borderVisible:false,wickUpColor:'#089981',wickDownColor:'#F23645',priceFormat:{type:'price',precision:2,minMove:0.25}});
-  candles.priceScale().applyOptions({scaleMargins:{top:0.08,bottom:0.22}});
-  vol=chart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'',lastValueVisible:false,priceLineVisible:false});
-  vol.priceScale().applyOptions({scaleMargins:{top:0.82,bottom:0}});
+  candles.priceScale().applyOptions({scaleMargins:{top:0.08,bottom:0.08}});
+  vol={setData(){},update(){}}; /* volume removed */
   chart.subscribeCrosshairMove(pm=>{const b=$('plus');if(b.matches(':hover'))return;if(!pm.point||REV||!$('omenu').hidden){if($('omenu').hidden)b.style.display='none';return}
     const pr=candles.coordinateToPrice(pm.point.y);if(pr==null){b.style.display='none';return}
     b.dataset.p=q(pr);b.style.display='block';b.style.top=(pm.point.y-11)+'px';b.style.left=(el.clientWidth-chart.priceScale('right').width()-26)+'px'})}
@@ -714,17 +805,17 @@ function atrUI(force){const cb=curBars(),key=cb.length+'/'+tf+'/'+SS.k;if(!force
   const pv=SS.prev&&SS.prev.length?SS.prev[SS.prev.length-1].bars:[];let d=agg(pv).concat(agg(cb));if(cb.length%tf)d=d.slice(0,-1);
   const w=d.slice(-15),tr=[];for(let i=1;i<w.length;i++){const a=w[i],p=w[i-1].close;tr.push(Math.max(a.high,p)-Math.min(a.low,p))}
   $('atrL').textContent=`ATR(14) ${tf}m`;$('atr14').textContent=tr.length?(tr.reduce((x,y)=>x+y,0)/tr.length).toFixed(2):'—'}
-function applyMarks(){if(!candles)return;const M={buy:['belowBar','#089981','arrowUp'],sell:['aboveBar','#F23645','arrowDown'],sig:['aboveBar','#2962FF','circle']};
+function applyMarks(){if(!candles)return;const M={buy:['belowBar','#089981','arrowUp'],sell:['aboveBar','#F23645','arrowDown'],sig:['aboveBar','#FF7A1A','circle']};
   candles.setMarkers(SS.marks.map(x=>({time:x.t-(x.m%tf)*60,position:M[x.k][0],color:M[x.k][1],shape:M[x.k][2],text:x.txt})).concat(PMK,$('iInd').checked?IMK:[]).sort((a,b)=>a.time-b.time))}
 function line(key,price,color,style,title,w){if(!candles)return;if(price==null){if(PL[key]){candles.removePriceLine(PL[key]);delete PL[key]}return}
   const o={price,color,lineWidth:w||2,lineStyle:style,axisLabelVisible:true,title};if(PL[key])PL[key].applyOptions(o);else PL[key]=candles.createPriceLine(o)}
 function drawLines(){const s=Math.sign(pos.q),n=Math.abs(pos.q),o=SS.orb;
-  line('en',pos.q?pos.avg:null,'#2962FF',0,pos.q?(s>0?'LONG ':'SHORT ')+n:'');
+  line('en',pos.q?pos.avg:null,'#FF7A1A',0,pos.q?(s>0?'LONG ':'SHORT ')+n:'');
   const rr=x=>pos.risk0?` · ${x>=0?'+':'−'}${Math.abs(x/pos.risk0).toFixed(1)}R`:'';
   line('sl',pos.q?pos.stop:null,'#F23645',0,pos.stop!=null?(pos.be?'BE ':'SL ')+usd((pos.stop-pos.avg)*s*n*PV)+rr((pos.stop-pos.avg)*s*n*PV):'');
   line('tp',pos.q?pos.tgt:null,'#089981',0,pos.tgt!=null?'TP +'+usd((pos.tgt-pos.avg)*s*n*PV)+rr((pos.tgt-pos.avg)*s*n*PV):'');
   const pl=$('oInd').checked&&o.pe!=null&&!pos.q&&o.n>0&&!o.filled&&SS.j/4<=o.exp,u=v=>usd(Math.abs(v-o.pe)*o.n*PV);
-  line('pe',pl?o.pe:null,'#2962FF',2,`ORB ${o.side>0?'BUY':'SELL'} LMT ${o.n}`,1);line('ps',pl?o.ps:null,'#F23645',2,pl?`ORB SL −${u(o.ps)} · −1R`:'',1);line('pt',pl?o.pt:null,'#089981',2,pl?`ORB TP +${u(o.pt)} · +1.5R`:'',1);line('px',pl?o.ext:null,'#F7A600',1,'push extreme',1);
+  line('pe',pl?o.pe:null,'#FF7A1A',2,`ORB ${o.side>0?'BUY':'SELL'} LMT ${o.n}`,1);line('ps',pl?o.ps:null,'#F23645',2,pl?`ORB SL −${u(o.ps)} · −1R`:'',1);line('pt',pl?o.pt:null,'#089981',2,pl?`ORB TP +${u(o.pt)} · +1.5R`:'',1);line('px',pl?o.ext:null,'#F7A600',1,'push extreme',1);
   line('orh',o.h!=null?o.h:null,'#8A8E99',2,'OR high 10:00',1);line('orl',o.h!=null?o.l:null,'#8A8E99',2,'OR low 10:00',1);
   const M=SS.mid||{},mo=$('mInd').checked&&M.h!=null,ms=mo&&M.side&&!M.why&&!pos.q&&SS.j/4<=M.mm+5;
   line('mbh',mo?M.h:null,'#00BCD4',1,M.ok?'Midday box high':'Midday box high (too wide)',1);line('mbl',mo?M.l:null,'#00BCD4',1,M.ok?'Midday box low':'Midday box low (too wide)',1);
@@ -819,12 +910,14 @@ function closeTrade(why){const e=pos.inSum/pos.inQ,x=pos.outSum/pos.outQ,net=pos
 function mtm(){const un=pos.q?(last-pos.avg)*pos.q*PV:0,eq=A.bal+un;
   if(!A.failed&&eq<=A.floor){A.failed=true;flatten('Floor');saveSim();over('fail');return}
   meters(eq);price();renderPos(un)}
-function meters(eq){const buf=eq-A.floor,fr=Math.max(0,Math.min(1,buf/R.dd)),i=$('ddBar');i.style.width=fr*100+'%';i.className=fr<0.3?'bad':fr<0.6?'warn':'';
+function meters(eq){const buf=eq-A.floor,fr=Math.max(0,Math.min(1,buf/R.dd)),col=fr<0.3?'var(--dn)':fr<0.6?'var(--warn)':'var(--up)';$('ddSw').style.background=col;
   $('ddTxt').textContent=usd(Math.max(0,buf))+' / $2,000';
   $('ddSub').textContent=A.floor>=R.lock?'Floor locked at '+usd(A.floor):'Floor '+usd(A.floor)+' · locks at $50,100';
-  const net=eq-R.start,pf=Math.max(0,Math.min(1,net/R.target)),left=Math.max(0,R.target-net);$('ptBar').style.width=pf*100+'%';$('ptTxt').textContent=sgn$(net)+' / $3,000';
+  const net=eq-R.start,pf=Math.max(0,Math.min(1,net/R.target)),left=Math.max(0,R.target-net);$('ptTxt').textContent=sgn$(net)+' / $3,000';donut(fr,pf,col,buf);
   const tot=A.days.reduce((a,d)=>a+d.pnl,0),best=Math.max(0,...A.days.map(d=>d.pnl));
   $('ptSub').textContent=left>0?(left/PV).toLocaleString('en-US',{maximumFractionDigits:2})+' pts to go at 1 MNQ':`Target hit · best day ${tot>0?Math.round(best/tot*100):0}% of profit (max 50%) · ${A.days.filter(d=>d.n).length} days`}
+function donut(fr,pf,col,buf){const ring=(r,f,c,w)=>{const C=2*Math.PI*r;return `<circle cx="50" cy="50" r="${r}" fill="none" stroke="#1A1F2B" stroke-width="${w}"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="${f>0.01?'round':'butt'}" stroke-dasharray="${(C*f).toFixed(2)} ${C.toFixed(2)}" transform="rotate(-90 50 50)"/>`};
+  $('accD').innerHTML=ring(42,fr,col,9)+ring(29,pf,'#FF7A1A',9)+`<text x="50" y="49" text-anchor="middle" fill="#E8ECF5" font-size="13" font-family="JetBrains Mono, monospace" font-weight="600">${Math.round(fr*100)}%</text><text x="50" y="61" text-anchor="middle" fill="#8B93A7" font-size="8" font-family="JetBrains Mono, monospace">BUFFER</text>`}
 function price(){const pc=SS.prev[SS.prev.length-1].bars[389].close,ch=last-pc,b=$('xPx');
   b.className=last>(b._v??last)?'up':last<(b._v??last)?'dn':b.className;b._v=last;b.textContent=fmtP(last);
   $('xChg').innerHTML=`<span class="${ch>=0?'p':'n'}">${ch>=0?'+':'−'}${fmtP(Math.abs(ch))} (${(ch/pc*100).toFixed(2)}%)</span>`;
@@ -840,7 +933,7 @@ function renderHist(){const T=A.trades.slice().reverse(),P=$('pHist');
   if(!T.length){P.innerHTML='<p class="note" style="margin:0">No simulated trades yet.</p>';return}
   const w=T.filter(t=>t.net>0).length,tot=T.reduce((a,t)=>a+t.net,0);
   const un=T.filter(t=>!t.lg).length;
-  P.innerHTML=`<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 8px"><p class="note" style="margin:0;flex:1">${T.length} trades · win rate ${Math.round(w/T.length*100)}% · net ${sgn$(tot)} · avg ${sgn$(tot/T.length)}</p><button type="button" id="bLogAll" ${un?'':'disabled'}>${un?`Log ${un} to journal`:'All logged'}</button></div><div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Time (ET)</th><th>Side</th><th>Qty</th><th>Entry</th><th>Exit</th><th>Points</th><th>Net</th><th>R</th><th>Exit by</th><th>Journal</th><th></th></tr></thead><tbody>${T.slice(0,100).map(t=>`<tr><td>${esc(t.d)}</td><td class="num">${esc(t.t0)}–${esc(t.t1)}</td><td>${t.side>0?'Long':'Short'}</td><td class="num">${t.q}</td><td class="num">${fmtP(t.e)}</td><td class="num">${fmtP(t.x)}</td><td class="num">${f2(t.pts)}</td><td class="num ${t.net>=0?'p':'n'}">${sgn$(t.net)}</td><td class="num">${t.r==null?'—':t.r.toFixed(2)}</td><td>${esc(t.why)}</td><td>${t.lg?'Logged':`<button type="button" data-log="${esc(t.id)}" style="min-height:36px;padding:4px 10px;font-size:14px">Log</button>`}</td><td><button type="button" data-rev="${esc(t.id)}" style="min-height:36px;padding:4px 10px;font-size:14px">Review</button></td></tr>`).join('')}</tbody></table></div>`}
+  P.innerHTML=`<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 8px"><p class="note" style="margin:0;flex:1">${T.length} trades · win rate ${Math.round(w/T.length*100)}% · net ${sgn$(tot)} · avg ${sgn$(tot/T.length)}</p><button type="button" id="bLogAll" ${un?'':'disabled'}>${un?`Log ${un} to journal`:'All logged'}</button></div><div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Time (ET)</th><th>Side</th><th>Qty</th><th>Entry</th><th>Exit</th><th>Points</th><th>Net</th><th>R</th><th>Exit by</th><th>Journal</th><th></th></tr></thead><tbody>${T.slice(0,100).map(t=>`<tr><td>${esc(t.d)}</td><td class="num">${esc(t.t0)}–${esc(t.t1)}</td><td>${t.side>0?'Long':'Short'}</td><td class="num">${t.q}</td><td class="num">${fmtP(t.e)}</td><td class="num">${fmtP(t.x)}</td><td class="num">${f2(t.pts)}</td><td class="num ${t.net>=0?'p':'n'}">${sgn$(t.net)}</td><td class="num">${t.r==null?'—':t.r.toFixed(2)}</td><td>${esc(t.why)}</td><td>${t.lg?'Logged':`<button type="button" data-log="${esc(t.id)}" style="min-height:36px;padding:4px 10px;font-size:14px">Log</button>`}</td><td><button type="button" data-rev="${esc(t.id)}" style="min-height:36px;padding:4px 10px;font-size:14px">Review</button>${t.lg?` <button type="button" class="del" data-tdel="${esc(t.id)}">Delete</button>`:''}</td></tr>`).join('')}</tbody></table></div>`}
 const WHY={TP:'TP',SL:'SL',BE:'BE','Flat 15:49':'FLAT',Floor:'FLAT'};
 async function logSim(list){let n=0;for(const t of list){if(t.lg)continue;const ses=sesOf(t),dr=ses?drIn(winOf(ses)):[];
     const r={id:t.id,ts:Date.now()+n,source:'sim',date:t.d,side:t.side>0?'long':'short',qty:t.q,entry:t.e,exit:t.x,exit_reason:WHY[t.why]||'MANUAL',pnl_usd:t.net,
@@ -848,6 +941,11 @@ async function logSim(list){let n=0;for(const t of list){if(t.lg)continue;const 
       sim:Object.assign({k:t.k??null,t0:t.t0,t1:t.t1,side:t.side,q:t.q,why:t.why,net:t.net},t.rd?{rd:t.rd,rid:t.rid}:t.rs?{rs:t.rs,rd0:t.rd0}:{})};
     rows=rows.filter(x=>x.id!==r.id);rows.push(r);try{await save(r);t.lg=true;n++}catch(e){toast('Could not save to the journal');break}}
   saveSim();renderHist();if(!$('v-journal').hidden)renderJournal();if(n)toast(`Logged ${n} sim trade${n>1?'s':''} to the journal (Sim trades view)`)}
+$('pHist').addEventListener('click',async e=>{const id=e.target.dataset.tdel;if(!id)return;const b=e.target;
+  if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Confirm';setTimeout(()=>{b.dataset.armed='';b.textContent='Delete'},3000);return}
+  A.trades=A.trades.filter(t=>t.id!==id);saveSim();renderHist();drawEq();const had=rows.some(r=>r.id===id);rows=rows.filter(r=>r.id!==id);
+  try{if(had){if(coll)await coll.doc(id).delete();else ls.set('orb.journal',rows)}toast(had?'Trade deleted from history and journal':'Trade deleted')}catch(err){toast('Deleted here; journal delete failed')}
+  if(!$('v-journal').hidden)renderJournal()});
 $('pHist').onclick=e=>{const rv=e.target.dataset.rev;if(rv){const t=A.trades.find(x=>x.id===rv);if(t)review(t)}if(e.target.id==='bLogAll')logSim(A.trades);const id=e.target.dataset.log;if(id)logSim(A.trades.filter(t=>t.id===id))};
 /* review: rebuild a past sim session and show its trades */
 let REV=null;
@@ -876,8 +974,8 @@ function drawEq(){const sv=$('eqSvg');if(!sv||$('pEq').hidden)return;const W=sv.
   const x=i=>pad+(W-pad-8)*(pts.length<2?0:i/(pts.length-1)),y=v=>8+(H-24)*(1-(v-lo)/(hi-lo));
   const pl=k=>pts.map((p,i)=>`${x(i).toFixed(1)},${y(p[k]).toFixed(1)}`).join(' ');
   sv.setAttribute('viewBox',`0 0 ${W} ${H}`);
-  sv.innerHTML=`<line x1="${pad}" x2="${W-8}" y1="${y(R.start)}" y2="${y(R.start)}" stroke="#2A2E39" stroke-dasharray="4 4"/><text x="4" y="${y(R.start)+4}" fill="#8A8E99" font-size="12" font-family="JetBrains Mono, monospace">50k</text>
-  <polyline points="${pl('fl')}" fill="none" stroke="#FF4D5C" stroke-width="1.5"/><polyline points="${pl('eq')}" fill="none" stroke="#2962FF" stroke-width="2"/>
+  sv.innerHTML=`<line x1="${pad}" x2="${W-8}" y1="${y(R.start)}" y2="${y(R.start)}" stroke="#1F2433" stroke-dasharray="4 4"/><text x="4" y="${y(R.start)+4}" fill="#8B93A7" font-size="12" font-family="JetBrains Mono, monospace">50k</text>
+  <polyline points="${pl('fl')}" fill="none" stroke="#FF4D5C" stroke-width="1.5"/><polyline points="${pl('eq')}" fill="none" stroke="#FF7A1A" stroke-width="2.2"/>
   <text x="4" y="${y(pts[pts.length-1].eq)+4}" fill="#D1D4DC" font-size="12" font-family="JetBrains Mono, monospace">${Math.round(pts[pts.length-1].eq/100)/10}k</text>`}
 const eqRO=new ResizeObserver(drawEq);eqRO.observe($('eqSvg'));
 
@@ -990,7 +1088,7 @@ function ictRun(mm){const c=SS.cur,pv=SS.prev[SS.prev.length-1],B=b5(c.bars,0,mm
   return {B,ev,st,S,FG,MS,LQ:up.concat(dn),mss:st===1&&mssI<0?mss:null,mssT,dir}}
 function ictUpdate(mm,live){IMK=[];ICT={st:0};const on=$('iInd').checked;
   if(!SS.cur||mm<5||REV){IFV=[];IMS=[];ILQ=[];ictLines();ictInfo();dQ();return}const r=ictRun(mm);ICT=r;
-  const C={sweep:['#8A8E99','circle'],mss:['#2962FF','square'],info:['#8A8E99','circle'],exit:['#D1D4DC','square']};
+  const C={sweep:['#8A8E99','circle'],mss:['#FF7A1A','square'],info:['#8A8E99','circle'],exit:['#D1D4DC','square']};
   IMK=r.ev.map(e=>{const b=r.B[e.i],set=e.k==='setup';return{time:b.time-(b.m%tf)*60,position:set?(e.dir>0?'belowBar':'aboveBar'):(e.dir>0?'belowBar':'aboveBar'),
     color:set?(e.dir>0?'#089981':'#F23645'):C[e.k][0],shape:set?(e.dir>0?'arrowUp':'arrowDown'):C[e.k][1],text:e.txt}});
   IMS=r.MS||[];ILQ=r.LQ||[];IFV=(r.FG||[]).map(g=>{const t1=r.B[g.i0].time,n=(g.end??Math.min(r.B.length-1,g.i+12))-g.i0+1;return Object.assign({},g,{t1,t2:t1+Math.max(3,n)*300})});
@@ -998,7 +1096,7 @@ function ictUpdate(mm,live){IMK=[];ICT={st:0};const on=$('iInd').checked;
   if(live&&on&&!FF){const e=r.ev.filter(x=>x.i===r.B.length-1&&x.k==='setup')[0];if(e){toast(`ICT ${e.dir>0?'BUY':'SELL'} setup: ${e.txt.replace(/^(BUY|SELL) /,'')}`);if($('iPause').checked)pause()}}
   if(live)applyMarks()}
 function ictLines(){const on=$('iInd').checked&&(ICT.st===2||ICT.st===3),S=ICT.S||{},d=S.dir,n=S.n,r$=on?S.risk*n*PV:0;
-  line('ie',on?S.ent:null,'#2962FF',2,on?`ICT ${d>0?'BUY':'SELL'} LMT ${n}${ICT.st===3?' (filled)':''}`:'',1);
+  line('ie',on?S.ent:null,'#FF7A1A',2,on?`ICT ${d>0?'BUY':'SELL'} LMT ${n}${ICT.st===3?' (filled)':''}`:'',1);
   line('is',on?(ICT.st===3?S.cur:S.stp):null,'#F23645',2,on?`ICT SL −${usd(r$)} · −1R`:'',1);
   line('it',on?S.tgt:null,'#089981',2,on?`ICT TP +${usd(r$*IC.rr)} · +${IC.rr}R`:'',1);
   line('ib',on&&!S.beDone?S.be:null,'#F7A600',2,on?'ICT BE at 1R':'',1);
@@ -1137,8 +1235,8 @@ function pineDraw(live){if(!chart||REV)return;const bars=BARS.slice(0,-1),mk=[];
       if(live&&!FF&&s.data[bars.length-1]){toast(`${it.name}: ${s.title}`);if(it.pause)pause()}}}
   PMK=mk;if(live)applyMarks()}
 const isTwin=it=>/silver\s*bullet/i.test(it&&it.name||'');
-function pineUI(){const tw=PI.items.find(isTwin),nm=tw?tw.name:'ICT FVG Silver Bullet + NY AM';$('iIndN').textContent=nm;$('iPauseN').textContent='Pause on '+nm+' signal';
-  $('pineT').innerHTML=PI.items.filter(it=>!isTwin(it)).map(it=>{const c=pc(it);return `<label class="ck"><input type="checkbox" data-pon="${esc(it.id)}"${it.on?' checked':''}>${esc(it.name)} (imported)</label>`+(c.sigs?`<label class="ck"><input type="checkbox" data-pps="${esc(it.id)}"${it.pause?' checked':''}>Pause on ${esc(it.name)} signal</label>`:'')}).join('');pnList()}
+function pineUI(){const tw=PI.items.find(isTwin),nm=tw?tw.name:'ICT FVG Silver Bullet + NY AM';$('iIndN').textContent=nm;$('iIndN').title=nm;
+  $('pineT').innerHTML=PI.items.filter(it=>!isTwin(it)).map(it=>{const c=pc(it);return `<div class="ir"><span title="${esc(it.name)}">${esc(it.name)}</span><input type="checkbox" data-pon="${esc(it.id)}"${it.on?' checked':''} aria-label="Show ${esc(it.name)}">${c.sigs?`<input type="checkbox" data-pps="${esc(it.id)}"${it.pause?' checked':''} aria-label="Pause on ${esc(it.name)} signal">`:'<span></span>'}</div>`}).join('');pnList()}
 $('pineT').addEventListener('change',e=>{const id=e.target.dataset.pon||e.target.dataset.pps,it=PI.items.find(x=>x.id===id);if(!it)return;if(e.target.dataset.pon){it.on=e.target.checked;pineDraw(false);applyMarks()}else it.pause=e.target.checked;piSave()});
 function pnList(){$('pnList').innerHTML=PI.items.map(it=>{const c=pc(it),sk=c.skip.concat((c.lastErr||[]).map(x=>'run: '+x));
   return `<div class="cmd"><div class="row"><b>${esc(it.name)}</b><span class="note">${isTwin(it)?'Runs as the built-in ICT engine in the terminal':`${c.plots} plot${c.plots===1?'':'s'} · ${c.sigs} signal${c.sigs===1?'':'s'} · ${c.overlay?'on the price chart':'own scale'}`}</span><button type="button" class="del" data-prm="${esc(it.id)}">Remove</button></div>${sk.length&&!isTwin(it)?`<details class="pv"><summary>${sk.length} line${sk.length>1?'s':''} skipped</summary><pre>${esc(sk.join('\n'))}</pre></details>`:''}</div>`}).join('')}
@@ -1184,8 +1282,8 @@ function dRender(){const sv=$('draw');if(!candles||!sv)return;const W=$('chart')
     for(const L of ILQ){const y=candles.priceToCoordinate(L.p);if(y==null)continue;const x0=L.t?xOfT(L.t):0,c=L.hi?'#F23645':'#089981';
       sv.append(mk('line',{x1:Math.max(0,x0??0),x2:W,y1:y,y2:y,stroke:c,'stroke-width':1,'stroke-dasharray':'2 4','stroke-opacity':.8}));sv.append(mk('text',{x:Math.max(4,(x0??0)+4),y:y-3,fill:c,'font-size':11,'font-family':F},(L.hi?'BSL · ':'SSL · ')+L.n))}
     const seg=(t1,t2,p,c,txt)=>{const x1=xOfT(t1),x2=xOfT(t2),y=candles.priceToCoordinate(p);if(x1==null||x2==null||y==null)return;sv.append(mk('line',{x1,x2,y1:y,y2:y,stroke:c,'stroke-width':1.5}));sv.append(mk('text',{x:(x1+x2)/2,y:y-4,fill:c,'font-size':11,'font-family':F,'text-anchor':'middle'},txt))};
-    for(const m of IMS)seg(m.t1,m.t2,m.p,'#6D95FF','MSS');
-    if(ICT.st===1&&ICT.mss!=null&&ICT.mssT){const lt=ICT.B[ICT.B.length-1].time+600;seg(ICT.mssT,lt,ICT.mss,'#6D95FF',`MSS level: needs a 5m close ${ICT.dir>0?'above':'below'}`)}}
+    for(const m of IMS)seg(m.t1,m.t2,m.p,'#FF9A4D','MSS');
+    if(ICT.st===1&&ICT.mss!=null&&ICT.mssT){const lt=ICT.B[ICT.B.length-1].time+600;seg(ICT.mssT,lt,ICT.mss,'#FF9A4D',`MSS level: needs a 5m close ${ICT.dir>0?'above':'below'}`)}}
   for(const d of dTmp?DR.concat([dTmp]):DR){const y1=candles.priceToCoordinate(d.p1);if(y1==null)continue;
     if(d.type==='line'){sv.append(mk('line',{x1:0,x2:W,y1,y2:y1,stroke:d.color,'stroke-width':1.5}));if(d.note)lbl(8,y1-6,d.note,d.color)}
     else if(d.type==='box'){const x1=xOfT(d.t1),x2=xOfT(d.t2),y2=candles.priceToCoordinate(d.p2);if(x1==null||x2==null||y2==null)continue;
@@ -1244,6 +1342,17 @@ const HINT=['e.g. High and low of 09:30–10:00 ET','e.g. Price pushes ≥ 0.06 
 let MR=ls.get('orb.rules',{items:[],savedAt:0}),ruleDoc=null,mrSel=false,mrEdit=null;const mrPick=new Set(),mrOpen=new Set();
 const fixMR=()=>{MR.items=(MR.items||[]).map(r=>r.secs?r:{id:r.id,title:r.title,secs:[r.lines||[],[],[],[],[],[]],ver:1,edited:r.at||''})};fixMR();
 function mrSave(){MR.savedAt=Date.now();ls.set('orb.rules',MR);if(ruleDoc)ruleDoc.set(JSON.parse(JSON.stringify(MR))).catch(()=>{})}
+/* built-in ORB rules card: the text is editable (text only, saved with your strategies); the engine keeps v0.11 */
+const ORB0=[...document.querySelectorAll('#orbRules>div')].map(d=>({h:d.querySelector('h3').textContent,items:[...d.querySelectorAll('li')].map(li=>li.textContent)}));
+const orbList=()=>Array.isArray(MR.orb)&&MR.orb.length?MR.orb:ORB0;
+function orbRender(){$('orbRules').innerHTML=orbList().map(c=>`<div><h3>${esc(c.h)}</h3><ul>${(c.items||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}
+function orbEdit(on){if(on)$('orbRules').innerHTML=orbList().map((c,i)=>`<div><input class="orbH" value="${esc(c.h)}" aria-label="Card ${i+1} title"><textarea class="orbT" aria-label="${esc(c.h)}: one bullet per line">${esc((c.items||[]).join('\n'))}</textarea></div>`).join('');else orbRender();
+  for(const id of ['orbSv','orbCx','orbRs','orbEdN'])$(id).hidden=!on;$('orbEd').hidden=on}
+$('orbEd').onclick=()=>{$('orbRd').open=true;orbEdit(true)};$('orbCx').onclick=()=>orbEdit(false);
+$('orbRs').onclick=()=>{MR.orb=null;mrSave();orbEdit(false);toast('ORB rules text reset to v0.11')};
+$('orbSv').onclick=()=>{const hs=[...document.querySelectorAll('.orbH')],ts=[...document.querySelectorAll('.orbT')];
+  MR.orb=hs.map((h,i)=>({h:h.value.trim()||(ORB0[i]||{}).h||'',items:ts[i].value.split('\n').map(x=>x.replace(/^\s*[-•]\s*/,'').trim()).filter(Boolean)}));mrSave();orbEdit(false);toast('ORB rules text saved')};
+orbRender();
 const today=()=>new Date().toISOString().slice(0,10);
 function edHTML(r){return `<form class="us ed" id="rForm" data-id="${r?esc(r.id):''}"><div class="ush"><input class="ti" id="rTitle" maxlength="80" autocomplete="off" placeholder="Strategy title, e.g. ORB 30m, VWAP version" aria-label="Strategy title" value="${r?esc(r.title):''}"></div>
   <div class="rules">${SECS.map((n,k)=>`<div><h3>${k+1} · ${n}</h3><textarea data-s="${k}" aria-label="${n}, one rule per line" placeholder="One rule per line&#10;${esc(HINT[k])}">${r?esc((r.secs[k]||[]).join('\n')):''}</textarea></div>`).join('')}</div>
@@ -1403,11 +1512,9 @@ async function pkBuild(){const D=today(),root=`ORB_package_${D}/`,F=[],add=(n,d)
   add('logs/sim_days.csv',csvOf(['d','pnl','n'],A.days||[]));
   add('logs/news_calendar.csv',csvOf([...new Set((CAL.events||[]).flatMap(x=>Object.keys(x)))],CAL.events||[]));
   add('logs/drawings.json',JSON.stringify(DR,null,1));
-  const png=await chartPng();if(png)add(`screenshots/chart_${D}.png`,png);
   add('README.md',[`# ORB package · ${D}`,'',`Exported from the ORB Cockpit at ${new Date().toLocaleString('en-US',{timeZone:'America/New_York'})} ET.`,'',
     '| Folder | What |','|---|---|',`| strategies/ | Built-in ORB rules and your ${items.length} strateg${items.length===1?'y':'ies'}: summary (.md) and Pine Script (saved, or the draft) |`,
     `| indicators/ | ${(PI.items||[]).length} imported TradingView indicators |`,`| logs/ | Journal (${man.length} rows), sim trades (${sim.length}), sim days (${(A.days||[]).length}), news calendar, drawings |`,
-    `| screenshots/ | ${png?'The chart as shown when you exported, with your drawings':'None: open the Terminal tab with a chart loaded, then export again to include one'} |`,
     '| data/orb_package.json | Everything above in one file: use Import ORB to load it into another browser |','',
     'Import ORB adds only what is missing (strategies, indicators, journal rows, drawings, calendar events). It never overwrites or deletes.',''].join('\n'));
   return{blob:zipMake(F),name:`ORB_package_${D}.zip`,n:F.length}}
@@ -1452,7 +1559,7 @@ $('store').textContent='Saved in this browser only until account storage connect
     if(Array.isArray(v.items)&&(v.savedAt||0)>(PI.savedAt||0)){if(chart)pineClear();PI=v;for(const k in PC)delete PC[k];ls.set('orb.pine',PI);pineUI();if(chart){pineDraw(false);applyMarks()}}},()=>{});
   ruleDoc=db.collection('data/users/'+uid+'/lists/rules').doc('mine');
   ruleDoc.onSnapshot(sn=>{if(!sn.exists){if(!sn.metadata?.fromCache&&(MR.items||[]).length)mrSave();return}const v=JSON.parse(JSON.stringify(sn.data()||{}));
-    if(Array.isArray(v.items)&&(v.savedAt||0)>(MR.savedAt||0)){MR=v;fixMR();ls.set('orb.rules',MR);if(!mrEdit)mrRender();else usRender()}},()=>{});
+    if(Array.isArray(v.items)&&(v.savedAt||0)>(MR.savedAt||0)){MR=v;fixMR();ls.set('orb.rules',MR);if($('orbSv').hidden)orbRender();if(!mrEdit)mrRender();else usRender()}},()=>{});
   simDoc.onSnapshot(sn=>{if(!sn.exists){if(!sn.metadata?.fromCache)saveSim();return}const v=JSON.parse(JSON.stringify(sn.data()||{}));
     migrate(v);if(v.v===2&&(v.savedAt||0)>(A.savedAt||0)&&!pos.q&&SS.j<0){A=v;fixIds();ls.set('orb.sim',A);buildAll();if(candles){PLclear();renderChart()}termUI();over(A.failed?'fail':'ready')}},()=>{});
   calDoc.onSnapshot(sn=>{if(sn.exists){const v=sn.data();if(Array.isArray(v.events)){CAL={events:v.events.map(x=>Object.assign({},x)),read_at:v.read_at||'',source:v.source||''};ls.set('orb.cal',CAL);renderCal()}}
