@@ -280,3 +280,14 @@ Script `strategies/playbook_shared/16_orb_fade_refine.py` (grid 3a8834d475, 324 
 - TP 80% across the range only: +$0.81 / −$8.95 per day, Sharpe 0.18 / −1.53 (win rate 27%).
 - Both: −$0.21 / −$10.37 per day, Sharpe −0.05 / −1.60, max DD −$3,163 / −$4,596. TP 50/70/90% also negative.
 - User adopted the 10:00 range only as rules v0.11, knowing it tested worse.
+
+## 2026-12-16 — Midday consolidation breakout (user idea from a cockpit chart), not adopted
+Script `strategies/playbook_shared/17_midday_consolidation.py` (grid 066c38287f + wider box grid). Box = 11:00–11:59 high/low;
+trigger = first 5m close outside it from 12:00; market entry next 1m bar; stop 1 tick beyond the far side; 1 MNQ, $175 cap.
+- 11:00–12:00 box width / ATR(14): median 0.31 (10th–90th pct 0.18–0.53). A box ≤ 0.10 ATR never occurs; ≤ 0.15 is rare.
+- User's picture (box sitting on the OR high/low edge, close beyond OR, target = session low + ATR / high − ATR):
+  7–26 trades/yr; Sharpe negative in 2021–22, positive in 2023–24 (trend years) — inconsistent.
+- Most consistent in-sample (ranked by the weaker half): box ≤ 0.20 ATR, any side, target 1.5× stop, signals to 15:00:
+  124 trades (31/yr), 49% wins, +$1.30/day, Sharpe 0.58 (fit 0.56 / test 0.62), max DD −$517. Fragile: box 0.22 ATR → Sharpe 0.17.
+- Validation 2025–mid-2026, one run (config 8eab705c5a): 61 trades, 36% wins, −$4.06/day, Sharpe −1.42, max DD −$1,720.
+  Fails validation. No rule change.
