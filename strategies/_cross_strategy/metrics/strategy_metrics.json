@@ -1,11 +1,71 @@
 {
- "generated": "2026-12-15",
+ "generated": "2026-12-16",
  "holdout": "untouched",
  "day_universe": {
   "in_sample": 1031,
   "validation": 384
  },
  "strategies": [
+  {
+   "key": "midday_box",
+   "name": "Midday box breakout (experimental)",
+   "source": "User playbook",
+   "status": "Paper (failed validation)",
+   "config": "Box 11:00-12:00 <= 0.20 ATR; first 5m close outside 12:00-15:00 -> market next bar; stop 1 tick beyond the box, target 1.5x stop; 1 MNQ, skip if > $175; one per day",
+   "reproduced": true,
+   "check": {
+    "in_sample": {
+     "doc": {
+      "trades": 124,
+      "usd_per_day": 1.3,
+      "max_dd_usd": -517
+     },
+     "mismatches_gt_5pct": []
+    },
+    "validation": {
+     "doc": {
+      "trades": 61,
+      "usd_per_day": -4.06,
+      "max_dd_usd": -1720
+     },
+     "mismatches_gt_5pct": []
+    }
+   },
+   "in_sample": {
+    "trades": 124,
+    "days": 1031,
+    "win_rate": 0.4919,
+    "avg_pnl_usd": 10.61,
+    "worst_trade_usd": -172.7,
+    "best_trade_usd": 240.3,
+    "max_dd_usd": -516.7,
+    "rr": 1.33,
+    "sharpe": 0.579,
+    "sortino": 0.96,
+    "calmar": 0.623,
+    "trades_per_week": 0.601,
+    "total_usd": 1316.2,
+    "pf": 1.288,
+    "script_days": 1016
+   },
+   "validation": {
+    "trades": 61,
+    "days": 384,
+    "win_rate": 0.3607,
+    "avg_pnl_usd": -24.56,
+    "worst_trade_usd": -173.7,
+    "best_trade_usd": 257.55,
+    "max_dd_usd": -1719.5,
+    "rr": 1.046,
+    "sharpe": -1.391,
+    "sortino": -1.841,
+    "calmar": -0.572,
+    "trades_per_week": 0.794,
+    "total_usd": -1497.95,
+    "pf": 0.59,
+    "script_days": 369
+   }
+  },
   {
    "key": "orb_atr",
    "name": "ORB 15m range, ATR version (v0.8)",
