@@ -345,20 +345,20 @@ button.mini{min-height:30px;padding:2px 10px;font:600 12px var(--mono);border-co
   <div class="tgrid">
     <div class="chartbox"><div id="chart" role="img" aria-label="MNQ candlestick chart (simulated, or a real past day in Random replay) with volume, entry, stop and target lines"></div>
       <svg id="draw" aria-hidden="true"></svg>
-      <div id="atrG" hidden role="status" aria-label="Daily ATR gauge"><div class="ag-h"><b>ATR(14 RTH)</b><span id="agA">—</span></div><div class="ag-bar"><i id="agF"></i><s style="left:50%"></s><s style="left:100%"></s></div><div class="ag-s"><span>0</span><span>0.5</span><span>1 ATR</span></div><div class="ag-t" id="agT">—</div></div>
+      <div id="atrG" class="gone" hidden role="status" aria-label="Daily ATR gauge"><div class="ag-h"><b>ATR(14 RTH)</b><span id="agA">—</span></div><div class="ag-bar"><i id="agF"></i><s style="left:50%"></s><s style="left:100%"></s></div><div class="ag-s"><span>0</span><span>0.5</span><span>1 ATR</span></div><div class="ag-t" id="agT">—</div></div>
       <div id="dbar" role="toolbar" aria-label="Drawing tools"><button type="button" data-tool="line" title="Horizontal line">― Line</button><button type="button" data-tool="box" title="Box: drag across the chart">▭ Box</button><button type="button" data-tool="note" title="Note">✎ Note</button><button type="button" class="swb" data-c="#FFD60A" style="--c:#FFD60A;background:#FFD60A" aria-label="Yellow" aria-pressed="true"></button><button type="button" class="swb" data-c="#FF9F0A" style="--c:#FF9F0A;background:#FF9F0A" aria-label="Orange"></button><button type="button" class="swb" data-c="#14B8A6" style="--c:#14B8A6;background:#14B8A6" aria-label="Teal"></button><button type="button" class="swb" data-c="#22C55E" style="--c:#22C55E;background:#22C55E" aria-label="Green"></button><button type="button" id="dClr" title="Remove all drawings">Clear</button></div>
       <div id="dpop" hidden role="dialog" aria-label="Edit drawing"></div>
       <button type="button" id="plus" aria-label="Place an order at this price" title="Place an order at this price">+</button><div id="omenu" hidden></div>
       <div class="over" id="over"><b id="ovT">Session ready: 09:30 ET</b><p id="ovP">Simulated MNQ prices, scaled to today's volatility. Press Play, then trade with the ticket or the hotkeys.</p><button type="button" class="acc" id="ovB">Play</button></div></div>
     <aside class="ticket">
-      <div class="tkh"><h3>Order ticket</h3><button type="button" class="mini" id="bOrb" title="Fill stop and target from the ORB setup">ORB levels</button></div>
+      <div class="tkh"><h3>Order ticket</h3><button type="button" class="mini gone" id="bOrb" hidden>ORB levels</button></div>
       <div class="tkq"><span id="qL" class="lab">Contracts (max 3)</span><div class="qty" role="group" aria-labelledby="qL" id="qSeg"><button type="button" data-q="1" aria-pressed="true">1</button><button type="button" data-q="2">2</button><button type="button" data-q="3">3</button></div><input type="hidden" id="oQty" value="1"></div>
       <div class="sl"><label for="slR">Drag stop</label><input type="range" id="slR" min="1" max="100" step="0.25" value="1"><span class="pin"><input id="oSL" type="number" min="0" step="0.25" inputmode="decimal" aria-label="Stop (pts)" placeholder="pts"><small id="slUsd">$0</small></span></div>
       <div class="sl"><label for="tpR">Drag target</label><input type="range" id="tpR" min="1" max="200" step="0.25" value="1"><span class="pin"><input id="oTP" type="number" min="0" step="0.25" inputmode="decimal" aria-label="Target (pts)" placeholder="pts"><small id="tpUsd">$0</small></span></div>
       <div class="risk"><div>Risk<b id="rRisk">—</b></div><div>Reward<b id="rRew">—</b></div><div>R:R<b id="rRR">—</b></div><div><span id="atrL">ATR(14) 5m</span><b id="atr14">—</b></div></div>
-      <button type="button" class="acc" id="bOrbL" hidden>Place ORB limit order</button>
+      <button type="button" class="acc gone" id="bOrbL" hidden>Place ORB limit order</button>
       <p class="note gone" id="orbTxt">—</p>
-      <button type="button" class="acc" id="bMidL" hidden>Place midday market order</button>
+      <button type="button" class="acc gone" id="bMidL" hidden>Place midday market order</button>
       <p class="note gone" id="midTxt" hidden>—</p>
       <div class="acts">
         <button type="button" class="buy" id="bBuy">Buy market<kbd class="hk">B</kbd></button><button type="button" class="sell" id="bSell">Sell market<kbd class="hk">S</kbd></button>
@@ -366,9 +366,7 @@ button.mini{min-height:30px;padding:2px 10px;font:600 12px var(--mono);border-co
       </div>
       <div class="ind" role="group" aria-label="Indicators on the chart">
         <div class="ir ih"><span>Indicator</span><span>Show</span><span>Pause</span></div>
-        <div class="ir"><span>ORB fade v0.11</span><input type="checkbox" id="oInd" checked aria-label="Show ORB fade indicator"><input type="checkbox" id="oPause" checked aria-label="Pause on ORB setup"></div>
-        <div class="ir"><span>Midday box (experimental)</span><input type="checkbox" id="mInd" checked aria-label="Show midday box"><input type="checkbox" id="mPause" checked aria-label="Pause on midday setup"></div>
-        <div class="ir"><span>ATR(14 RTH) gauge</span><input type="checkbox" id="aInd" checked aria-label="Show ATR gauge"><span></span></div>
+        <input type="checkbox" id="oInd" hidden><input type="checkbox" id="oPause" hidden><input type="checkbox" id="mInd" hidden><input type="checkbox" id="mPause" hidden><input type="checkbox" id="aInd" hidden>
         <div class="ir"><span id="iIndN">ICT FVG Silver Bullet + NY AM</span><input type="checkbox" id="iInd" aria-label="Show ICT indicator"><input type="checkbox" id="iPause" checked aria-label="Pause on ICT signal"></div>
         <div id="pineT" style="display:contents"></div>
       </div>
@@ -456,6 +454,13 @@ button.mini{min-height:30px;padding:2px 10px;font:600 12px var(--mono);border-co
   <p class="note" style="margin:0 0 6px"><b>Sharpe guideline</b> (docs/mnq_sharpe_guideline.md): target 1.5, 1.0 acceptable, with Sortino &gt; 2, Calmar &gt; 2, profit factor &gt; 1.5, 100+ trades a year. The five strategies with 100+ trades a year (both ORBs, VWAP, Drat A, Brooks S3) were refined with the guideline’s levers and walk-forward checks: none reached 1.0, so none went to validation.</p>
   <p class="note" id="sfNote" style="margin:0 0 10px"></p>
   <div class="xt" id="strats" tabindex="0" role="region" aria-label="Strategy results table"></div>
+  <h2 style="margin-top:32px">Removed from the terminal</h2>
+  <p class="note">Record of the built-in tools taken out of the Terminal on 2026-12-16. Their rules stay in <code>rules/rulebook.md</code> and <code>rules/params.yaml</code> (v0.12, unchanged), and their Pine scripts stay under Commands; only the terminal no longer runs them. Their backtest rows remain in the table above.</p>
+  <div class="xt" style="margin-top:10px"><table class="xls"><thead><tr><th class="fz"><button type="button" tabindex="-1">Tool</button></th><th><button type="button" tabindex="-1">Version</button></th><th><button type="button" tabindex="-1">Removed</button></th><th><button type="button" tabindex="-1">What it did</button></th><th><button type="button" tabindex="-1">In-sample 2021–24</button></th><th><button type="button" tabindex="-1">Validation 2025–26</button></th></tr></thead><tbody>
+    <tr><td class="fz">ORB fade</td><td>v0.11 (paper)</td><td class="xn">2026-12-16</td><td class="tx">Range 09:30–10:00. A push ≥ 0.06 ATR past an edge, then the first 5m close back inside by 13:00 → fade it. Limit at 65% of that bar's body, cancel after 15 min. Stop 0.02 ATR beyond the push extreme (skip if under 0.05 or over 0.30 ATR), target 1.5 × stop, 1 MNQ, skip if the stop costs over $175. One win and done, 2 losses, −$240.</td><td class="tx">465 trades, −$0.77/day, Sharpe −0.20, max DD −$2,211</td><td class="tx">171 trades, −$4.20/day, max DD −$2,381</td></tr>
+    <tr><td class="fz">Midday box breakout</td><td>v0.12 (experimental)</td><td class="xn">2026-12-16</td><td class="tx">Box = 11:00–12:00 high/low, valid if ≤ 0.20 ATR. The first 5m close outside it from 12:00 (by 15:00; FOMC 13:30) → market at the next bar. Stop 1 tick beyond the far side, target 1.5 × stop, 1 MNQ, $175 cap.</td><td class="tx">124 trades, +$1.30/day, Sharpe 0.58, max DD −$517</td><td class="tx">61 trades, −$4.06/day, Sharpe −1.39, max DD −$1,720</td></tr>
+    <tr><td class="fz">ATR(14 RTH) gauge</td><td>tool</td><td class="xn">2026-12-16</td><td class="tx">Showed how much of the day's ATR(14) (mean true range of the prior 14 RTH sessions) was used, 0 to 1, with ATR target lines at low + ATR and high − ATR.</td><td class="tx">Not a strategy: no backtest</td><td class="tx">—</td></tr>
+  </tbody></table></div>
   <h2 style="margin-top:32px">Your strategies</h2>
   <p class="note"><b>Validate</b> checks that each of the six steps is filled in and that the rules fit the account (a stop, max 3 MNQ, risk per trade within 30% of the $2,000 max drawdown = $600, flat before 16:00 ET, a checkpoint). It is not a backtest: ask Claude to backtest a strategy by its title. You can validate once per saved version; Edit &amp; save opens it again. <b>Edit &amp; save Pine Script</b> opens the indicator for that strategy: it starts from a draft written from your text (levels and alerts only, no orders); paste in a better script and save it. <b>Copy Pine Script</b> copies the saved script, or the draft if none is saved. <b>Export summary</b> writes a .md file you can give Claude to write a full script. Press − to minimise a card.</p>
   <div class="strats" id="ustrats"></div>
@@ -471,7 +476,7 @@ button.mini{min-height:30px;padding:2px 10px;font:600 12px var(--mono);border-co
     <li><b>Add it to the terminal</b><p>Open <a href="#commands">Commands</a>, scroll down to <b>Import a TradingView indicator</b>, paste the script and press <b>Add to terminal</b>.</p><p class="tip">Already have an indicator in TradingView? Export it as a .pine file and drop it in the same box.</p></li>
     <li><b>Pick what to test</b><p>Open <a href="#terminal">Terminal</a> and tick the indicators you want on the chart. Tick <b>Pause on … signal</b> to stop the replay at every signal.</p></li>
     <li><b>Replay a random day</b><p>Press <b>Random replay</b>, then <b>Play</b>. It plays a real past MNQ day (1-minute bars, Jan 2021 to Jun 2026). 0.5x, 1x and 5x set the speed. 1m, 5m and 15m under MNQ change the chart timeframe.</p></li>
-    <li><b>Trade it</b><p>Pick 1–3 contracts and press <b>Buy market</b> or <b>Sell market</b>. The stop and target show in $ and R. On an ORB setup, press <b>Place ORB limit order</b> (it cancels itself after 15 min). Use <b>Flatten</b> if needed (<b>Stop to breakeven</b> is a manual tool, not an ORB rule) to manage the trade. The ATR gauge shows how much of the day's ATR(14) range is used (0 to 1). The experimental <b>midday box</b> works the same way with <b>Place midday market order</b>.</p></li>
+    <li><b>Trade it</b><p>Pick 1–3 contracts and press <b>Buy market</b> or <b>Sell market</b>. The stop and target show in $ and R. Use <b>Flatten</b> or <b>Stop to breakeven</b> to manage the trade.</p></li>
     <li><b>Repeat 6–7 until you make +$3,000</b><p>That is the MFFU Pro 50K profit target. Every sim trade is logged in <a href="#journal">Journal</a> with your drawings.</p></li>
   </ol>
   <div class="qbox no"><h3>Pass or fail</h3><p>If your balance drops through the $2,000 trailing drawdown, the evaluation fails: the strategy is not good enough yet. Change it under Rules and start again.</p></div>
@@ -831,8 +836,10 @@ function step(){if(!SS.cur||SS.over||A.failed){pause();return}
   mtm();
   if(j>=c.ticks.length-1)endSession()}
 const isIsm=d=>{const [y,m,dd]=d.split('-').map(Number);let n=0;for(let i=1;i<=dd;i++){const w=new Date(Date.UTC(y,m-1,i)).getUTCDay();if(w&&w<6)n++}const w=new Date(Date.UTC(y,m-1,dd)).getUTCDay();return w&&w<6&&(n===1||n===3)};
+/* ORB fade, midday box and ATR gauge were removed from the terminal on 2026-12-16 (record under Strategies) */
+const RET={orb:true,mid:true,atr:true};
 function minuteClosed(mm){const c=SS.cur,o=SS.orb,a=SS.atr;
-  if(mm===R.rEnd){let h=-1e9,l=1e9;for(let i=0;i<R.rEnd;i++){h=Math.max(h,c.bars[i].high);l=Math.min(l,c.bars[i].low)}o.h=h;o.l=l;o.ok=true;o.up=o.dn=false;o.xu=-1e9;o.xd=1e9;applyMarks();drawLines();orbInfo()}
+  if(!RET.orb&&mm===R.rEnd){let h=-1e9,l=1e9;for(let i=0;i<R.rEnd;i++){h=Math.max(h,c.bars[i].high);l=Math.min(l,c.bars[i].low)}o.h=h;o.l=l;o.ok=true;o.up=o.dn=false;o.xu=-1e9;o.xd=1e9;applyMarks();drawLines();orbInfo()}
   if(o.h!=null&&mm%5===0&&mm>R.rEnd&&mm<=R.sigEnd){let hi=-1e9,lo=1e9;for(let i=mm-5;i<mm;i++){hi=Math.max(hi,c.bars[i].high);lo=Math.min(lo,c.bars[i].low)}
     const op=c.bars[mm-5].open,cl=c.bars[mm-1].close;if(hi>=o.h+R.sweep*a)o.up=true;if(lo<=o.l-R.sweep*a)o.dn=true;if(o.up)o.xu=Math.max(o.xu,hi);if(o.dn)o.xd=Math.min(o.xd,lo);
     const inside=cl>o.l&&cl<o.h,busy=pos.q||(o.side&&mm<o.exp&&!o.filled);
@@ -844,7 +851,7 @@ function minuteClosed(mm){const c=SS.cur,o=SS.orb,a=SS.atr;
         if(!FF){toast(n<1?`ORB setup at ${o.at} skipped: ${wide?'stop width outside 0.05–0.30 ATR':'1 MNQ would risk '+usd(S*PV)}`:`ORB ${side>0?'LONG':'SHORT'} setup at ${o.at}: limit ${fmtP(pe)}, stop ${fmtP(o.ps)}, target ${fmtP(o.pt)}`);if($('oPause').checked)pause()}}}}
   if(o.side&&!o.filled&&mm<=o.exp){for(let i=Math.max(0,mm-1);i<mm;i++){const b=c.bars[i];if(o.side<0?b.high>=o.pe+TICK:b.low<=o.pe-TICK){o.filled=true;break}if(o.side<0?b.low<=o.pt:b.high>=o.pt){o.exp=mm;break}}}
   if(o.side&&mm===o.exp+1){const k=SS.orders.filter(x=>x.orb);if(k.length){SS.orders=SS.orders.filter(x=>!x.orb);drawOrders();renderPos();if(!FF)toast('ORB limit not filled in 15 min: cancelled')}drawLines();orbInfo()}
-  if(mm===R.sigEnd+1)orbInfo();midUpdate(mm);if(mm%5===0){ictUpdate(mm,true);atrLines()}else if(mm===1)atrLines()}
+  if(!RET.orb&&mm===R.sigEnd+1)orbInfo();if(!RET.mid)midUpdate(mm);if(mm%5===0){ictUpdate(mm,true);if(!RET.atr)atrLines()}else if(mm===1&&!RET.atr)atrLines()}
 function midUpdate(mm){const c=SS.cur,M=SS.mid,a=SS.atr;if(!c)return;
   if(mm===1||(M.side&&mm===M.mm+6)){drawLines();midInfo()}
   if(mm===MB.b1){let h=-1e9,l=1e9;for(let i=MB.b0;i<MB.b1;i++){h=Math.max(h,c.bars[i].high);l=Math.min(l,c.bars[i].low)}
@@ -963,7 +970,7 @@ function review(t){if(!candles){toast('The chart is not available');return}
     mk.push({time:a.time-(a.m%tf)*60,position:x.side>0?'belowBar':'aboveBar',color:x.side>0?'#089981':'#F23645',shape:x.side>0?'arrowUp':'arrowDown',text:(x.side>0?'B ':'S ')+x.q+' '+x.t0});
     mk.push({time:b.time-(b.m%tf)*60,position:x.side>0?'aboveBar':'belowBar',color:'#D1D4DC',shape:'square',text:x.why+' '+sgn$(x.net)})}
   candles.setMarkers(mk.sort((a,b)=>a.time-b.time));for(const key in PL){candles.removePriceLine(PL[key]);delete PL[key]}
-  let h=-1e9,l=1e9;for(let i=0;i<15;i++){h=Math.max(h,day.bars[i].high);l=Math.min(l,day.bars[i].low)}line('rh',h,'#8A8E99',2,'OR high',1);line('rl',l,'#8A8E99',2,'OR low',1);
+  let h=-1e9,l=1e9;for(let i=0;i<15;i++){h=Math.max(h,day.bars[i].high);l=Math.min(l,day.bars[i].low)}if(!RET.orb){line('rh',h,'#8A8E99',2,'OR high',1);line('rl',l,'#8A8E99',2,'OR low',1)}
   const e=tOf(t.t0).time;chart.timeScale().setVisibleRange({from:e-90*60,to:e+150*60});
   $('over').hidden=true;$('revBar').hidden=false;$('revTxt').textContent=`Reviewing ${t.rd?'the real-data replay of '+t.d:t.rs?'the replay of '+t.d:'sim day '+(k+1)+' ('+t.d+')'}, trade at ${t.t0}–${t.t1} ET. Trading is paused.`;
   $('chart').scrollIntoView({block:'center'})}
