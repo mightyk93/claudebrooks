@@ -121,6 +121,7 @@ M12 = _load_module("strategies/playbook_shared/12_playbook_v2_management.py", "1
 B13 = _load_module("strategies/playbook_shared/13_orb_atr.py", "13_orb_atr")
 B15 = _load_module("strategies/playbook_shared/15_orb_fade_v09.py", "15_orb_fade_v09")
 B16 = _load_module("strategies/playbook_shared/16_orb_fade_refine.py", "16_orb_fade_refine")
+B17 = _load_module("strategies/playbook_shared/17_midday_consolidation.py", "17_midday_consolidation")
 _news = pd.read_csv("config/news_calendar.csv", parse_dates=["ts"])
 FOMC = {pd.Timestamp(x).tz_convert(ET).date() for x, e in zip(_news.ts, _news.event) if e.startswith("FOMC")}
 
@@ -145,6 +146,16 @@ def run_orb_atr(split, risk=125.0):
         P11.ORB_MAX = 65.0       # 13 mutates the shared module's range filter per day; restore it
         B13.RISK = 125.0
     return _pb_frame(t, days)
+
+
+def run_midday(split):
+    """17_midday_consolidation.py candidate (rules v0.12 midday_box): 11:00-12:00 box <= 0.20 ATR, first 5m close
+    outside 12:00-15:00, market next bar, stop 1 tick beyond the box, target 1.5x stop, 1 MNQ ($175 cap)."""
+    rth, atr = B15.prep(RAW[split]); news, fomc = B15.news_times()
+    days = [d for d in sorted(set(rth.index.date)) if np.isfinite(atr.get(d, np.nan))]
+    P = dict(B17.BASE, w=0.20, loc="none", stop="box", tgt="k", k=1.5, sig_end=900)
+    t = B17.run(B17.prep_days(rth, atr, news, fomc), P)
+    return t[["date", "usd"]].reset_index(drop=True), len(days)
 
 
 def run_orb_fade(split):
@@ -287,6 +298,12 @@ def run_brooks(split, detect, target_r, window_end="11:30"):
 # ----------------------------------------------------------------------------- strategy table
 # doc: headline numbers as written in the README / evidence log (used for the reproduction check).
 STRATS = [
+    dict(key="midday_box", name="Midday box breakout (experimental)", source="User playbook", status="Paper (failed validation)",
+         config="Box 11:00-12:00 <= 0.20 ATR; first 5m close outside 12:00-15:00 -> market next bar; stop 1 tick beyond the box, "
+                "target 1.5x stop; 1 MNQ, skip if > $175; one per day",
+         run=run_midday, val=True,
+         doc={"in_sample": dict(trades=124, usd_per_day=1.30, max_dd_usd=-517),
+              "validation": dict(trades=61, usd_per_day=-4.06, max_dd_usd=-1720)}),
     dict(key="orb_atr", name="ORB 15m range, ATR version (v0.8)", source="User playbook", status="Superseded by v0.9",
          config="Opening range 09:30-09:45; range <= 0.27 daily ATR(14); 5m close beyond, next open; stop 0.08 ATR, "
                 "target 0.16 ATR, BE at +0.08 ATR, 15-min kill; size min(3, $175/stop) (v0.8 paper risk); 1 win / 2 losses / -$240 per day",

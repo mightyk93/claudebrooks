@@ -217,7 +217,7 @@ footer{font-size:14px;color:var(--mut)}
 <body>
 <header class="band"><div class="wrap">
   <div class="top">
-    <div><div class="hb"><h1>ORB Cockpit</h1><button type="button" class="acc" id="pkB">ORB package</button><button type="button" class="ghost" id="pkI">Import ORB</button><input type="file" id="pkF" accept=".zip,.json,application/zip,application/json" hidden></div><p class="sub">MNQ opening range fade (09:30–10:00) · rules v0.11 · sim only, you place every order</p></div>
+    <div><div class="hb"><h1>ORB Cockpit</h1><button type="button" class="acc" id="pkB">ORB package</button><button type="button" class="ghost" id="pkI">Import ORB</button><input type="file" id="pkF" accept=".zip,.json,application/zip,application/json" hidden></div><p class="sub">MNQ opening range fade (09:30–10:00) · rules v0.12 (+ experimental midday box) · sim only, you place every order</p></div>
     <div class="clock"><div>New York<b id="tNY">--:--</b></div><div>Singapore<b id="tSG">--:--</b></div><div>Next<b id="tNext" style="font-size:16px;max-width:220px">—</b></div></div>
   </div>
   <nav id="nav">
@@ -257,12 +257,16 @@ footer{font-size:14px;color:var(--mut)}
       <button type="button" class="ghost" id="bOrb">Use ORB levels</button>
       <button type="button" class="acc" id="bOrbL" hidden>Place ORB limit order</button>
       <p class="note" id="orbTxt" style="margin:0">—</p>
+      <button type="button" class="acc" id="bMidL" hidden>Place midday market order</button>
+      <p class="note" id="midTxt" style="margin:0" hidden>—</p>
       <div class="acts">
         <button type="button" class="buy" id="bBuy">Buy market<kbd class="hk">B</kbd></button><button type="button" class="sell" id="bSell">Sell market<kbd class="hk">S</kbd></button>
         <button type="button" id="bBE">Stop to breakeven<kbd class="hk">E</kbd></button><button type="button" class="warn" id="bFlat">Flatten<kbd class="hk">F</kbd></button>
       </div>
       <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="oInd" checked style="width:20px;min-height:20px;margin:0;accent-color:var(--or)">ORB fade indicator (rules v0.11, same as the Pine script)</label>
       <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="oPause" checked style="width:20px;min-height:20px;margin:0;accent-color:var(--or)">Pause on ORB setup</label>
+      <label class="ck"><input type="checkbox" id="mInd" checked>Midday box breakout (experimental, failed validation)</label>
+      <label class="ck"><input type="checkbox" id="mPause" checked>Pause on midday setup</label>
       <label class="ck"><input type="checkbox" id="aInd" checked>ATR(14 RTH) gauge and targets</label>
       <label class="ck"><input type="checkbox" id="iInd"><span id="iIndN">ICT FVG Silver Bullet + NY AM</span></label>
       <label class="ck"><input type="checkbox" id="iPause" checked><span id="iPauseN">Pause on ICT FVG Silver Bullet + NY AM signal</span></label>
@@ -342,6 +346,16 @@ footer{font-size:14px;color:var(--mut)}
     <div><h3>6 · Checkpoint</h3><ul><li>After 60 trades: continue only if average $/trade &gt; 0, max drawdown better than −$1,500 and rule breaks ≤ 10%.</li><li>Backtest v0.11: in-sample 2021–24 ~115 trades/yr, 38% wins, −$0.77/day, Sharpe −0.20, max DD −$2,211; validation 2025–26 −$4.20/day, max DD −$2,381. v0.10 (10:10 range) tested better.</li></ul></div>
   </div>
   <p class="note" style="margin-top:16px">Check the calendar yourself for 10:00 releases (JOLTS, consumer sentiment) and FOMC/CPI/NFP days. Confirm MFFU limits in their help centre before any live use.</p></details>
+  <details class="rd"><summary><h3 class="sth">Midday box breakout · 11:00–12:00 box, v0.12 <span class="chip meh">Experimental</span></h3><span class="tog"></span></summary>
+  <p class="note">From <code>rules/rulebook.md</code> §3c and <code>midday_box</code> in <code>rules/params.yaml</code>. Paper only: it failed validation (2025–26 −$4.06/day).</p>
+  <div class="rules">
+    <div><h3>1 · Box</h3><ul><li>High and low of 11:00–12:00 ET.</li><li>Valid only if the box is ≤ 0.20 × ATR(14).</li></ul></div>
+    <div><h3>2 · Trigger</h3><ul><li>The first 5m close outside the box from 12:00 decides the day: above → long, below → short.</li><li>Trigger must close by 15:00 (FOMC days 13:30).</li></ul></div>
+    <div><h3>3 · Entry</h3><ul><li>Market at the next bar.</li><li>1 MNQ; skip if the stop costs more than $175.</li><li>Only when flat (no ORB order or trade) and the day is above −$240.</li></ul></div>
+    <div><h3>4 · Exits</h3><ul><li>Stop 1 tick beyond the far side of the box.</li><li>Target 1.5 × the stop.</li><li>Flat by 15:50.</li></ul></div>
+    <div><h3>5 · Backtest</h3><ul><li>In-sample 2021–24: ~31 trades/yr, 49% wins, +$1.30/day, Sharpe 0.58, max DD −$517.</li><li>Validation 2025–26: 36% wins, −$4.06/day, Sharpe −1.42, max DD −$1,720.</li></ul></div>
+  </div>
+  </details>
   <div style="margin-top:32px"><div class="mrh"><h2>Your strategies</h2><div class="mrb"><button type="button" class="new" id="rNew">New</button><button type="button" class="del" id="rDel">Delete</button></div></div>
     <p class="note">Build your own rule set with the same six steps. Saved to your account and listed under Strategies. They do not change <code>rulebook.md</code>, the ORB signal or the sizing.</p>
     <p class="note" id="rHint" hidden>Tap the strategies to remove, then press Delete.</p>
@@ -375,7 +389,7 @@ footer{font-size:14px;color:var(--mut)}
     <li><b>Add it to the terminal</b><p>Open <a href="#commands">Commands</a>, scroll down to <b>Import a TradingView indicator</b>, paste the script and press <b>Add to terminal</b>.</p><p class="tip">Already have an indicator in TradingView? Export it as a .pine file and drop it in the same box.</p></li>
     <li><b>Pick what to test</b><p>Open <a href="#terminal">Terminal</a> and tick the indicators you want on the chart. Tick <b>Pause on … signal</b> to stop the replay at every signal.</p></li>
     <li><b>Replay a random day</b><p>Press <b>Random replay</b>, then <b>Play</b>. 0.5x, 1x and 5x set the speed. 1m, 5m and 15m under MNQ change the chart timeframe.</p></li>
-    <li><b>Trade it</b><p>Pick 1–3 contracts and press <b>Buy market</b> or <b>Sell market</b>. The stop and target show in $ and R. On an ORB setup, press <b>Place ORB limit order</b> (it cancels itself after 15 min). Use <b>Flatten</b> if needed (<b>Stop to breakeven</b> is a manual tool, not an ORB rule) to manage the trade. The ATR gauge shows how much of the day's ATR(14) range is used (0 to 1).</p></li>
+    <li><b>Trade it</b><p>Pick 1–3 contracts and press <b>Buy market</b> or <b>Sell market</b>. The stop and target show in $ and R. On an ORB setup, press <b>Place ORB limit order</b> (it cancels itself after 15 min). Use <b>Flatten</b> if needed (<b>Stop to breakeven</b> is a manual tool, not an ORB rule) to manage the trade. The ATR gauge shows how much of the day's ATR(14) range is used (0 to 1). The experimental <b>midday box</b> works the same way with <b>Place midday market order</b>.</p></li>
     <li><b>Repeat 6–7 until you make +$3,000</b><p>That is the MFFU Pro 50K profit target. Every sim trade is logged in <a href="#journal">Journal</a> with your drawings.</p></li>
   </ol>
   <div class="qbox no"><h3>Pass or fail</h3><p>If your balance drops through the $2,000 trailing drawdown, the evaluation fails: the strategy is not good enough yet. Change it under Rules and start again.</p></div>
@@ -545,6 +559,7 @@ let dl=null;$('dlCsv').onclick=async()=>{try{await dl.save({filename:'paper_orb.
 /* ---------- strategies ---------- */
 const SM=/*SM*/{"generated":"2026-12-15","strategies":[{"key":"orb_atr","in_sample":{"trades":491,"win_rate":0.2668,"avg_pnl_usd":-5.32,"worst_trade_usd":-179.67,"best_trade_usd":336.99,"max_dd_usd":-4272.54,"rr":2.524,"sharpe":-0.386,"sortino":-0.578,"calmar":-0.149,"trades_per_week":2.381,"total_usd":-2611.03,"pf":0.918},"validation":null},{"key":"orb_fade","in_sample":{"trades":465,"win_rate":0.3785,"avg_pnl_usd":-1.68,"worst_trade_usd":-153.7,"best_trade_usd":246.3,"max_dd_usd":-2210.55,"rr":1.57,"sharpe":-0.201,"sortino":-0.302,"calmar":-0.086,"trades_per_week":2.255,"total_usd":-780.75,"pf":0.956},"validation":{"trades":171,"win_rate":0.345,"avg_pnl_usd":-9.07,"worst_trade_usd":-176.7,"best_trade_usd":259.05,"max_dd_usd":-2381.4,"rr":1.597,"sharpe":-0.804,"sortino":-1.145,"calmar":-0.428,"trades_per_week":2.227,"total_usd":-1551.45,"pf":0.841}},{"key":"orb_fixed","in_sample":{"trades":412,"win_rate":0.301,"avg_pnl_usd":7.77,"worst_trade_usd":-125.1,"best_trade_usd":236.4,"max_dd_usd":-1616.1,"rr":2.642,"sharpe":0.53,"sortino":0.943,"calmar":0.484,"trades_per_week":1.998,"total_usd":3201.3,"pf":1.138},"validation":{"trades":48,"win_rate":0.2708,"avg_pnl_usd":-0.07,"worst_trade_usd":-224.1,"best_trade_usd":236.4,"max_dd_usd":-670.5,"rr":2.689,"sharpe":-0.003,"sortino":-0.004,"calmar":-0.003,"trades_per_week":0.625,"total_usd":-3.3,"pf":0.999}},{"key":"vwap_ema21","in_sample":{"trades":1130,"win_rate":0.3097,"avg_pnl_usd":-15.33,"worst_trade_usd":-125.1,"best_trade_usd":176.4,"max_dd_usd":-17779.5,"rr":1.733,"sharpe":-1.978,"sortino":-2.534,"calmar":-0.238,"trades_per_week":5.48,"total_usd":-17323.5,"pf":0.778},"validation":null},{"key":"ict_fvg_sb","in_sample":{"trades":313,"win_rate":0.3802,"avg_pnl_usd":-12.78,"worst_trade_usd":-204.6,"best_trade_usd":397.6,"max_dd_usd":-4211.6,"rr":1.274,"sharpe":-0.843,"sortino":-1.235,"calmar":-0.232,"trades_per_week":1.518,"total_usd":-4000.3,"pf":0.781},"validation":{"trades":107,"win_rate":0.3645,"avg_pnl_usd":-18.96,"worst_trade_usd":-199.4,"best_trade_usd":377.4,"max_dd_usd":-2961.1,"rr":1.269,"sharpe":-1.129,"sortino":-1.558,"calmar":-0.45,"trades_per_week":1.393,"total_usd":-2028.7,"pf":0.728}},{"key":"drat_a","in_sample":{"trades":2053,"win_rate":0.5368,"avg_pnl_usd":-17.72,"worst_trade_usd":-140.4,"best_trade_usd":641.46,"max_dd_usd":-36812.26,"rr":0.54,"sharpe":-4.22,"sortino":-5.109,"calmar":-0.242,"trades_per_week":9.956,"total_usd":-36378.7,"pf":0.626},"validation":null},{"key":"drat_b","in_sample":{"trades":130,"win_rate":0.7077,"avg_pnl_usd":47.81,"worst_trade_usd":-2047.0,"best_trade_usd":1109.71,"max_dd_usd":-3666.0,"rr":0.503,"sharpe":0.467,"sortino":0.6,"calmar":0.414,"trades_per_week":0.63,"total_usd":6215.12,"pf":1.217},"validation":{"trades":51,"win_rate":0.6471,"avg_pnl_usd":-155.68,"worst_trade_usd":-4342.0,"best_trade_usd":1134.55,"max_dd_usd":-12405.55,"rr":0.362,"sharpe":-0.862,"sortino":-0.932,"calmar":-0.42,"trades_per_week":0.664,"total_usd":-7939.51,"pf":0.664}},{"key":"drat_c","in_sample":{"trades":310,"win_rate":0.5839,"avg_pnl_usd":-28.95,"worst_trade_usd":-3082.0,"best_trade_usd":3358.0,"max_dd_usd":-15396.17,"rr":0.644,"sharpe":-0.299,"sortino":-0.398,"calmar":-0.142,"trades_per_week":1.503,"total_usd":-8973.02,"pf":0.904},"validation":null},{"key":"brooks_s1","in_sample":{"trades":9,"win_rate":0.5556,"avg_pnl_usd":52.18,"worst_trade_usd":-144.0,"best_trade_usd":229.3,"max_dd_usd":-321.5,"rr":1.607,"sharpe":0.478,"sortino":0.978,"calmar":0.357,"trades_per_week":0.044,"total_usd":469.6,"pf":2.009},"validation":{"trades":3,"win_rate":0.6667,"avg_pnl_usd":162.97,"worst_trade_usd":-102.7,"best_trade_usd":580.3,"max_dd_usd":-102.7,"rr":2.88,"sharpe":0.672,"sortino":3.856,"calmar":3.124,"trades_per_week":0.039,"total_usd":488.9,"pf":5.76}},{"key":"brooks_s2","in_sample":{"trades":171,"win_rate":0.2339,"avg_pnl_usd":-25.93,"worst_trade_usd":-178.7,"best_trade_usd":397.3,"max_dd_usd":-4986.0,"rr":2.124,"sharpe":-1.149,"sortino":-1.832,"calmar":-0.217,"trades_per_week":0.829,"total_usd":-4433.9,"pf":0.649},"validation":{"trades":48,"win_rate":0.2083,"avg_pnl_usd":-14.95,"worst_trade_usd":-220.7,"best_trade_usd":590.8,"max_dd_usd":-1613.3,"rr":3.135,"sharpe":-0.459,"sortino":-0.875,"calmar":-0.292,"trades_per_week":0.625,"total_usd":-717.5,"pf":0.825}},{"key":"brooks_s3","in_sample":{"trades":433,"win_rate":0.254,"avg_pnl_usd":-13.97,"worst_trade_usd":-184.7,"best_trade_usd":539.8,"max_dd_usd":-6801.4,"rr":2.388,"sharpe":-0.897,"sortino":-1.499,"calmar":-0.217,"trades_per_week":2.1,"total_usd":-6047.7,"pf":0.813},"validation":null},{"key":"brooks_or1","in_sample":{"trades":11,"win_rate":0.5455,"avg_pnl_usd":32.07,"worst_trade_usd":-133.7,"best_trade_usd":175.1,"max_dd_usd":-249.8,"rr":1.367,"sharpe":0.389,"sortino":0.697,"calmar":0.345,"trades_per_week":0.053,"total_usd":352.8,"pf":1.64},"validation":{"trades":7,"win_rate":0.2857,"avg_pnl_usd":-41.31,"worst_trade_usd":-131.2,"best_trade_usd":124.3,"max_dd_usd":-399.1,"rr":1.137,"sharpe":-0.793,"sortino":-0.972,"calmar":-0.476,"trades_per_week":0.091,"total_usd":-289.2,"pf":0.455}},{"key":"brooks_or2","in_sample":{"trades":147,"win_rate":0.3537,"avg_pnl_usd":-4.28,"worst_trade_usd":-154.7,"best_trade_usd":238.6,"max_dd_usd":-1706.4,"rr":1.706,"sharpe":-0.192,"sortino":-0.314,"calmar":-0.09,"trades_per_week":0.713,"total_usd":-629.6,"pf":0.934},"validation":{"trades":44,"win_rate":0.2955,"avg_pnl_usd":-24.75,"worst_trade_usd":-264.7,"best_trade_usd":411.3,"max_dd_usd":-1769.5,"rr":1.664,"sharpe":-0.821,"sortino":-1.27,"calmar":-0.404,"trades_per_week":0.573,"total_usd":-1089.0,"pf":0.698}},{"key":"brooks_s4","in_sample":{"trades":39,"win_rate":0.5641,"avg_pnl_usd":40.54,"worst_trade_usd":-194.7,"best_trade_usd":287.8,"max_dd_usd":-364.7,"rr":1.483,"sharpe":0.905,"sortino":1.809,"calmar":1.06,"trades_per_week":0.189,"total_usd":1581.2,"pf":1.919},"validation":{"trades":20,"win_rate":0.35,"avg_pnl_usd":-34.56,"worst_trade_usd":-308.2,"best_trade_usd":232.3,"max_dd_usd":-807.2,"rr":1.132,"sharpe":-0.801,"sortino":-1.004,"calmar":-0.562,"trades_per_week":0.26,"total_usd":-691.3,"pf":0.61}}]}/*SM*/;
 const ST=[{k:'orb_fade',t:'ORB fade v0.11 · 09:30–10:00 range',g:'User playbook',sub:'Fade the first 5m close back inside after a ≥ 0.06 ATR push',txt:'Limit at 65% of the reclaim bar body; stop 0.02 ATR beyond the push extreme, target 1.5 × stop, no BE; 1 MNQ (skip if > $175). In-sample: 465 trades, 38% wins, −$0.77/day, Sharpe −0.20, max DD −$2,211. Validation: −$4.20/day, max DD −$2,381. v0.10 (10:10 range) tested better. Now in paper trading.',chip:'Paper trading',c:'live'},
+ {k:'midday_box',t:'Midday box breakout · 11:00–12:00',g:'User playbook',sub:'Trend alternative, experimental',txt:'Box 11:00–12:00 ≤ 0.20 ATR; first 5m close outside from 12:00 → market, stop 1 tick beyond the box, target 1.5 × stop, 1 MNQ. In-sample +$1.30/day, Sharpe 0.58, max DD −$517; validation −$4.06/day, Sharpe −1.42. Paper only.',chip:'Experimental',c:'meh'},
  {k:'orb_atr',t:'ORB · 15m range, ATR version (v0.8)',g:'User playbook',sub:'Playbook, rebuilt in ATR units',txt:'Replaced by v0.9 on 2026-12-15. At $175 risk: in-sample −$2.66/day, 491 trades, 27% wins. At $125 risk: −$0.62/day.',chip:'Superseded',c:'meh'},
  {k:'orb_fixed',t:'ORB · fixed points + BE + kill',g:'User playbook',sub:'User playbook v1/v2',txt:'In-sample +$3.21/day → validation break-even (48 trades). 65-pt filter outdated.',chip:'Break-even',c:'meh'},
  {k:'vwap_ema21',t:'VWAP + 21 EMA pullback',g:'User playbook',sub:'User playbook',txt:'In-sample −$17 to −$19/day; v2 management −$13/day.',chip:'Rejected',c:'bad'},
@@ -606,7 +621,8 @@ function renderCal(){renderSteps()}
 async function saveCal(){ls.set('orb.cal',CAL);if(calDoc){try{await calDoc.set(CAL)}catch(e){toast('Calendar saved in this browser only')}}}
 
 /* ---------- terminal: simulated MNQ practice account ---------- */
-const R={rEnd:30,sigEnd:210,body:0.65,sweep:0.06,buf:0.02,sMin:0.05,sMax:0.30,kT:1.5,cancel:15,risk:175,maxq:1,start:50000,dd:2000,lock:50100,target:3000,comm:0.6};
+const MB={b0:90,b1:150,w:0.20,end:330,fomcEnd:240,kT:1.5,risk:175,lock:240};
+const R={rEnd:30,sigEnd:210,body:0.65,sweep:0.06,buf:0.02,sMin:0.05,sMax:0.30,kT:1.5,cancel:15,risk:175,maxq:1,acctq:3,start:50000,dd:2000,lock:50100,target:3000,comm:0.6};
 const SPD={0.5:1000,1:500,5:100},SPAN={1:180,5:110,15:60};
 const LW=window.LightweightCharts;
 const rng32=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -634,7 +650,7 @@ function chain(seed,d0,k){let c=26350;const all=[];for(let i=-15;i<=k;i++){const
 function buildAll(rep){const all=rep?chain(rep.rs,rep.rd0,0):chain(A.seed,A.d0,A.day);
   const cur=all.pop(),hist=all.slice(-15),trs=[];
   for(let i=1;i<hist.length;i++){const pc=hist[i-1].bars[389].close;let h=-1e9,l=1e9;for(const b of hist[i].bars){if(b.high>h)h=b.high;if(b.low<l)l=b.low}trs.push(Math.max(h,pc)-Math.min(l,pc))}
-  SS={cur,prev:hist.slice(-2),atr:trs.slice(-14).reduce((a,b)=>a+b,0)/14,j:-1,over:false,orb:{},marks:[],orders:[],dayStart:A.bal,dayN:0,rep:rep||null};
+  SS={cur,prev:hist.slice(-2),atr:trs.slice(-14).reduce((a,b)=>a+b,0)/14,j:-1,over:false,orb:{},mid:{},marks:[],orders:[],dayStart:A.bal,dayN:0,rep:rep||null};
   last=hist[hist.length-1].bars[389].close;pos=flatPos()}
 const clockOf=j=>{const m=570+Math.max(0,Math.floor(j/4));return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
 function curBars(){const c=SS.cur,j=SS.j;if(j<0)return[];const m=Math.min(389,Math.floor(j/4)),out=c.bars.slice(0,m),b=c.bars[m],tk=c.ticks.slice(m*4,j+1);
@@ -664,7 +680,7 @@ function placeOrder(dir,type,px){if(A.failed||SS.over||SS.j<0){toast(SS.j<0?'Pre
 function cancelOrder(id){SS.orders=SS.orders.filter(o=>o.id!==id);drawOrders();renderPos()}
 function checkPending(){if(!SS.orders.length)return;for(const o of [...SS.orders]){
   const hit=o.type==='limit'?(o.dir>0?last<=o.px:last>=o.px):(o.dir>0?last>=o.px:last<=o.px);if(!hit)continue;
-  SS.orders=SS.orders.filter(x=>x!==o);const same=pos.q===0||Math.sign(pos.q)===o.dir,room=same?R.maxq-Math.abs(pos.q):Math.abs(pos.q)+R.maxq,n=Math.min(o.n,room);
+  SS.orders=SS.orders.filter(x=>x!==o);const same=pos.q===0||Math.sign(pos.q)===o.dir,room=same?R.acctq-Math.abs(pos.q):Math.abs(pos.q)+R.acctq,n=Math.min(o.n,room);
   if(n<1){toast('Order cancelled: 3 MNQ cap');continue}
   fill(o.dir,n,o.type==='limit'?o.px:(o.dir>0?Math.max(last,o.px):Math.min(last,o.px))+o.dir*TICK,o.type==='limit'?'Limit':'Stop');toast(`${o.dir>0?'Bought':'Sold'} ${n} (${o.type}) at ${fmtP(o.px)}`)}
   drawOrders()}
@@ -692,7 +708,10 @@ function drawLines(){const s=Math.sign(pos.q),n=Math.abs(pos.q),o=SS.orb;
   line('tp',pos.q?pos.tgt:null,'#089981',0,pos.tgt!=null?'TP +'+usd((pos.tgt-pos.avg)*s*n*PV)+rr((pos.tgt-pos.avg)*s*n*PV):'');
   const pl=$('oInd').checked&&o.pe!=null&&!pos.q&&o.n>0&&!o.filled&&SS.j/4<=o.exp,u=v=>usd(Math.abs(v-o.pe)*o.n*PV);
   line('pe',pl?o.pe:null,'#2962FF',2,`ORB ${o.side>0?'BUY':'SELL'} LMT ${o.n}`,1);line('ps',pl?o.ps:null,'#F23645',2,pl?`ORB SL −${u(o.ps)} · −1R`:'',1);line('pt',pl?o.pt:null,'#089981',2,pl?`ORB TP +${u(o.pt)} · +1.5R`:'',1);line('px',pl?o.ext:null,'#F7A600',1,'push extreme',1);
-  line('orh',o.h!=null?o.h:null,'#8A8E99',2,'OR high 10:00',1);line('orl',o.h!=null?o.l:null,'#8A8E99',2,'OR low 10:00',1)}
+  line('orh',o.h!=null?o.h:null,'#8A8E99',2,'OR high 10:00',1);line('orl',o.h!=null?o.l:null,'#8A8E99',2,'OR low 10:00',1);
+  const M=SS.mid||{},mo=$('mInd').checked&&M.h!=null,ms=mo&&M.side&&!M.why&&!pos.q&&SS.j/4<=M.mm+5;
+  line('mbh',mo?M.h:null,'#00BCD4',1,M.ok?'Midday box high':'Midday box high (too wide)',1);line('mbl',mo?M.l:null,'#00BCD4',1,M.ok?'Midday box low':'Midday box low (too wide)',1);
+  line('mst',ms?M.stop:null,'#F23645',2,ms?`MID SL −${usd(M.S*PV)} · −1R`:'',1);line('mtg',ms?M.tgt:null,'#089981',2,ms?`MID TP +${usd(MB.kT*M.S*PV)} · +1.5R`:'',1)}
 function mark(k,txt){const m=Math.min(389,Math.floor(Math.max(0,SS.j)/4));SS.marks.push({t:SS.cur.bars[m].time,m,k,txt});applyMarks()}
 
 /* engine */
@@ -717,7 +736,26 @@ function minuteClosed(mm){const c=SS.cur,o=SS.orb,a=SS.atr;
         if(!FF){toast(n<1?`ORB setup at ${o.at} skipped: ${wide?'stop width outside 0.05–0.30 ATR':'1 MNQ would risk '+usd(S*PV)}`:`ORB ${side>0?'LONG':'SHORT'} setup at ${o.at}: limit ${fmtP(pe)}, stop ${fmtP(o.ps)}, target ${fmtP(o.pt)}`);if($('oPause').checked)pause()}}}}
   if(o.side&&!o.filled&&mm<=o.exp){for(let i=Math.max(0,mm-1);i<mm;i++){const b=c.bars[i];if(o.side<0?b.high>=o.pe+TICK:b.low<=o.pe-TICK){o.filled=true;break}if(o.side<0?b.low<=o.pt:b.high>=o.pt){o.exp=mm;break}}}
   if(o.side&&mm===o.exp+1){const k=SS.orders.filter(x=>x.orb);if(k.length){SS.orders=SS.orders.filter(x=>!x.orb);drawOrders();renderPos();if(!FF)toast('ORB limit not filled in 15 min: cancelled')}drawLines();orbInfo()}
-  if(mm===R.sigEnd+1)orbInfo();if(mm%5===0){ictUpdate(mm,true);atrLines()}else if(mm===1)atrLines()}
+  if(mm===R.sigEnd+1)orbInfo();midUpdate(mm);if(mm%5===0){ictUpdate(mm,true);atrLines()}else if(mm===1)atrLines()}
+function midUpdate(mm){const c=SS.cur,M=SS.mid,a=SS.atr;if(!c)return;
+  if(mm===1||(M.side&&mm===M.mm+6)){drawLines();midInfo()}
+  if(mm===MB.b1){let h=-1e9,l=1e9;for(let i=MB.b0;i<MB.b1;i++){h=Math.max(h,c.bars[i].high);l=Math.min(l,c.bars[i].low)}
+    Object.assign(M,{h,l,w:h-l,ok:h-l<=MB.w*a});drawLines();midInfo();return}
+  if(M.h==null||!M.ok||M.done||mm%5||mm<=MB.b1||mm>MB.end)return;
+  const cl=c.bars[mm-1].close,side=cl>M.h?1:cl<M.l?-1:0;if(!side)return;M.done=true;
+  const stop=side>0?M.l-TICK:M.h+TICK,S=q((cl-stop)*side),n=S*PV<=MB.risk?1:0,day=A.bal-SS.dayStart,
+    busy=pos.q||SS.orders.some(x=>x.orb),why=busy?'a position or ORB order is open':day<=-MB.lock?`day P&L ${usd(day)} is at the −$${MB.lock} lock`:n<1?`1 MNQ would risk ${usd(S*PV)} (> $${MB.risk})`:'';
+  Object.assign(M,{side,stop,S,n,why,ref:cl,tgt:q(cl+side*MB.kT*S),at:clockOf(mm*4),mm});
+  SS.marks.push({t:c.bars[mm-5].time,m:mm-5,k:'sig',txt:why?'MID SKIP':(side>0?'MID LONG 1':'MID SHORT 1')});applyMarks();drawLines();midInfo();
+  if(!FF&&$('mInd').checked){toast(why?`Midday setup at ${M.at} skipped: ${why}`:`Midday ${side>0?'LONG':'SHORT'} at ${M.at}: market now, stop ${fmtP(stop)}, target 1.5 × stop`);if(!why&&$('mPause').checked)pause()}}
+function midInfo(){const M=SS.mid,t=$('midTxt'),on=$('mInd').checked;t.hidden=!on;const live=on&&M.side&&!M.why&&!pos.q&&SS.j/4<=M.mm+5;$('bMidL').hidden=!live;if(!on)return;
+  const a=SS.atr;if(M.h==null){t.textContent=`Midday box (experimental): forms 11:00–12:00; valid if ≤ ${f2(q(MB.w*a))} pts (0.20 ATR). Trigger: first 5m close outside it, 12:00–15:00.`;return}
+  if(!M.ok){t.textContent=`Midday box ${fmtP(M.l)}–${fmtP(M.h)} is ${f2(M.w)} pts (${(M.w/a).toFixed(2)} ATR), wider than 0.20 ATR: no midday trade today.`;return}
+  if(!M.side){t.textContent=SS.j/4>MB.end?'Midday box: no close outside by 15:00.':`Midday box ${fmtP(M.l)}–${fmtP(M.h)} (${f2(M.w)} pts). Waiting for a 5m close outside it, until 15:00.`;return}
+  t.textContent=M.why?`Midday setup at ${M.at} skipped: ${M.why}.`:`Midday ${M.side>0?'long':'short'} 1 at ${M.at}: market at the next bar, stop ${fmtP(M.stop)} (1 tick beyond the box), target 1.5 × stop (≈ ${fmtP(M.tgt)}).${live?'':' Window passed or in a trade.'}`}
+$('mInd').onchange=()=>{drawLines();midInfo();applyMarks()};
+$('bMidL').onclick=()=>{const M=SS.mid;if(!M.side||M.why||pos.q)return;const S=q((last+M.side*TICK-M.stop)*M.side);if(S<=0){toast('Price is already through the midday stop');return}
+  if(S*PV>MB.risk){toast(`1 MNQ would now risk ${usd(S*PV)} (> $${MB.risk}): skip`);return}$('oSL').value=S;$('oTP').value=q(MB.kT*S);setQty(1);riskUI();market(M.side);$('bMidL').hidden=true};
 function killCheck(){}
 function beCheck(){}
 function atrLines(){const on=$('aInd').checked&&SS.cur&&SS.j>=0,g=$('atrG');g.hidden=!on;
@@ -738,7 +776,7 @@ const oq=()=>+$('oQty').value;
 const pts=id=>{const v=parseFloat($(id).value);return v>0?(unit==='t'?v*TICK:v):0};
 function market(dir){if(A.failed){toast('Evaluation failed: reset the account');return}if(SS.over){toast('Session over: start the next session');return}
   if(SS.j<0){toast('Press Play to start the session');return}
-  const same=pos.q===0||Math.sign(pos.q)===dir,room=same?R.maxq-Math.abs(pos.q):Math.abs(pos.q)+R.maxq,n=Math.min(oq(),room);
+  const same=pos.q===0||Math.sign(pos.q)===dir,room=same?R.acctq-Math.abs(pos.q):Math.abs(pos.q)+R.acctq,n=Math.min(oq(),room);
   if(n<1){toast('Capped at 3 MNQ');return}if(n<oq())toast('Capped at 3 MNQ');fill(dir,n,last+dir*TICK,'Market')}
 function fill(dir,n,px,why){
   if(pos.q===0||Math.sign(pos.q)===dir){if(pos.q===0){pos=flatPos();pos.side=dir;pos.t0=clockOf(SS.j)}
@@ -844,7 +882,7 @@ function PLclear(){if(!candles)return;for(const k in PL){candles.removePriceLine
 function resetAcct(){pause();const a=parseFloat($('xAtr').value);A=newAcct(a>=50?a:860);saveSim();buildAll();if(candles)PLclear();renderChart();termUI();over('ready');toast('Account reset to $50,000')}
 function play(){endReview();if(SS.over||A.failed)return;$('over').hidden=true;playing=true;clearInterval(timer);timer=setInterval(step,SPD[spd]);$('xPlay').textContent='Pause'}
 function pause(){playing=false;clearInterval(timer);$('xPlay').textContent='Play'}
-function termUI(){$('xAtr').value=A.atr;orbInfo();mtm();renderHist();drawEq();riskUI();atrUI(true)}
+function termUI(){$('xAtr').value=A.atr;orbInfo();midInfo();mtm();renderHist();drawEq();riskUI();atrUI(true)}
 function saveSim(){A.savedAt=Date.now();ls.set('orb.sim',A);if(simDoc)simDoc.set(JSON.parse(JSON.stringify(A))).catch(()=>{})}
 function termShow(on){termOn=on;if(!on){pause();return}
   if(!chart&&LW){initChart();dInit();renderChart()}

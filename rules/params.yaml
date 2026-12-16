@@ -1,6 +1,6 @@
 # params.yaml — all thresholds. Mirrors rules/rulebook.md. Do not edit without an approved CHANGELOG entry.
 # Tags: B = Brooks-stated, C = community proxy, G = my guess, MFFU = prop-firm rule
-version: "0.11"
+version: "0.12"
 frozen: false
 
 instrument:
@@ -108,6 +108,26 @@ orb_atr:                      # paper-trading candidate; v0.11 = failed-breakout
   flat_et: "15:49"            # last 1m bar; be flat by 15:50
   fomc_flat_et: "13:57"
   fomc_no_entry_after_et: "13:30"
+
+midday_box:                   # v0.12 EXPERIMENTAL paper setup (user request 2026-12-16). FAILED validation: not an edge.
+  enabled: true
+  paper_only: true
+  box_start_et: "11:00"       # box = high/low of the 1m bars 11:00-11:59 (closed by 12:00)
+  box_end_et: "12:00"
+  max_box_atr: 0.20           # valid only if box width <= 0.20 x ATR(14 RTH)
+  trigger_start_et: "12:00"   # first 5m bar from 12:00 whose CLOSE is outside the box (above -> long, below -> short)
+  last_trigger_close_et: "15:00"
+  entry: market_next_bar      # market at the next bar's open after the trigger close
+  stop_ticks_beyond_box: 1    # stop 1 tick beyond the far side of the box
+  target_x_stop: 1.5          # target = 1.5 x stop distance
+  risk_usd: 175               # skip if 1 MNQ at the stop costs more
+  max_contracts: 1
+  trades_per_day: 1           # first close outside the box decides the day
+  needs_flat: true            # my guess: only if no ORB order/position is open (one position at a time)
+  respects_day_loss_lock: true    # my guess: skip if today's P&L <= -orb_atr.day_loss_lock_usd
+  fomc_no_entry_after_et: "13:30"
+  flat_et: "15:49"
+  fomc_flat_et: "13:57"
 
 orders:
   entry_offset_ticks: 1       # B

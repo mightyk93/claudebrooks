@@ -28,6 +28,8 @@ Code finds the setups and Claude helps test and journal them. **A human places e
 - 1 MNQ; skip if the stop costs more than $175. One win and done; stop after 2 losses or −$240.
 - Backtest: in-sample 2021–24 465 trades (≈115/yr), 38% wins, −$0.77/day, Sharpe −0.20, max DD −$2,211; validation 2025–mid-2026 171 trades, −$4.20/day, Sharpe −0.82, max DD −$2,381. No edge (the 10:10 range of v0.10 tested better): paper only.
 
+**Midday box (experimental, v0.12, failed validation):** box = 11:00–12:00 high/low, valid if ≤ 0.20 ATR; the first 5m close outside it from 12:00 (by 15:00) → market, stop 1 tick beyond the box, target 1.5 × stop, 1 MNQ ($175 cap), one per day, only when flat. In-sample +$1.30/day, Sharpe 0.58; validation −$4.06/day. Paper only.
+
 ### Daily checklist (09:30–13:00 ET = 22:30–02:00 SGT)
 - [ ] Before the open: check the news calendar (FOMC, CPI, NFP). FOMC day: no entries after 13:30.
 - [ ] 10:00: the range is set. Note ATR; a setup needs a push ≥ 0.06 ATR past the edge.

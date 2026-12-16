@@ -61,6 +61,14 @@ Long and short, 5-min closed bars, NY time. ATR = mean true range of the prior 1
 Evidence: `strategies/playbook_shared/16_orb_fade_refine.py` (V11). In-sample 2021–2024: 465 trades (≈115/yr), 38% wins, −$0.77/day, Sharpe −0.20, max DD −$2,211. Validation 2025–mid-2026: 171 trades, −$4.20/day, Sharpe −0.82, max DD −$2,381. Worse than v0.10 (10:10 range: +$2.71/day in-sample, −$0.75/day validation). A forward test with no edge.
 Note: 1 MNQ only trades when the stop is ≤ 87.5 pts ($175); at high ATR many setups are skipped.
 
+### 3c. Midday box breakout (EXPERIMENTAL paper setup, v0.12) — `midday_box` in params.yaml
+Separate from the ORB fade; added at the user's request (2026-12-16) as a trend alternative. **It failed validation; paper only.**
+1. Box = high/low of 11:00–12:00 ET (1m bars 11:00–11:59). Valid only if box width ≤ 0.20 × ATR(14 RTH).
+2. Trigger = the first 5m bar from 12:00 that closes outside the box (above → long, below → short), closing by 15:00. One trade per day.
+3. Entry = market at the next bar's open. Stop 1 tick beyond the far side of the box. Target = 1.5 × stop distance.
+4. Size = 1 MNQ; skip if the stop costs more than $175. Only when flat (no ORB order or position) and the day is above −$240 (*my guess*). FOMC days: no entry after 13:30, flat 13:58; otherwise flat 15:50.
+Evidence: `strategies/playbook_shared/17_midday_consolidation.py`. In-sample 2021–2024: 124 trades (≈31/yr), 49% wins, +$1.30/day, Sharpe 0.58, max DD −$517 (fragile: 0.22 ATR box → Sharpe 0.17). Validation 2025–mid-2026: 61 trades, 36% wins, −$4.06/day, Sharpe −1.42, max DD −$1,720.
+
 ## 4. Orders and exits
 
 | Item | Rule | Tag |
