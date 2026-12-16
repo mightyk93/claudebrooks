@@ -1,11 +1,12 @@
-"""CLI (ORB fade, rules v0.11): python -m brooks.paper {plan,manage,log,summary} ..."""
+"""CLI (ORB fade, rules v0.11): python -m brooks.paper {plan,manage,log,summary} ...
+midday: EXPERIMENTAL midday box breakout (v0.12, failed validation, paper only)."""
 from __future__ import annotations
 
 import argparse, csv, datetime as dt, os
 import pandas as pd
 
 from brooks.config import load_params
-from brooks.paper import orb
+from brooks.paper import midday, orb
 
 JOURNAL = "journal/paper_orb.csv"
 COLS = ["date", "side", "atr", "range_pts", "signal_close_et", "qty", "limit", "stop", "entry", "exit", "exit_reason",
@@ -20,6 +21,13 @@ def cmd_plan(a):
     b5 = orb.load_bars(a.bars, now)
     today = dt.date.fromisoformat(a.date) if a.date else now.tz_convert(orb.ET).date()
     print(orb.alert_text(orb.plan_today(b5, today, p, a.atr, a.fomc), p))
+
+
+def cmd_midday(a):
+    p = load_params(); now = _now(a)
+    b5 = orb.load_bars(a.bars, now)
+    today = dt.date.fromisoformat(a.date) if a.date else now.tz_convert(orb.ET).date()
+    print(midday.alert_text(midday.plan_midday(b5, today, p, a.atr, a.fomc), p))
 
 
 def cmd_manage(a):
@@ -78,6 +86,10 @@ def main():
             s.add_argument("--entry-time", dest="entry_time", required=True, help="ET naive or ISO with offset")
             s.add_argument("--stop", type=float, required=True, help="SL price from the plan")
             s.add_argument("--target", type=float, help="TP price from the plan; default 1.5 x stop distance from the fill")
+    s = sub.add_parser("midday", help="EXPERIMENTAL midday box breakout (failed validation; paper only)")
+    s.set_defaults(fn=cmd_midday)
+    s.add_argument("--bars", required=True); s.add_argument("--now", help="UTC ISO; default now"); s.add_argument("--date")
+    s.add_argument("--atr", type=float, help="override 14-session ATR (pts)"); s.add_argument("--fomc", action="store_true")
     s = sub.add_parser("log"); s.set_defaults(fn=cmd_log)
     s.add_argument("--date", required=True); s.add_argument("--no-trade"); s.add_argument("--side", choices=["long", "short"])
     s.add_argument("--atr", type=float); s.add_argument("--range-pts", type=float); s.add_argument("--signal-close")
