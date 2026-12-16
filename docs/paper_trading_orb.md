@@ -36,6 +36,23 @@ Check the calendar yourself for FOMC/CPI/NFP (no positions or orders T−2..T+2 
 TradingView: `tradingview/orb_atr.pine` ("ORB fade v0.11") draws the range, the sweep extreme, the reclaim bar and LMT/SL/TP lines
 (price, $ and R) and fires alerts (no orders).
 
+## Midday box (experimental)
+Separate paper setup (rules v0.12, `midday_box` in `rules/params.yaml`, rulebook §3c). **It failed validation**
+(validation 2025–mid-2026: 61 trades, 36% wins, −$4.06/day): log it apart from the ORB fade and treat results as an experiment.
+- Box = high/low of 11:00–11:59 ET (1m; the 5m bars 11:00–11:55 give the same). Valid only if width ≤ 0.20 × ATR(14 RTH, same ATR as the ORB plan).
+- Trigger = first 5m bar from 12:00 that **closes** above the box (LONG) or below it (SHORT), closing by 15:00 (FOMC: 13:30).
+  The first close outside decides the day, traded or not.
+- Entry market at the next bar's open; SL 1 tick beyond the far side of the box; TP 1.5 × stop distance; 1 MNQ, skip ("size 0") if the stop costs > $175.
+- Only when flat (no ORB order or position) and the day is above −$240. Flat by 15:50 (FOMC 13:58).
+
+Run after 12:00 and after each 5m bar: `python -m brooks.paper midday --bars bars.csv` (`--fomc`, `--atr N` as for `plan`).
+It prints the box (pts and ATR), the status (waiting_box / box_too_wide / waiting_trigger / signal / skip / window_closed) and,
+on a trigger, side, trigger close time, entry (next bar open once that bar has closed, otherwise "market at next open" with levels
+estimated from the trigger close: recompute from your fill), SL, TP, $ for 1 MNQ and size.
+TradingView: `tradingview/midday_box.pine` ("Midday box (experimental)", 5m chart) draws the box, the trigger bar and entry/SL/TP
+lines (price, $, R) and fires one alert per day (trigger, size 0 or box too wide). Tick its FOMC input on FOMC days.
+Log with `python -m brooks.paper log ... --notes midday` so the journal rows can be separated from the ORB fade.
+
 ## Pre-registered checkpoints (proposal; edit before you start, not after)
 - First checkpoint after **60 trades** (≈ 7 months at ~0.4 trades/day). Continue only if average $/trade > 0,
   max drawdown better than −$1,500 and rule violations ≤ 10%. Otherwise stop and review.

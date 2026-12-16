@@ -1,0 +1,166 @@
+//@version=5
+// Midday box breakout, EXPERIMENTAL rules v0.12 (midday_box in rules/params.yaml, rulebook §3c). FAILED validation: paper only.
+// MNQ, 5-minute chart. Draws levels and fires alert() calls only: it places NO orders, a human places every order.
+// Closed bars only: all state changes run on confirmed bars; alerts use alert.freq_once_per_bar_close; at most one alert per day.
+// Box = high/low of the 5m bars 11:00-11:55 ET (same high/low as the 1m bars 11:00-11:59).
+// Entry = market at the next bar's open: lines are drawn from the trigger close (estimate) and moved to the next bar's open
+// once that bar has closed. Flat-only / day $ lock / news stay manual. Tick the FOMC input on FOMC days (no entry after 13:30).
+// One TradingView alert covers everything: Condition = this indicator, "Any alert() function call".
+indicator("Midday box (experimental)", overlay=true, max_lines_count=500, max_labels_count=500, max_boxes_count=200)
+
+// ---- inputs (defaults = rules/params.yaml midday_box; ATR sessions = orb_atr.atr_sessions) ----
+atrN     = input.int(14, "ATR sessions", minval=1)
+boxS     = input.string("11:00", "Box start (ET, HH:MM)")
+boxE     = input.string("12:00", "Box end (ET, HH:MM)")
+maxBox   = input.float(0.20, "Valid only if box width <= (ATR x)", step=0.01)
+trigS    = input.string("12:00", "Trigger bars start at (ET)")
+lastS    = input.string("15:00", "Trigger bar must close by (ET)")
+isFomc   = input.bool(false, "FOMC day")
+fomcS    = input.string("13:30", "FOMC: no entry after (ET)")
+stopTk   = input.int(1, "Stop ticks beyond the far side of the box", minval=0)
+tgtX     = input.float(1.5, "Target = stop distance x", step=0.1)
+riskUsd  = input.float(175, "Skip if 1 MNQ at the stop costs more than $")
+maxQty   = input.int(1, "Max contracts")
+pv       = input.float(2.0, "$ per point (MNQ)")
+extBars  = input.int(30, "Line length (bars)")
+tz = "America/New_York"
+
+if timeframe.period != "5"
+    runtime.error("Use a 5-minute chart")
+
+f_hm(s) =>
+    int(str.tonumber(str.substring(s, 0, 2))) * 60 + int(str.tonumber(str.substring(s, 3, 5)))
+f_usd(v) =>
+    (v >= 0 ? "+$" : "−$") + str.tostring(math.abs(v), "#,##0")
+f_r(x) =>
+    (x >= 0 ? "+" : "−") + str.tostring(math.abs(x)) + "R"
+f_out(pts) =>     // round a distance OUT (away from entry) to the tick
+    math.ceil(pts / syminfo.mintick - 1e-9) * syminfo.mintick
+f_px(x) =>
+    str.tostring(x, format.mintick)
+
+bs = f_hm(boxS)
+be = f_hm(boxE)
+ts = f_hm(trigS)
+cutoff = isFomc ? math.min(f_hm(lastS), f_hm(fomcS)) : f_hm(lastS)
+t = hour(time, tz) * 60 + minute(time, tz)      // bar OPEN time, ET minutes
+closeT = t + 5
+rth = t >= 570 and t < 960
+conf = barstate.isconfirmed
+
+// ---- ATR: mean true range of the prior N completed RTH sessions (same as the ORB indicator / brooks.paper.orb) ----
+var trs = array.new_float()
+var float sH = na
+var float sL = na
+var float sC = na
+var float pC = na
+if conf and t == 570 and not na(sH)
+    tr = na(pC) ? sH - sL : math.max(sH, pC) - math.min(sL, pC)
+    array.push(trs, tr)
+    if array.size(trs) > atrN
+        array.shift(trs)
+    pC := sC
+    sH := na
+    sL := na
+if conf and rth
+    sH := na(sH) ? high : math.max(sH, high)
+    sL := na(sL) ? low : math.min(sL, low)
+    sC := close
+atr = array.size(trs) == atrN ? array.avg(trs) : na
+
+// ---- day state ----
+var float bH = na
+var float bL = na
+var int bBar = na
+var bool boxOk = false
+var bool decided = false      // first close outside the box (or the cutoff) decides the day
+var bool alerted = false      // one alert per day
+var int side = 0
+var int sigBar = na
+var float stp = na
+var line lE = na
+var line lS = na
+var line lT = na
+var label tE = na
+var label tS = na
+var label tT = na
+
+newDay = dayofmonth(time, tz) != dayofmonth(time[1], tz)
+if conf and newDay
+    bH := na
+    bL := na
+    boxOk := false
+    decided := false
+    alerted := false
+    side := 0
+    sigBar := na
+
+// update the entry / SL / TP lines for entry price e (lines are created at the trigger); returns the target.
+// Pine functions cannot assign globals, so this only calls setters on the global drawings.
+f_upd(e, sd, q, est, pE, pT, qE, qS, qT) =>
+    tgt = e + side * f_out(tgtX * sd)
+    stopUsd = sd * pv * math.max(q, 1)
+    tgtUsd = math.abs(tgt - e) * pv * math.max(q, 1)
+    line.set_y1(pE, e)
+    line.set_y2(pE, e)
+    line.set_y1(pT, tgt)
+    line.set_y2(pT, tgt)
+    label.set_y(qE, e)
+    label.set_text(qE, (est ? "ENTRY ≈ " : "ENTRY ") + f_px(e) + (est ? " (market at next open; est.)" : " (next bar open)") + " x" + str.tostring(q) + " | 1R = " + str.tostring(sd, "#.##") + " pts " + f_usd(-stopUsd))
+    label.set_text(qS, "SL " + f_px(stp) + " " + f_usd(-stopUsd) + " (" + f_r(-1) + ")")
+    label.set_y(qT, tgt)
+    label.set_text(qT, "TP " + f_px(tgt) + " " + f_usd(tgtUsd) + " (" + f_r(math.round(math.abs(tgt - e) / sd, 2)) + ")")
+    tgt
+
+// ---- box 11:00-11:55 (5m) ----
+if conf and t >= bs and t < be
+    if na(bH)
+        bBar := bar_index
+    bH := na(bH) ? high : math.max(bH, high)
+    bL := na(bL) ? low : math.min(bL, low)
+if conf and t == be - 5 and not na(bH) and not na(atr)
+    w = bH - bL
+    boxOk := w <= maxBox * atr + 1e-9
+    col = boxOk ? color.orange : color.gray
+    box.new(bBar, bH, bar_index + 1 + int((cutoff - be) / 5), bL, border_color=color.new(col, 20), bgcolor=color.new(col, 88))
+    label.new(bBar, bH, "Midday box (exp.) " + f_px(bL) + " – " + f_px(bH) + " (" + str.tostring(w, "#.##") + " pts, " + str.tostring(w / atr, "#.###") + " ATR, max " + str.tostring(maxBox) + ")" + (boxOk ? "" : " — TOO WIDE, no trade"), style=label.style_label_down, color=color.new(col, 30), textcolor=color.black, size=size.small)
+    if not boxOk
+        decided := true
+        if not alerted
+            alert("Midday box (EXPERIMENTAL): box " + str.tostring(w, "#.##") + " pts = " + str.tostring(w / atr, "#.###") + " ATR > " + str.tostring(maxBox) + " ATR — too wide, no midday trade today.", alert.freq_once_per_bar_close)
+        alerted := true
+
+// ---- next bar after the trigger: move the entry line to its open ----
+if conf and not na(sigBar) and bar_index == sigBar + 1 and side != 0
+    sd = (open - stp) * side
+    if sd > 0
+        q = int(math.min(maxQty, sd * pv > riskUsd ? 0 : 1))
+        f_upd(open, sd, q, false, lE, lT, tE, tS, tT)
+
+// ---- trigger: first 5m close outside the box from 12:00, closing by the cutoff ----
+if conf and boxOk and not decided and t >= ts
+    if closeT > cutoff
+        decided := true
+    else if close > bH or close < bL
+        decided := true
+        side := close > bH ? 1 : -1
+        sigBar := bar_index
+        sideTxt = side > 0 ? "LONG" : "SHORT"
+        n = stopTk * syminfo.mintick
+        stp := side > 0 ? math.floor(bL / syminfo.mintick + 1e-9) * syminfo.mintick - n : math.ceil(bH / syminfo.mintick - 1e-9) * syminfo.mintick + n
+        sd = (close - stp) * side                  // estimate from the trigger close; entry = next bar open
+        q = int(math.min(maxQty, sd * pv > riskUsd ? 0 : 1))
+        r = bar_index + extBars
+        lE := line.new(bar_index, close, r, close, color=color.aqua, width=2)
+        lS := line.new(bar_index, stp, r, stp, color=color.red, width=2)
+        lT := line.new(bar_index, close, r, close, color=color.lime, width=2)
+        tE := label.new(r, close, "", style=label.style_label_left, color=color.aqua, textcolor=color.black, size=size.small)
+        tS := label.new(r, stp, "", style=label.style_label_left, color=color.red, textcolor=color.white, size=size.small)
+        tT := label.new(r, close, "", style=label.style_label_left, color=color.lime, textcolor=color.black, size=size.small)
+        tgt = f_upd(close, sd, q, true, lE, lT, tE, tS, tT)
+        label.new(bar_index, side > 0 ? low : high, "Midday " + sideTxt + (q < 1 ? " — SIZE 0" : " x" + str.tostring(q)), style=side > 0 ? label.style_label_up : label.style_label_down, color=q < 1 ? color.gray : side > 0 ? color.lime : color.red, textcolor=side > 0 and q >= 1 ? color.black : color.white, size=size.normal)
+        if q < 1
+            alert("Midday box (EXPERIMENTAL) " + sideTxt + " trigger SKIPPED: size 0 — stop " + f_px(stp) + " is " + str.tostring(sd, "#.##") + " pts = $" + str.tostring(sd * pv, "#") + " > $" + str.tostring(riskUsd, "#") + " for 1 MNQ. No trade today.", alert.freq_once_per_bar_close)
+        else
+            alert("Midday box (EXPERIMENTAL) " + sideTxt + ": 5m close " + f_px(close) + (side > 0 ? " above box high " + f_px(bH) : " below box low " + f_px(bL)) + " | entry market at next open | SL " + f_px(stp) + " (" + f_usd(-sd * pv) + " est.) | TP " + f_px(tgt) + " (" + str.tostring(tgtX) + "x stop from the trigger close; recompute from your fill) | size " + str.tostring(q) + " MNQ | only if flat", alert.freq_once_per_bar_close)
+        alerted := true
