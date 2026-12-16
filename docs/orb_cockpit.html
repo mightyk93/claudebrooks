@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ORB Cockpit</title>
-<meta name="claude:search" content="A dark trading terminal and cockpit for paper trading an MNQ opening range fade (09:30–10:00). The terminal replays simulated MNQ candles with a TradingView-style chart, a 1 to 3 contract order ticket with hotkeys click-to-trade limit and stop orders from a plus button on the chart, and draggable stop, target and order lines, trailing drawdown and profit target meters for a 50K prop account, and a position, history and equity blotter whose simulated trades can be logged to the journal or replayed on the chart. A random replay button jumps to a random past date and time. The ORB indicator draws the range, signals and planned levels. Enter the daily ATR and opening range to get the trade ticket, a price ladder with stop, target and breakeven, a kill-switch counter, a session timeline in New York and Singapore time that shows this week's USD economic calendar events, and a trade journal that imports TradingView paper trading exports, with stats and CSV export. Also lists the rules, the strategies tested and the command-line steps.">
+<meta name="claude:search" content="A dark trading terminal and cockpit for paper trading an MNQ opening range fade (09:30–10:00). The terminal replays simulated MNQ candles or, with Random replay, real past MNQ 1-minute bars with a TradingView-style chart, a 1 to 3 contract order ticket with hotkeys click-to-trade limit and stop orders from a plus button on the chart, and draggable stop, target and order lines, trailing drawdown and profit target meters for a 50K prop account, and a position, history and equity blotter whose simulated trades can be logged to the journal or replayed on the chart. A random replay button jumps to a random past date and time. The ORB indicator draws the range, signals and planned levels. Enter the daily ATR and opening range to get the trade ticket, a price ladder with stop, target and breakeven, a kill-switch counter, a session timeline in New York and Singapore time that shows this week's USD economic calendar events, and a trade journal that imports TradingView paper trading exports, with stats and CSV export. Also lists the rules, the strategies tested and the command-line steps.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -239,7 +239,7 @@ footer{font-size:14px;color:var(--mut)}
   </div>
   <div id="revBar" hidden style="margin-top:14px;padding:10px 14px;border-radius:10px;background:var(--pale);display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span id="revTxt" style="flex:1"></span><button type="button" class="acc" id="revBack">Back to the live session</button></div>
   <div class="tgrid">
-    <div class="chartbox"><div id="chart" role="img" aria-label="Simulated MNQ candlestick chart with volume, entry, stop and target lines"></div>
+    <div class="chartbox"><div id="chart" role="img" aria-label="MNQ candlestick chart (simulated, or a real past day in Random replay) with volume, entry, stop and target lines"></div>
       <svg id="draw" aria-hidden="true"></svg>
       <div id="atrG" hidden role="status" aria-label="Daily ATR gauge"><div class="ag-h"><b>ATR(14 RTH)</b><span id="agA">—</span></div><div class="ag-bar"><i id="agF"></i><s style="left:50%"></s><s style="left:100%"></s></div><div class="ag-s"><span>0</span><span>0.5</span><span>1 ATR</span></div><div class="ag-t" id="agT">—</div></div>
       <div id="dbar" role="toolbar" aria-label="Drawing tools"><button type="button" data-tool="line" title="Horizontal line">― Line</button><button type="button" data-tool="box" title="Box: drag across the chart">▭ Box</button><button type="button" data-tool="note" title="Note">✎ Note</button><button type="button" class="swb" data-c="#FFD60A" style="--c:#FFD60A;background:#FFD60A" aria-label="Yellow" aria-pressed="true"></button><button type="button" class="swb" data-c="#FF9F0A" style="--c:#FF9F0A;background:#FF9F0A" aria-label="Orange"></button><button type="button" class="swb" data-c="#14B8A6" style="--c:#14B8A6;background:#14B8A6" aria-label="Teal"></button><button type="button" class="swb" data-c="#22C55E" style="--c:#22C55E;background:#22C55E" aria-label="Green"></button><button type="button" id="dClr" title="Remove all drawings">Clear</button></div>
@@ -286,7 +286,7 @@ footer{font-size:14px;color:var(--mut)}
     <label>Simulated ATR (pts)<input id="xAtr" type="number" min="50" step="10" inputmode="decimal"></label>
     <button type="button" id="bNext" class="ghost">Next session</button>
     <button type="button" id="bReset" class="ghost">Reset account</button>
-    <p class="note" style="flex-basis:100%;margin:0">Practice only: prices are a random walk scaled to the ATR above, not market data. Account rules follow MFFU Pro 50K: $2,000 end-of-day trailing drawdown locking at $50,100, $3,000 target, best day at most 50% of profit, flat by 15:49 ET. Fills: 1 tick slippage on market and stop orders, $1.20 per contract round trip. Saved to your account.</p>
+    <p class="note" style="flex-basis:100%;margin:0">Practice only. Sim days are a random walk scaled to the ATR above. <b>Random replay</b> plays a real past MNQ day: Databento 1-minute bars, front-month contract, Jan 2021 to Jun 2026 (later dates are the locked test set). Account rules follow MFFU Pro 50K: $2,000 end-of-day trailing drawdown locking at $50,100, $3,000 target, best day at most 50% of profit, flat by 15:49 ET. Fills: 1 tick slippage on market and stop orders, $1.20 per contract round trip. Saved to your account.</p>
   </div>
 </div></section>
 
@@ -388,7 +388,7 @@ footer{font-size:14px;color:var(--mut)}
     <li><b>Copy the Pine Script</b><p>Still under Strategies, press <b>Copy Pine Script</b>. You will see “copied”.</p><p class="tip">Want to change the script first? Press <b>Edit &amp; save Pine Script</b>, edit or paste your own, then save.</p></li>
     <li><b>Add it to the terminal</b><p>Open <a href="#commands">Commands</a>, scroll down to <b>Import a TradingView indicator</b>, paste the script and press <b>Add to terminal</b>.</p><p class="tip">Already have an indicator in TradingView? Export it as a .pine file and drop it in the same box.</p></li>
     <li><b>Pick what to test</b><p>Open <a href="#terminal">Terminal</a> and tick the indicators you want on the chart. Tick <b>Pause on … signal</b> to stop the replay at every signal.</p></li>
-    <li><b>Replay a random day</b><p>Press <b>Random replay</b>, then <b>Play</b>. 0.5x, 1x and 5x set the speed. 1m, 5m and 15m under MNQ change the chart timeframe.</p></li>
+    <li><b>Replay a random day</b><p>Press <b>Random replay</b>, then <b>Play</b>. It plays a real past MNQ day (1-minute bars, Jan 2021 to Jun 2026). 0.5x, 1x and 5x set the speed. 1m, 5m and 15m under MNQ change the chart timeframe.</p></li>
     <li><b>Trade it</b><p>Pick 1–3 contracts and press <b>Buy market</b> or <b>Sell market</b>. The stop and target show in $ and R. On an ORB setup, press <b>Place ORB limit order</b> (it cancels itself after 15 min). Use <b>Flatten</b> if needed (<b>Stop to breakeven</b> is a manual tool, not an ORB rule) to manage the trade. The ATR gauge shows how much of the day's ATR(14) range is used (0 to 1). The experimental <b>midday box</b> works the same way with <b>Place midday market order</b>.</p></li>
     <li><b>Repeat 6–7 until you make +$3,000</b><p>That is the MFFU Pro 50K profit target. Every sim trade is logged in <a href="#journal">Journal</a> with your drawings.</p></li>
   </ol>
@@ -500,7 +500,8 @@ $('jf').addEventListener('submit',async ev=>{ev.preventDefault();const reason=$(
   $('jEntry').value=$('jExit').value=$('jNotes').value='';jPreview();});
 $('jRows').addEventListener('click',ev=>{const id=ev.target.dataset.jrev;if(!id)return;const r=rows.find(x=>x.id===id);if(!r||!r.sim)return;
   const t=Object.assign({id:r.id,d:r.date},A.trades.find(x=>x.id===id)||{},r.sim,{drawings:r.drawings||[]});
-  if(!sesOf(t)){toast('That sim session is no longer stored');return}location.hash='terminal';setTimeout(()=>review(t),80)});
+  const go=()=>{if(!sesOf(t)){toast('That sim session is no longer stored');return}location.hash='terminal';setTimeout(()=>review(t),80)};
+  if(t.rd)rpEnsure(t.rd).then(go,()=>toast('Could not load the real MNQ replay data'));else go()});
 $('jRows').addEventListener('click',async ev=>{const id=ev.target.dataset.del;if(!id)return;const r=rows.find(x=>x.id===id);
   if(ev.target.dataset.armed!=='1'){ev.target.dataset.armed='1';ev.target.textContent='Confirm';setTimeout(()=>{ev.target.dataset.armed='';ev.target.textContent='Delete'},3000);return}
   rows=rows.filter(x=>x.id!==id);renderJournal();try{if(coll)await coll.doc(id).delete();else ls.set('orb.journal',rows);toast('Deleted '+r.date)}catch(e){toast('Delete failed')}});
@@ -648,7 +649,22 @@ function genSession(k,open,atr,seed,d0){const r=rng32((seed??A.seed)+k*7919),sig
     bars.push({time:Date.UTC(y,mo-1,d,9,30+m)/1000,m,open:o,high:h,low:l,close:p,v:Math.round(150*u*(0.5+r()))})}
   return{k,date,bars,ticks}}
 function chain(seed,d0,k){let c=26350;const all=[];for(let i=-15;i<=k;i++){const g=genSession(i,c,A.atr,seed,d0);all.push(g);c=g.bars[389].close}return all}
-function buildAll(rep){const all=rep?chain(rep.rs,rep.rd0,0):chain(A.seed,A.d0,A.day);
+/* real-data replay: Databento MNQ 1m RTH bars, front month, sessions before the holdout only (files in replay/) */
+const RP={idx:null,list:[],yrs:{}};
+async function rpIndex(){if(RP.idx)return RP.idx;const r=await fetch('replay/index.json');if(!r.ok)throw new Error('replay index '+r.status);
+  const j=await r.json();RP.list=Object.values(j.years).flat().sort();RP.idx=j;return j}
+async function rpYear(y){if(RP.yrs[y])return RP.yrs[y];const r=await fetch(`replay/mnq_rth_${y}.json`);if(!r.ok)throw new Error('replay '+y+' '+r.status);
+  const j=await r.json(),m={};for(const d of j.days)m[d.d]=d;return RP.yrs[y]=m}
+async function rpEnsure(date){await rpIndex();const i=RP.list.indexOf(date);if(i<15)throw new Error('replay day not found');
+  await Promise.all([...new Set(RP.list.slice(i-15,i+1).map(d=>d.slice(0,4)))].map(rpYear));return i}
+function rpSession(d,k){const [y,mo,dd]=d.d.split('-').map(Number),b=d.b,bars=[],ticks=[];let pc=d.p;
+  for(let m=0;m<390;m++){const x=m*5,o=pc+b[x],h=o+b[x+1],l=o-b[x+2],c=o+b[x+3],e1=c>=o?l:h,e2=c>=o?h:l;
+    bars.push({time:Date.UTC(y,mo-1,dd,9,30+m)/1000,m,open:o*TICK,high:h*TICK,low:l*TICK,close:c*TICK,v:b[x+4]});
+    ticks.push(e1*TICK,e2*TICK,Math.round((e2+c)/2)*TICK,c*TICK);pc=c}
+  return{k,date:d.d,bars,ticks,real:true}}
+function realChain(date){const i=RP.list.indexOf(date);if(i<15)return null;const ds=RP.list.slice(i-15,i+1);
+  if(ds.some(d=>!RP.yrs[d.slice(0,4)]))return null;return ds.map((d,j)=>rpSession(RP.yrs[d.slice(0,4)][d],j-15))}
+function buildAll(rep){const all=rep?(rep.rd?realChain(rep.rd):chain(rep.rs,rep.rd0,0)):chain(A.seed,A.d0,A.day);
   const cur=all.pop(),hist=all.slice(-15),trs=[];
   for(let i=1;i<hist.length;i++){const pc=hist[i-1].bars[389].close;let h=-1e9,l=1e9;for(const b of hist[i].bars){if(b.high>h)h=b.high;if(b.low<l)l=b.low}trs.push(Math.max(h,pc)-Math.min(l,pc))}
   SS={cur,prev:hist.slice(-2),atr:trs.slice(-14).reduce((a,b)=>a+b,0)/14,j:-1,over:false,orb:{},mid:{},marks:[],orders:[],dayStart:A.bal,dayN:0,rep:rep||null};
@@ -829,28 +845,29 @@ const WHY={TP:'TP',SL:'SL',BE:'BE','Flat 15:49':'FLAT',Floor:'FLAT'};
 async function logSim(list){let n=0;for(const t of list){if(t.lg)continue;const ses=sesOf(t),dr=ses?drIn(winOf(ses)):[];
     const r={id:t.id,ts:Date.now()+n,source:'sim',date:t.d,side:t.side>0?'long':'short',qty:t.q,entry:t.e,exit:t.x,exit_reason:WHY[t.why]||'MANUAL',pnl_usd:t.net,
       atr:t.atr??'',range_pts:t.rng??'',signal_close_et:'',followed_rules:'Y',notes:`SIM ${t.t0}–${t.t1}, exit by ${t.why}`,drawings:dr,
-      sim:Object.assign({k:t.k??null,t0:t.t0,t1:t.t1,side:t.side,q:t.q,why:t.why,net:t.net},t.rs?{rs:t.rs,rd0:t.rd0}:{})};
+      sim:Object.assign({k:t.k??null,t0:t.t0,t1:t.t1,side:t.side,q:t.q,why:t.why,net:t.net},t.rd?{rd:t.rd,rid:t.rid}:t.rs?{rs:t.rs,rd0:t.rd0}:{})};
     rows=rows.filter(x=>x.id!==r.id);rows.push(r);try{await save(r);t.lg=true;n++}catch(e){toast('Could not save to the journal');break}}
   saveSim();renderHist();if(!$('v-journal').hidden)renderJournal();if(n)toast(`Logged ${n} sim trade${n>1?'s':''} to the journal (Sim trades view)`)}
 $('pHist').onclick=e=>{const rv=e.target.dataset.rev;if(rv){const t=A.trades.find(x=>x.id===rv);if(t)review(t)}if(e.target.id==='bLogAll')logSim(A.trades);const id=e.target.dataset.log;if(id)logSim(A.trades.filter(t=>t.id===id))};
 /* review: rebuild a past sim session and show its trades */
 let REV=null;
-function sesOf(t){const k=t.rs?0:(t.k??wdDiff(A.d0,t.d));if(!t.rs&&(k>A.day||k<0))return null;return (t.rs?chain(t.rs,t.rd0,0):chain(A.seed,A.d0,k)).slice(-2)}
+function sesOf(t){if(t.rd){const c=realChain(t.rd);return c?c.slice(-2):null}const k=t.rs?0:(t.k??wdDiff(A.d0,t.d));if(!t.rs&&(k>A.day||k<0))return null;return (t.rs?chain(t.rs,t.rd0,0):chain(A.seed,A.d0,k)).slice(-2)}
 const winOf=ses=>[ses[0].bars[0].time,ses[1].bars[ses[1].bars.length-1].time+3600];
 const drIn=w=>DR.filter(d=>Math.max(d.t1,d.t2??d.t1)>=w[0]-(d.type==='line'?7*86400:0)&&Math.min(d.t1,d.t2??d.t1)<=w[1]).map(d=>Object.assign({},d));
 let drT=0;function drSync(){if(!REV||!REV.w)return;const r=rows.find(x=>x.id===REV.id);if(!r)return;clearTimeout(drT);drT=setTimeout(()=>{r.drawings=drIn(REV.w);save(r).catch(()=>{});if(!$('v-journal').hidden)renderJournal()},600)}
-function review(t){if(!candles){toast('The chart is not available');return}pause();
-  const k=t.rs?0:(t.k??wdDiff(A.d0,t.d)),ses=sesOf(t);if(!ses){toast('That session is no longer available');return}pineClear();
+function review(t){if(!candles){toast('The chart is not available');return}
+  if(t.rd&&!realChain(t.rd)){rpEnsure(t.rd).then(()=>review(t),()=>toast('Could not load the real MNQ replay data'));return}pause();
+  const k=(t.rs||t.rd)?0:(t.k??wdDiff(A.d0,t.d)),ses=sesOf(t);if(!ses){toast('That session is no longer available');return}pineClear();
   for(const d of t.drawings||[])if(!DR.some(z=>z.id===d.id))DR.push(Object.assign({},d));ls.set('orb.draw',DR);
   REV={k,id:t.id,w:winOf(ses)};const data=agg(ses.flatMap(x=>x.bars));CD=data.map(b=>({time:b.time}));candles.setData(data.map(cnd));vol.setData(data.map(vb));dQ();
   const day=ses[1],tOf=hm=>{const [h,m]=hm.split(':').map(Number);return day.bars[Math.max(0,Math.min(389,h*60+m-570))]},mk=[];
-  for(const x of A.trades.filter(x=>t.rs?x.rs===t.rs:!x.rs&&(x.k??wdDiff(A.d0,x.d))===k)){const a=tOf(x.t0),b=tOf(x.t1);
+  for(const x of A.trades.filter(x=>t.rd?(t.rid?x.rid===t.rid:x.rd===t.rd):t.rs?x.rs===t.rs:!x.rs&&!x.rd&&(x.k??wdDiff(A.d0,x.d))===k)){const a=tOf(x.t0),b=tOf(x.t1);
     mk.push({time:a.time-(a.m%tf)*60,position:x.side>0?'belowBar':'aboveBar',color:x.side>0?'#089981':'#F23645',shape:x.side>0?'arrowUp':'arrowDown',text:(x.side>0?'B ':'S ')+x.q+' '+x.t0});
     mk.push({time:b.time-(b.m%tf)*60,position:x.side>0?'aboveBar':'belowBar',color:'#D1D4DC',shape:'square',text:x.why+' '+sgn$(x.net)})}
   candles.setMarkers(mk.sort((a,b)=>a.time-b.time));for(const key in PL){candles.removePriceLine(PL[key]);delete PL[key]}
   let h=-1e9,l=1e9;for(let i=0;i<15;i++){h=Math.max(h,day.bars[i].high);l=Math.min(l,day.bars[i].low)}line('rh',h,'#8A8E99',2,'OR high',1);line('rl',l,'#8A8E99',2,'OR low',1);
   const e=tOf(t.t0).time;chart.timeScale().setVisibleRange({from:e-90*60,to:e+150*60});
-  $('over').hidden=true;$('revBar').hidden=false;$('revTxt').textContent=`Reviewing ${t.rs?'the replay of '+t.d:'sim day '+(k+1)+' ('+t.d+')'}, trade at ${t.t0}–${t.t1} ET. Trading is paused.`;
+  $('over').hidden=true;$('revBar').hidden=false;$('revTxt').textContent=`Reviewing ${t.rd?'the real-data replay of '+t.d:t.rs?'the replay of '+t.d:'sim day '+(k+1)+' ('+t.d+')'}, trade at ${t.t0}–${t.t1} ET. Trading is paused.`;
   $('chart').scrollIntoView({block:'center'})}
 function endReview(){if(!REV)return;REV=null;$('revBar').hidden=true;for(const key in PL){candles.removePriceLine(PL[key]);delete PL[key]}renderChart();if(SS.over)over('end');else if(SS.j<0)over(A.failed?'fail':'ready')}
 function drawEq(){const sv=$('eqSvg');if(!sv||$('pEq').hidden)return;const W=sv.clientWidth||600,H=200,pad=40;
@@ -866,18 +883,21 @@ const eqRO=new ResizeObserver(drawEq);eqRO.observe($('eqSvg'));
 
 /* session flow */
 function over(kind){const o=$('over');o.hidden=false;
-  if(kind==='ready'){$('ovT').textContent=`Session ready: ${SS.cur.date}, 09:30 ET`;$('ovP').textContent="Simulated MNQ prices, scaled to the ATR below. Press Play, then trade with the ticket or the hotkeys.";$('ovB').textContent='Play';$('ovB').dataset.a='play'}
+  if(kind==='ready'){$('ovT').textContent=`${SS.rep?'Replay':'Session'} ready: ${SS.cur.date}, 09:30 ET`;$('ovP').textContent=(SS.cur.real?'Real MNQ 1-minute bars for this date (front-month contract, Databento).':'Simulated MNQ prices, scaled to the ATR below.')+' Press Play, then trade with the ticket or the hotkeys.';$('ovB').textContent='Play';$('ovB').dataset.a='play'}
   if(kind==='end'){const d=A.days[A.days.length-1];$('ovT').textContent=`Session over: ${sgn$(d.pnl)} today`;$('ovP').textContent=`End-of-day balance ${usd(A.bal)}. Drawdown floor now ${usd(A.floor)}${A.floor>=R.lock?' (locked)':''}.`;$('ovB').textContent='Next session';$('ovB').dataset.a='next'}
   if(kind==='fail'){$('ovT').textContent='Floor breached: evaluation failed';$('ovP').textContent=`Equity reached the drawdown floor (${usd(A.floor)}). In a real MFFU evaluation the account would be closed here.`;$('ovB').textContent='Reset account';$('ovB').dataset.a='reset'}}
 function endSession(){pause();SS.over=true;const pnl=A.bal-SS.dayStart;A.days.push({d:SS.cur.date,pnl:Math.round(pnl*100)/100,n:SS.dayN});
   A.floor=Math.min(R.lock,Math.max(A.floor,A.bal-R.dd));if(!SS.rep)A.day++;saveSim();mtm();over('end')}
 let FF=false;
-function randomReplay(){endReview();pause();if(pos.q){toast('Close your position first');return}
-  if(!SS.over&&SS.j>=0&&SS.dayN&&!SS.rep)endSession();
-  const rep={rs:Math.floor(Math.random()*2**31),rd0:addWd(etParts(new Date()).date,-(10+Math.floor(Math.random()*480)))};
+async function randomReplay(){endReview();pause();if(pos.q){toast('Close your position first');return}
+  const bt=$('bRand');if(bt.disabled)return;bt.disabled=true;bt.textContent='Loading…';let rep=null;
+  try{await rpIndex();const d=RP.list[15+Math.floor(Math.random()*(RP.list.length-15))];await rpEnsure(d);rep={rd:d,rid:Math.floor(Math.random()*2**31)}}
+  catch(e){toast('Real MNQ data could not load: using simulated prices')}finally{bt.disabled=false;bt.textContent='Random replay'}
+  if(pos.q)return;if(!SS.over&&SS.j>=0&&SS.dayN&&!SS.rep)endSession();
+  if(!rep)rep={rs:Math.floor(Math.random()*2**31),rd0:addWd(etParts(new Date()).date,-(10+Math.floor(Math.random()*480)))};
   buildAll(rep);const m0=0;FF=true;try{for(let j=0;j<m0*4;j++)step()}finally{FF=false}
   PLclear();renderChart();termUI();renderPos();$('over').hidden=true;
-  over('ready');$('ovT').textContent=`Replay ready: ${SS.cur.date}, 09:30 ET`}
+  over('ready')}
 function nextSession(){if(!SS.over&&SS.j>=0&&!A.failed){if(pos.q)flatten('Flat 15:49');endSession()}buildAll(null);PLclear();renderChart();termUI();over('ready')}
 function PLclear(){if(!candles)return;for(const k in PL){candles.removePriceLine(PL[k]);delete PL[k]}}
 function resetAcct(){pause();const a=parseFloat($('xAtr').value);A=newAcct(a>=50?a:860);saveSim();buildAll();if(candles)PLclear();renderChart();termUI();over('ready');toast('Account reset to $50,000')}
