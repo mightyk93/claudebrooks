@@ -10,7 +10,7 @@ Usage:
   python -m brooks.advisor.weekly_bias --from-calendar journal/bias/catalysts.json
   python -m brooks.advisor.weekly_bias --catalysts-file journal/bias/catalysts.json [--offline] [--json] [--log]
 
-Live news needs ALPHAVANTAGE_API_KEY in the environment (never stored in files)
+Live news needs ALPHAVANTAGE_API_KEY in the environment or in the gitignored .env (never committed)
 and the host www.alphavantage.co allowed by the network. Without it the news
 component is left out (no fake sample headlines: they would move the score).
 """
@@ -237,6 +237,18 @@ def append_log(r: Result, now: datetime, path: Path = LOG_FILE) -> None:
                     r.risk_multiplier, r.parts["max_event_risk"], len(r.parts["components"])])
 
 
+def load_dotenv(path: Path = ROOT / ".env") -> None:
+    """Read KEY=VALUE lines from the gitignored .env (never committed). Real env vars win."""
+    if not path.exists():
+        return
+    for line in path.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="MNQ weekly bias + confidence (advisory)")
     ap.add_argument("--write-template", metavar="PATH")
@@ -263,6 +275,7 @@ def main(argv: list[str] | None = None) -> int:
     now = _parse_t(a.now) if a.now else datetime.now(timezone.utc)
     doc = json.loads(Path(a.catalysts_file).read_text())
     news = None
+    load_dotenv()
     key = os.environ.get("ALPHAVANTAGE_API_KEY")
     if key and not a.offline:
         try:

@@ -73,7 +73,7 @@ python mnq_weekly_bias.py --now 2026-12-14T13:00:00Z
 
 ### Live News Setup (Optional)
 ```bash
-export ALPHAVANTAGE_API_KEY="your_api_key_here"   # environment only: never put it in a file or the repo
+export ALPHAVANTAGE_API_KEY="your_api_key_here"   # or one line ALPHAVANTAGE_API_KEY=... in the gitignored .env; never commit it (the repo is public)
 ```
 In a Claude cloud session the host `www.alphavantage.co` must also be allowed by the environment's network.
 
