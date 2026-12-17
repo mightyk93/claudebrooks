@@ -293,7 +293,7 @@ trigger = first 5m close outside it from 12:00; market entry next 1m bar; stop 1
   Fails validation. No rule change.
 
 ## Rules v0.13 clean slate (2026-12-17)
-All strategies above were removed (user decision: no edge after costs, validation too strict for any candidate tried). Code at git tag `rules-v0.12`. New engine (`docs/backtest.md`): 1m tie-break, breakeven + cost buffer, all-in sizing min($150, floor ÷ 12) max 3 MNQ, recovery martingale (evaluation backtest only), 10,000-path 5-day block-bootstrap Monte Carlo.
+All strategies above were removed (user decision: no edge after costs, validation too strict for any candidate tried). Code at branch `claude/rules-v0.12`. New engine (`docs/backtest.md`): 1m tie-break, breakeven + cost buffer, all-in sizing min($150, floor ÷ 12) max 3 MNQ, recovery martingale (evaluation backtest only), 10,000-path 5-day block-bootstrap Monte Carlo.
 
 Random baseline (test strategy, signal probability 0.04 per closed 5m bar, random side, fixed 3R), new engine:
 

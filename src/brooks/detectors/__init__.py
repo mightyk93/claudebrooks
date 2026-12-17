@@ -2,7 +2,7 @@
 
 No trading strategy is active. RANDOM_BASELINE is a test strategy that proves the
 pipeline and gives the no-edge baseline. Add a new strategy here with its params block.
-Removed in v0.13 (git tag rules-v0.12): S1 H2/L2, S2 wedge, S3 failed breakout, OR1, OR2, S4.
+Removed in v0.13 (branch claude/rules-v0.12): S1 H2/L2, S2 wedge, S3 failed breakout, OR1, OR2, S4.
 """
 from brooks.detectors import random_baseline
 

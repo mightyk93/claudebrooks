@@ -1,4 +1,4 @@
-# Archived params snapshot (rules v0.12, git tag rules-v0.12). Used ONLY by brooks.archive.paper.
+# Archived params snapshot (rules v0.12, branch claude/rules-v0.12). Used ONLY by brooks.archive.paper.
 # Not part of the active rulebook. Do not edit: these rules are retired (removed in v0.13).
 
 orb_atr:                      # paper-trading candidate; v0.11 = failed-breakout FADE of the 09:30-10:00 range (v0.10 + range end 10:00, user 2026-12-15)

@@ -29,7 +29,7 @@ Monte Carlo of the evaluation: 10,000 paths, 5-day block bootstrap, normal sizin
 | Replay data sync | `python -m brooks.data.replay sync` (daily scheduled task) |
 | Archived (deep research only) | ORB fade + midday box paper CLI: `python -m brooks.archive.paper …`, see `src/brooks/archive/README.md` |
 
-## Strategies tested (history — all removed in v0.13, code at git tag `rules-v0.12`)
+## Strategies tested (history — all removed in v0.13, code at branch `claude/rules-v0.12`)
 Details per folder in `strategies/README.md`; every number is in `docs/evidence_log.md`.
 **Sharpe guideline** (`docs/mnq_sharpe_guideline.md`): target 1.5, 1.0 acceptable. The five strategies with ≥ 100 trades/yr were refined with its levers and walk-forward checks (`strategies/*/refine_sharpe/`); none reached 1.0, so none went to validation (table in `docs/evidence_log.md`).
 

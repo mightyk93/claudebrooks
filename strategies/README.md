@@ -1,6 +1,6 @@
 # Strategies — research history, one folder per setup
 
-**Rules v0.13: every strategy here is removed** (no edge after costs). Detector code and the params these scripts read are at git tag `rules-v0.12` (`git checkout rules-v0.12` to rerun). The cockpit **History** tab has the compact summary.
+**Rules v0.13: every strategy here is removed** (no edge after costs). Detector code and the params these scripts read are at branch `claude/rules-v0.12` (`git checkout claude/rules-v0.12` to rerun). The cockpit **History** tab has the compact summary.
 
 Each folder has a `README.md` with the definition tested, status and in-sample / validation results. Scripts live next to the strategy that they test.  Master evidence log: `docs/evidence_log.md`.
 
