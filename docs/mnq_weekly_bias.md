@@ -125,7 +125,7 @@ In a Claude cloud session the host `www.alphavantage.co` must also be allowed by
 
 ---
 
-## 7. Research caveats (deep research 2026-12-17, `reports/ICT SMC rules for MNQ.md`)
+## 7. Research caveats (deep research 2026-12-17, `docs/research_ict_smc_mnq.md`)
 
 - Evidence supports macro data mainly as an **event-risk / stand-aside** input. Direction from rates and news is mostly contemporaneous (already in price); index-level news sentiment predicts ~2 bps next day.
 - A hot CPI can be counted three times (catalyst, rates, headlines), and the agreement term then rewards that overlap. Treat `HIGH` with care.
