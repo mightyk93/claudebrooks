@@ -1,0 +1,306 @@
+{
+  "rate_regime": {
+    "rate_bias": 0.0,
+    "weight": 2.0,
+    "note": "+1 dovish tailwind (cuts priced in, 10Y falling) ... -1 hawkish headwind"
+  },
+  "catalysts": [
+    {
+      "name": "Building Permits MoM",
+      "tier": 3,
+      "scheduled_utc": "2026-12-17T13:30:00Z",
+      "actual": null,
+      "forecast": 1.315,
+      "direction_override": null,
+      "event_risk_window": 0.0
+    },
+    {
+      "name": "Continuing Jobless Claims",
+      "tier": 2,
+      "scheduled_utc": "2026-12-17T13:30:00Z",
+      "actual": null,
+      "forecast": null,
+      "direction_override": null,
+      "event_risk_window": 0.0
+    },
+    {
+      "name": "Housing Starts MoM",
+      "tier": 3,
+      "scheduled_utc": "2026-12-17T13:30:00Z",
+      "actual": null,
+      "forecast": 1.255,
+      "direction_override": null,
+      "event_risk_window": 0.0
+    },
+    {
+      "name": "Initial Jobless Claims",
+      "tier": 2,
+      "scheduled_utc": "2026-12-17T13:30:00Z",
+      "actual": null,
+      "forecast": 194.0,
+      "direction_override": null,
+      "event_risk_window": 0.0
+    },
+    {
+      "name": "Philadelphia Fed Manufacturing Survey",
+      "tier": 3,
+      "scheduled_utc": "2026-12-17T13:30:00Z",
+      "actual": null,
+      "forecast": 12.0,
+      "direction_override": null,
+      "event_risk_window": 0.0
+    },
+    {
+      "name": "Pending Home Sales MoM",
+      "tier": 3,
+      "scheduled_utc": "2026-12-17T15:00:00Z",
+      "actual": null,
+      "forecast": 0.3,
+      "direction_override": null,
+      "event_risk_window": 0.0
+    },
+    {
+      "name": "Michigan Consumer Expectations Index",
+      "tier": 2,
+      "scheduled_utc": "2026-12-18T15:00:00Z",
+      "actual": null,
+      "forecast": 58.8,
+      "direction_override": null,
+      "event_risk_window": 0.0
+    },
+    {
+      "name": "Michigan Consumer Sentiment Index",
+      "tier": 2,
+      "scheduled_utc": "2026-12-18T15:00:00Z",
+      "actual": null,
+      "forecast": 55.8,
+      "direction_override": null,
+      "event_risk_window": 0.0
+    },
+    {
+      "name": "UoM 1-year Consumer Inflation Expectations",
+      "tier": 3,
+      "scheduled_utc": "2026-12-18T15:00:00Z",
+      "actual": null,
+      "forecast": 3.5,
+      "direction_override": null,
+      "event_risk_window": 0.0
+    },
+    {
+      "name": "UoM 5-year Consumer Inflation Expectation",
+      "tier": 3,
+      "scheduled_utc": "2026-12-18T15:00:00Z",
+      "actual": null,
+      "forecast": 3.2,
+      "direction_override": null,
+      "event_risk_window": 0.0
+    },
+    {
+      "name": "CFTC S&P 500 NC Net Positions",
+      "tier": 3,
+      "scheduled_utc": "2026-12-18T20:30:00Z",
+      "actual": null,
+      "forecast": null,
+      "direction_override": null,
+      "event_risk_window": 0.0
+    },
+    {
+      "name": "ADP Employment Change 4-week average",
+      "tier": 2,
+      "scheduled_utc": "2026-12-22T13:15:00Z",
+      "actual": null,
+      "forecast": null,
+      "direction_override": null,
+      "event_risk_window": 0.0
+    },
+    {
+      "name": "5-year TIPS Auction",
+      "tier": 3,
+      "scheduled_utc": "2026-12-22T18:00:00Z",
+      "actual": null,
+      "forecast": null,
+      "direction_override": null,
+      "event_risk_window": 0.0
+    },
+    {
+      "name": "Continuing Jobless Claims",
+      "tier": 2,
+      "scheduled_utc": "2026-12-23T13:30:00Z",
+      "actual": null,
+      "forecast": null,
+      "direction_override": null,
+      "event_risk_window": 0.0
+    },
+    {
+      "name": "Core Personal Consumption Expenditure - Price Index  MoM",
+      "tier": 1,
+      "scheduled_utc": "2026-12-23T13:30:00Z",
+      "actual": null,
+      "forecast": null,
+      "direction_override": null,
+      "event_risk_window": 0.3
+    },
+    {
+      "name": "Core Personal Consumption Expenditures QoQ",
+      "tier": 3,
+      "scheduled_utc": "2026-12-23T13:30:00Z",
+      "actual": null,
+      "forecast": 2.5,
+      "direction_override": null,
+      "event_risk_window": 0.0
+    },
+    {
+      "name": "Core Personal Consumption Expenditure - Price Index  YoY",
+      "tier": 1,
+      "scheduled_utc": "2026-12-23T13:30:00Z",
+      "actual": null,
+      "forecast": null,
+      "direction_override": null,
+      "event_risk_window": 0.3
+    },
+    {
+      "name": "Durable Goods Orders ex Defense",
+      "tier": 2,
+      "scheduled_utc": "2026-12-23T13:30:00Z",
+      "actual": null,
+      "forecast": null,
+      "direction_override": null,
+      "event_risk_window": 0.0
+    },
+    {
+      "name": "Durable Goods Orders ex Transportation",
+      "tier": 2,
+      "scheduled_utc": "2026-12-23T13:30:00Z",
+      "actual": null,
+      "forecast": null,
+      "direction_override": null,
+      "event_risk_window": 0.0
+    },
+    {
+      "name": "Durable Goods Orders",
+      "tier": 2,
+      "scheduled_utc": "2026-12-23T13:30:00Z",
+      "actual": null,
+      "forecast": null,
+      "direction_override": null,
+      "event_risk_window": 0.0
+    },
+    {
+      "name": "Gross Domestic Product Annualized",
+      "tier": 2,
+      "scheduled_utc": "2026-12-23T13:30:00Z",
+      "actual": null,
+      "forecast": 4.3,
+      "direction_override": null,
+      "event_risk_window": 0.0
+    },
+    {
+      "name": "Gross Domestic Product Price Index",
+      "tier": 2,
+      "scheduled_utc": "2026-12-23T13:30:00Z",
+      "actual": null,
+      "forecast": null,
+      "direction_override": null,
+      "event_risk_window": 0.0
+    },
+    {
+      "name": "Initial Jobless Claims",
+      "tier": 2,
+      "scheduled_utc": "2026-12-23T13:30:00Z",
+      "actual": null,
+      "forecast": null,
+      "direction_override": null,
+      "event_risk_window": 0.0
+    },
+    {
+      "name": "Nondefense Capital Goods Orders ex Aircraft",
+      "tier": 3,
+      "scheduled_utc": "2026-12-23T13:30:00Z",
+      "actual": null,
+      "forecast": null,
+      "direction_override": null,
+      "event_risk_window": 0.0
+    },
+    {
+      "name": "Personal Consumption Expenditures - Price Index  MoM",
+      "tier": 3,
+      "scheduled_utc": "2026-12-23T13:30:00Z",
+      "actual": null,
+      "forecast": null,
+      "direction_override": null,
+      "event_risk_window": 0.0
+    },
+    {
+      "name": "Personal Consumption Expenditures - Price Index  YoY",
+      "tier": 3,
+      "scheduled_utc": "2026-12-23T13:30:00Z",
+      "actual": null,
+      "forecast": null,
+      "direction_override": null,
+      "event_risk_window": 0.0
+    },
+    {
+      "name": "Personal Income MoM",
+      "tier": 3,
+      "scheduled_utc": "2026-12-23T13:30:00Z",
+      "actual": null,
+      "forecast": null,
+      "direction_override": null,
+      "event_risk_window": 0.0
+    },
+    {
+      "name": "Personal Spending",
+      "tier": 3,
+      "scheduled_utc": "2026-12-23T13:30:00Z",
+      "actual": null,
+      "forecast": null,
+      "direction_override": null,
+      "event_risk_window": 0.0
+    },
+    {
+      "name": "New Home Sales Change  MoM",
+      "tier": 3,
+      "scheduled_utc": "2026-12-23T15:00:00Z",
+      "actual": null,
+      "forecast": null,
+      "direction_override": null,
+      "event_risk_window": 0.0
+    },
+    {
+      "name": "EIA Distillate Stocks Change",
+      "tier": 3,
+      "scheduled_utc": "2026-12-23T15:30:00Z",
+      "actual": null,
+      "forecast": null,
+      "direction_override": null,
+      "event_risk_window": 0.0
+    },
+    {
+      "name": "EIA Gasoline Stocks Change",
+      "tier": 3,
+      "scheduled_utc": "2026-12-23T15:30:00Z",
+      "actual": null,
+      "forecast": null,
+      "direction_override": null,
+      "event_risk_window": 0.0
+    },
+    {
+      "name": "EIA Heating Oil Stocks Change",
+      "tier": 3,
+      "scheduled_utc": "2026-12-23T15:30:00Z",
+      "actual": null,
+      "forecast": null,
+      "direction_override": null,
+      "event_risk_window": 0.0
+    },
+    {
+      "name": "20-Year Bond Auction",
+      "tier": 3,
+      "scheduled_utc": "2026-12-23T18:00:00Z",
+      "actual": null,
+      "forecast": null,
+      "direction_override": null,
+      "event_risk_window": 0.0
+    }
+  ]
+}

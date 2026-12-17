@@ -1,6 +1,6 @@
 # params.yaml — all thresholds. Mirrors rules/rulebook.md. Do not edit without an approved CHANGELOG entry.
 # Tags: B = Brooks-stated, C = community proxy, G = my guess, MFFU = prop-firm rule (help centre, checked 2026-12-16), U = user
-version: "0.13"
+version: "0.13.1"
 frozen: false                 # set ONLY by `python -m brooks.freeze` (user-triggered, after the validation gate passes)
 
 instrument:
@@ -61,6 +61,29 @@ martingale:                   # v0.13 (U): recovery ladder, EVALUATION BACKTEST 
   floor_buffer_usd: 50        # never take a size whose full stop-out would leave less than this above the floor
   # no halving and no $150 cap for this mode (user, 2026-12-17)
 
+
+bias:                         # v0.13.1 (U): MNQ weekly bias + confidence, docs/mnq_weekly_bias.md. ADVISORY ONLY: not used by sizing or filters yet
+  use_in_sizing: false        # a later rule change may wire risk_multiplier in (it can only reduce size)
+  label_threshold: 0.20       # U: >= +0.20 BULLISH, <= -0.20 BEARISH
+  tier_weights: {1: 3.2, 2: 1.5, 3: 0.6}   # U
+  printed_boost: 1.15         # U: actual vs forecast known
+  rate_weight: 2.0            # U (default when catalysts.json gives none)
+  surprise_gain: 2.0          # G: score = polarity x (actual-forecast)/max(|forecast|, floor) x gain, clipped to [-1, 1]
+  surprise_abs_floor: 0.1     # G
+  inverted_keywords: [cpi, pce, inflation, ppi, claims, price index]   # U: hot print = bearish
+  news_tickers: "QQQ,NVDA,MSFT,AAPL,META,AMZN,GOOGL"   # U (one request per ticker)
+  news_half_life_h: 48        # U
+  news_lookback_h: 120        # G
+  news_score_scale: 0.35      # G: Alpha Vantage |score| >= 0.35 = fully bullish/bearish
+  news_weight: 1.5            # G
+  news_full_coverage: 10      # G: decayed headline count for full news weight
+  magnitude_full: 0.5         # G: |bias| at which magnitude = 1
+  catalyst_full_weight: 6.4   # G: two Tier-1 views = full catalyst strength
+  confidence_weights: {magnitude: 0.45, agreement: 0.30, catalyst: 0.25, event_risk_penalty: 0.35}   # U
+  post_event_risk_decay: 0.25 # U: after the release, event risk keeps 25%
+  default_event_risk: 0.3     # U (0.2-0.5 on unprinted Tier-1)
+  bands: {high: 70, moderate: 40}                          # U
+  risk_multiplier: {high: 1.0, moderate: 0.5, low: 0.0}    # U (advisory)
 filters:
   window_start_et: "09:30"
   window_end_et: "11:30"

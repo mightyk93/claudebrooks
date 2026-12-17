@@ -1,4 +1,4 @@
-# rulebook.md — MNQ Intraday Rules v0.13 (DRAFT, not frozen)
+# rulebook.md — MNQ Intraday Rules v0.13.1 (DRAFT, not frozen)
 
 Instrument: **MNQ** · Chart: **5-min**, context **15-min** · Session traded: **09:30–11:30 ET** · Account: **MFFU Pro 50K**
 
@@ -68,6 +68,11 @@ No trading strategy is active. A new strategy is added as a detector + a params 
 - News blackout: no position or working order from T−2 to T+2 min around FOMC, FOMC minutes, NFP, CPI (positions flattened at the bar open inside the window); skip the 09:30 bar on CPI/NFP days. [MFFU]/[G]
 - No trade if context = unclear. [G]
 - Flat by 15:55 ET (MFFU auto-closes at 16:10 ET; on holiday half-days there is no auto-close, flatten before the early close). [MFFU]/[G]
+
+## 6b. Weekly bias — advisory only (`bias` in params.yaml, `docs/mnq_weekly_bias.md`)
+- `python mnq_weekly_bias.py` prints bias (−1…+1; ≥ +0.20 BULLISH, ≤ −0.20 BEARISH), confidence 0–100% and a risk multiplier (≥ 70: 1.0x, 40–69: 0.5x, < 40: 0x). [U]
+- Inputs: catalysts.json (Tier-1/2/3 weights 3.2/1.5/0.6, printed ×1.15), rate_bias (weight 2.0), optional Alpha Vantage news (48 h half-life). Surprise scaling, news scaling and confidence normalisers are [G].
+- **Not used by sizing or filters** (`use_in_sizing: false`). Wiring it in needs its own rule change and a walk-forward test on the strategy's own trades. It can only reduce size. [U]/[G]
 
 ## 7. MFFU Pro 50K (help centre, checked 2026-12-16 — verify before going live)
 | Rule | Evaluation | Sim-funded |
