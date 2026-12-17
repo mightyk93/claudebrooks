@@ -8,7 +8,7 @@ Cockpit: https://claude.ai/artifact/XBH8uS2KkwEhUduE8YotQN (also the **Quick Gui
 2. **Check it.** Open **Strategies** and press **Validate**. All ✓ means it fits the account rules; a ✗ means edit, save and validate again.
 3. **Copy the Pine Script.** Under Strategies, press **Copy Pine Script** (or **Edit & save Pine Script** first).
 4. **Add it to the terminal.** Open **Commands** → **Import a TradingView indicator**, paste the script and press **Add to terminal**.
-5. **Replay a random day.** In **Terminal**, tick your indicator (and **Pause on … signal**), press **Random replay**, then **Play**. Real MNQ 1-minute bars, Jan 2021 to Jun 2026; later dates stay locked for the holdout.
+5. **Replay a random day.** In **Terminal**, tick your indicator (and **Pause on … signal**), press **Random replay**, then **Play**. Real MNQ 1-minute bars, Jan 2021 to Jun 2026; later dates stay locked for the holdout. 1m, 5m, 15m and 1h change the timeframe.
 6. **Trade it.** Pick 1–3 contracts, **Buy market** / **Sell market**, **Flatten** if needed. Every sim trade is logged in **Journal**.
 7. **Repeat until +$3,000** (MFFU Pro 50K target). Dropping through the $2,000 trailing drawdown is a fail: change the strategy and start again.
 
