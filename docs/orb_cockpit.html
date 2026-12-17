@@ -261,6 +261,7 @@ header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;max-wi
 .clocks figure{margin:0;display:grid;justify-items:center;gap:2px}.clocks svg{width:78px;height:78px;display:block}
 .clocks figcaption{font:600 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mut);text-align:center}
 .clocks figcaption b{display:block;font:500 13px var(--mono);letter-spacing:0;color:var(--ink)}
+.bias{font:12px var(--mono);color:var(--mut);min-width:0}.bias summary{cursor:pointer;padding:4px 0;color:var(--ink)}.bias summary b.up{color:var(--up)}.bias summary b.dn{color:var(--dn)}.biasB{display:grid;gap:6px;padding:4px 0 8px}.biasB label{display:flex;align-items:center;gap:6px}.biasB select{font:inherit;width:auto;min-height:0;height:26px;padding:0 6px;margin:0}.biasB p{margin:0;font-size:11px}.biasB div{display:grid;gap:2px}
 .evl{display:grid;gap:3px;font:12px var(--mono);color:var(--mut);min-width:0}.evl div{display:flex;gap:6px;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .evl div{white-space:normal;align-items:flex-start}.evl i{margin-top:4px;flex:none;width:8px;height:8px;border-radius:2px}.evl .hi{background:var(--hot);box-shadow:0 0 6px var(--hot)}.evl .md{background:var(--med)}
 nav{margin-top:0;flex-basis:100%}
@@ -594,6 +595,7 @@ window.BTR=/*BTR*/{"meta":{"kind":"validation","rule_version":"0.13","config_has
   <div class="hb"><button type="button" class="acc" id="pkB">Package</button><button type="button" class="ghost" id="pkI">Import</button><input type="file" id="pkF" accept=".zip,.json,application/zip,application/json" hidden></div>
   <div class="clocks"><figure><svg id="ckNY" viewBox="0 0 100 100" role="img" aria-label="New York clock"></svg><figcaption>New York<b id="tNY">--:--</b></figcaption></figure><figure><svg id="ckSG" viewBox="0 0 100 100" role="img" aria-label="Singapore clock"></svg><figcaption>Singapore<b id="tSG">--:--</b></figcaption></figure></div>
   <div class="evl" id="evl" aria-label="Upcoming news: red folder high impact, yellow folder medium impact"></div>
+  <details class="bias" id="biasD"><summary id="biasS">Weekly bias …</summary><div class="biasB"><label>Rate bias <select id="biasR" aria-label="Rate bias, dovish plus to hawkish minus"></select></label><div id="biasL"></div><p>Advisory only: sizing ignores it (rules v0.13.1). Calendar events this week + your rate bias; no news feed here. Full tool: <code>python mnq_weekly_bias.py</code>.</p></div></details>
 </div></header>
 
 <main>
@@ -704,7 +706,7 @@ window.BTR=/*BTR*/{"meta":{"kind":"validation","rule_version":"0.13","config_has
 </div></section>
 <section id="v-history" class="band" hidden><div class="wrap hist">
   <h2>History</h2>
-  <div class="act" aria-label="Active tools"><b>Active</b><span><i class="chip live">active</i>Random replay (Databento 1m, daily sync)</span><span><i class="chip live">active</i>News calendar (weekdays 08:45 ET)</span><span><i class="chip live">active</i>Backtest pipeline v0.13</span><span><i class="chip live">active</i>MFFU Pro 50K rules (checked 2026-12-16)</span><span><i class="chip live">active</i>Sizing: max 3 MNQ · martingale = eval backtest only</span><span><i class="chip meh">archived</i>ORB/midday paper CLI (deep research only)</span></div>
+  <div class="act" aria-label="Active tools"><b>Active</b><span><i class="chip live">active</i>Random replay (Databento 1m, daily sync)</span><span><i class="chip live">active</i>News calendar (weekdays 08:45 ET)</span><span><i class="chip live">active</i>Backtest pipeline v0.13</span><span><i class="chip live">active</i>MFFU Pro 50K rules (checked 2026-12-16)</span><span><i class="chip live">active</i>Sizing: max 3 MNQ · martingale = eval backtest only</span><span><i class="chip meh">advisory</i>Weekly bias (sidebar · <code>mnq_weekly_bias.py</code>)</span><span><i class="chip meh">archived</i>ORB/midday paper CLI (deep research only)</span></div>
   <p class="note">Nothing tested had an edge after costs: every strategy below was removed in rules v0.13 (2026-12-17); code on branch <code>claude/rules-v0.12</code>. In-sample 2021–24, validation 2025–mid-26.</p>
   <div class="sbar" role="group" aria-label="Filter strategies">
     <div class="seg" role="group" aria-label="Data split" id="sfSplit"><button type="button" data-sp="in_sample">In-sample</button><button type="button" data-sp="validation">Validation</button></div>
@@ -820,6 +822,26 @@ function renderSteps(){const now=Date.now(),d=new Date(now),soon=newsSoon(now);
   $('evl').innerHTML=soon.length?soon.slice(0,4).map(x=>`<div title="${esc(x.ev.event)}"><i class="${x.ev.impact==='high'?'hi':'md'}"></i>${esc(x.ev.time_et)} ET · ${esc(fmtT('Asia/Singapore',new Date(x.t)))} SGT · ${esc(x.ev.event)}</div>`).join('')
     :`<div><i class="md" style="opacity:.3"></i>No red or yellow folder news in the next 12 h</div>`}
 const clk=setInterval(renderSteps,20000);
+/* ---------- weekly bias (mirror of params.yaml -> bias, v0.13.1; advisory, never used by the ticket) ---------- */
+const BIASP={th:.20,tw:{1:3.2,2:1.5,3:.6},boost:1.15,rw:2.0,gain:2.0,floor:.1,inv:['cpi','pce','inflation','ppi','claims','price index'],magFull:.5,catFull:6.4,cw:[.45,.30,.25,.35],decay:.25,risk1:.3,hi:70,mod:40,mult:[1,.5,0]};
+const T1RE=/\b(cpi|consumer price index|core pce|personal consumption expenditure|non-?farm|nfp|fomc|federal funds|fed interest rate|rate decision)/i,T2RE=/\b(jobless claims|ism|pmi|retail sales|gross domestic product|gdp|ppi|producer price|jolts|adp|michigan|durable goods|average hourly)/i;
+function biasCalc(now,rate){const P=BIASP,cl=(x,a=-1,b=1)=>Math.max(a,Math.min(b,x)),num=v=>{const m=/^\s*(-?\d+(?:\.\d+)?)/.exec(String(v||''));return m?+m[1]:null};
+  const C=[['Rate regime',cl(rate),P.rw]];let cw=0,risk=0;
+  for(const ev of CAL.events||[]){if((ev.impact!=='high'&&ev.impact!=='medium')||!ev.time_et)continue;const t=etInstant(ev.date,ev.time_et);if(!t||t<now-3*864e5||t>now+7*864e5)continue;
+    const tier=ev.impact==='high'&&T1RE.test(ev.event)?1:(ev.impact==='high'||T2RE.test(ev.event))?2:3,a=num(ev.actual),f=num(ev.forecast),pr=a!=null&&f!=null;
+    let r=tier===1?P.risk1:0;if(pr||t<=now)r*=P.decay;risk=Math.max(risk,r);if(!pr)continue;
+    const pol=P.inv.some(k=>ev.event.toLowerCase().includes(k))?-1:1,sc=cl(pol*(a-f)/Math.max(Math.abs(f),P.floor)*P.gain),w=P.tw[tier]*P.boost;C.push([ev.event,sc,w]);cw+=w}
+  const tw=C.reduce((s,c)=>s+c[2],0),b=tw?C.reduce((s,c)=>s+c[1]*c[2],0)/tw:0,sg=Math.sign(b),ag=tw&&sg?C.filter(c=>c[1]*sg>0).reduce((s,c)=>s+c[2],0)/tw:0;
+  const conf=100*cl(P.cw[0]*Math.min(1,Math.abs(b)/P.magFull)+P.cw[1]*ag+P.cw[2]*Math.min(1,cw/P.catFull)-P.cw[3]*risk,0,1);
+  const band=conf>=P.hi?'HIGH':conf>=P.mod?'MODERATE':'LOW';
+  return{b,label:b>=P.th?'BULLISH':b<=-P.th?'BEARISH':'NEUTRAL',conf,band,mult:P.mult[band==='HIGH'?0:band==='MODERATE'?1:2],risk,C}}
+(function(){const sel=$('biasR');for(let v=1;v>=-1.0001;v-=.25){const o=document.createElement('option');o.value=v.toFixed(2);o.textContent=(v>0?'+':'')+v.toFixed(2)+(v===1?' dovish':v===-1?' hawkish':'');sel.appendChild(o)}
+  sel.value=(+ls.get('mnq.rateBias',0)).toFixed(2);sel.onchange=()=>{ls.set('mnq.rateBias',+sel.value);biasRender()}})();
+function biasRender(){const r=biasCalc(Date.now(),+$('biasR').value),c=r.label==='BULLISH'?'up':r.label==='BEARISH'?'dn':'';
+  $('biasS').innerHTML=`Bias <b class="${c}">${r.label}</b> ${r.b>=0?'+':''}${r.b.toFixed(2)} · ${Math.round(r.conf)}% ${r.band} · ${r.mult}x`;
+  $('biasL').innerHTML=r.C.map(x=>`<span>${x[1]>=0?'+':''}${x[1].toFixed(2)} × ${x[2].toFixed(2)} ${esc(x[0])}</span>`).join('')+`<span>Event risk ${r.risk.toFixed(2)}</span>`}
+setTimeout(()=>{biasRender();setInterval(biasRender,300000)},0);/* after CAL is defined below */
+
 
 /* ---------- journal ---------- */
 let rows=[],db=null,uid=null,coll=null;
@@ -961,7 +983,8 @@ $('v-strategies').addEventListener('click',e=>{const b=e.target.closest('.mn');i
   c.classList.toggle('min',m);b.textContent=m?'+':'−';b.setAttribute('aria-expanded',String(!m));b.setAttribute('aria-label',(m?'Expand':'Minimise')+' card');b.title=m?'Expand':'Minimise'});
 
 /* ---------- commands ---------- */
-const CM=[['Validation phase: in-sample + validation report (HTML charts in reports/) and the gate','python -m brooks.run validate'],
+const CM=[['Weekly bias: build this week\'s catalysts from the USD calendar, then score it (advisory, docs/mnq_weekly_bias.md)','python mnq_weekly_bias.py --from-calendar journal/bias/catalysts.json && python mnq_weekly_bias.py --log'],
+ ['Validation phase: in-sample + validation report (HTML charts in reports/) and the gate','python -m brooks.run validate'],
  ['One split, no gate','python -m brooks.run split in_sample\npython -m brooks.run split validation --no-mc'],
  ['Freeze the rules (YOU only, after the gate passes): the holdout then runs automatically, once','python -m brooks.freeze'],
  ['Replay data: check the Drive file, rebuild Random replay days if it changed','python -m brooks.data.replay sync'],
@@ -1818,7 +1841,7 @@ $('store').textContent='Saved in this browser only until account storage connect
     if(Array.isArray(v.items)&&(v.savedAt||0)>(MR.savedAt||0)){MR=v;fixMR();ls.set('orb.rules',MR);if(!mrEdit)mrRender();else usRender()}},()=>{});
   simDoc.onSnapshot(sn=>{if(!sn.exists){if(!sn.metadata?.fromCache)saveSim();return}const v=JSON.parse(JSON.stringify(sn.data()||{}));
     migrate(v);if(v.v===2&&(v.savedAt||0)>(A.savedAt||0)&&!pos.q&&SS.j<0){A=v;fixIds();ls.set('orb.sim',A);buildAll();if(candles){PLclear();renderChart()}termUI();over(A.failed?'fail':'ready')}},()=>{});
-  calDoc.onSnapshot(sn=>{if(sn.exists){const v=sn.data();if(Array.isArray(v.events)){CAL={events:v.events.map(x=>Object.assign({},x)),read_at:v.read_at||'',source:v.source||''};ls.set('orb.cal',CAL);renderCal()}}
+  calDoc.onSnapshot(sn=>{if(sn.exists){const v=sn.data();if(Array.isArray(v.events)){CAL={events:v.events.map(x=>Object.assign({},x)),read_at:v.read_at||'',source:v.source||''};ls.set('orb.cal',CAL);renderCal();if(typeof biasRender==='function')biasRender()}}
     else if(!sn.metadata?.fromCache&&CAL.events.length){calDoc.set(CAL).catch(()=>{})}},()=>{});
   const timer=setTimeout(()=>{$('store').textContent='Account storage is slow to answer; showing this browser’s copy.'},10000);
   coll.onSnapshot(snap=>{clearTimeout(timer);const remote=snap.docs.map(s=>s.data());
