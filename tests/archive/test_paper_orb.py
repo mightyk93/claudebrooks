@@ -2,8 +2,8 @@
 import pandas as pd
 import pytest
 
-from brooks.config import load_params
-from brooks.paper import orb
+from brooks.archive.paper import load_archive_params as load_params
+from brooks.archive.paper import orb
 
 ET = "America/New_York"
 RANGE = [(20000, 20010, 19990, 20002)] + [(20002, 20005, 19995, 20000)] * 5      # 09:30-09:55: H 20010 L 19990

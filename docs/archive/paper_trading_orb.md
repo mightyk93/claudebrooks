@@ -1,3 +1,5 @@
+> **ARCHIVED (rules v0.13).** Use only during a deep-research phase. Commands moved to `python -m brooks.archive.paper`; thresholds in `src/brooks/archive/paper/params_v0_12.yaml`.
+
 # Paper trading the ORB fade (rules v0.11, `orb_atr` in `rules/params.yaml`)
 
 **Purpose:** a forward test on live data with no real money. Backtest (`16_orb_fade_refine.py`, V10, 1 MNQ):
@@ -20,20 +22,20 @@ The tool never places orders; **you** place every order on a sim account.
 ## Daily routine (ET)
 1. **Before 10:00:** export the last ~25 sessions of 5m bars (or 1m) from TradingView/Tradovate to CSV (columns `time,open,high,low,close`; naive times are read as New York time, unix seconds as UTC).
 2. **At 10:11, then after each 5m bar until 13:00:** re-export and run
-   `python -m brooks.paper plan --bars bars.csv` (add `--fomc` on FOMC days; `--atr 240` to override if you have no history).
+   `python -m brooks.archive.paper plan --bars bars.csv` (add `--fomc` on FOMC days; `--atr 240` to override if you have no history).
    Bars still forming are ignored. It prints range, ATR, the sweep levels that arm each side and the allowed stop range in points;
    once a reclaim bar has closed: side, sweep extreme, limit, stop, target (pts and $), $ for 1 MNQ, size (or the skip reason:
    stop too close / too wide / "size 0") and a 5m estimate of the order status.
-3. **After you enter:** `python -m brooks.paper manage --bars bars.csv --side short --fill 20500.25 --stop 20512.50 --entry-time "2026-12-14 10:26"`
+3. **After you enter:** `python -m brooks.archive.paper manage --bars bars.csv --side short --fill 20500.25 --stop 20512.50 --entry-time "2026-12-14 10:26"`
    (stop = SL from the plan; add `--target` to use the plan's TP, otherwise 1.5 × stop distance from your fill)
    tells you whether the stop or target was touched. There is no breakeven move: leave the bracket alone.
 4. **Log every day, including no-trade days:**
-   `python -m brooks.paper log --date 2026-12-14 --side short --atr 200 --range-pts 52 --signal-close 10:25 --qty 1 --limit 20500.25 --stop 20512.50 --entry 20500.25 --exit 20481.75 --reason TP --followed Y`
+   `python -m brooks.archive.paper log --date 2026-12-14 --side short --atr 200 --range-pts 52 --signal-close 10:25 --qty 1 --limit 20500.25 --stop 20512.50 --entry 20500.25 --exit 20481.75 --reason TP --followed Y`
    or `... log --date 2026-12-14 --no-trade no_reclaim` (or `stop_too_wide`, `size0`, ...). The journal is `journal/paper_orb.csv`.
-5. `python -m brooks.paper summary` any time.
+5. `python -m brooks.archive.paper summary` any time.
 
 Check the calendar yourself for FOMC/CPI/NFP (no positions or orders T−2..T+2 min); the tool does not know the news calendar.
-TradingView: `tradingview/orb_atr.pine` ("ORB fade v0.11") draws the range, the sweep extreme, the reclaim bar and LMT/SL/TP lines
+TradingView: `tradingview/archive/orb_atr.pine` ("ORB fade v0.11") draws the range, the sweep extreme, the reclaim bar and LMT/SL/TP lines
 (price, $ and R) and fires alerts (no orders).
 
 ## Midday box (experimental)
@@ -45,13 +47,13 @@ Separate paper setup (rules v0.12, `midday_box` in `rules/params.yaml`, rulebook
 - Entry market at the next bar's open; SL 1 tick beyond the far side of the box; TP 1.5 × stop distance; 1 MNQ, skip ("size 0") if the stop costs > $175.
 - Only when flat (no ORB order or position) and the day is above −$240. Flat by 15:50 (FOMC 13:58).
 
-Run after 12:00 and after each 5m bar: `python -m brooks.paper midday --bars bars.csv` (`--fomc`, `--atr N` as for `plan`).
+Run after 12:00 and after each 5m bar: `python -m brooks.archive.paper midday --bars bars.csv` (`--fomc`, `--atr N` as for `plan`).
 It prints the box (pts and ATR), the status (waiting_box / box_too_wide / waiting_trigger / signal / skip / window_closed) and,
 on a trigger, side, trigger close time, entry (next bar open once that bar has closed, otherwise "market at next open" with levels
 estimated from the trigger close: recompute from your fill), SL, TP, $ for 1 MNQ and size.
-TradingView: `tradingview/midday_box.pine` ("Midday box (experimental)", 5m chart) draws the box, the trigger bar and entry/SL/TP
+TradingView: `tradingview/archive/midday_box.pine` ("Midday box (experimental)", 5m chart) draws the box, the trigger bar and entry/SL/TP
 lines (price, $, R) and fires one alert per day (trigger, size 0 or box too wide). Tick its FOMC input on FOMC days.
-Log with `python -m brooks.paper log ... --notes midday` so the journal rows can be separated from the ORB fade.
+Log with `python -m brooks.archive.paper log ... --notes midday` so the journal rows can be separated from the ORB fade.
 
 ## Pre-registered checkpoints (proposal; edit before you start, not after)
 - First checkpoint after **60 trades** (≈ 7 months at ~0.4 trades/day). Continue only if average $/trade > 0,

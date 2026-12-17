@@ -1,0 +1,51 @@
+# Archived params snapshot (rules v0.12, git tag rules-v0.12). Used ONLY by brooks.archive.paper.
+# Not part of the active rulebook. Do not edit: these rules are retired (removed in v0.13).
+
+orb_atr:                      # paper-trading candidate; v0.11 = failed-breakout FADE of the 09:30-10:00 range (v0.10 + range end 10:00, user 2026-12-15)
+  enabled: true
+  atr_sessions: 14            # ATR = mean true range of the prior 14 completed RTH sessions
+  range_start_et: "09:30"
+  range_end_et: "10:00"       # v0.11: range = high/low of the 5m bars 09:30-09:55 (was 10:10)
+  max_range_atr: null         # no range-width skip (removed v0.9)
+  min_sweep_atr: 0.06         # v0.10: a side arms only when a 5m bar trades >= 0.06 ATR beyond the range edge
+  last_signal_close_et: "13:00"   # reclaim bar must close by 13:00
+  setup: fade_reclaim         # after the sweep, the first 5m bar that CLOSES back inside (same bar counts) -> fade
+  entry_body_frac: 0.65       # limit at 65% of the reclaim bar's body (open-close), measured from its close toward the broken edge
+  entry_cancel_min: 15        # cancel unfilled limit after 15 min or if price reaches the target first (default, not user-stated)
+  stop_mode: sweep_extreme    # v0.10: stop beyond the sweep extreme (highest high / lowest low from first sweep to reclaim bar)
+  stop_buffer_atr: 0.02       # ... plus 0.02 ATR, rounded out to the tick
+  stop_min_atr: 0.05          # skip the setup if the stop is closer than 0.05 ATR (entry at/beyond the extreme)
+  stop_max_atr: 0.30          # skip the setup if the stop is wider than 0.30 ATR
+  target_x_stop: 1.5          # v0.10: target = 1.5 x stop distance (v0.9: 4R)
+  breakeven_at_r: null        # v0.10: no breakeven move (v0.9: +2R -> +0.5R)
+  breakeven_to_r: null
+  kill_stale_bars: null       # no other exit
+  risk_usd: 175               # max $ risk per trade (paper only); skip if 1 MNQ at the stop costs more
+  max_contracts: 1            # v0.10: always 1 MNQ (v0.9: up to 3)
+  max_losses_per_day: 2
+  stop_day_after_win: true
+  day_loss_lock_usd: 240
+  flat_et: "15:49"            # last 1m bar; be flat by 15:50
+  fomc_flat_et: "13:57"
+  fomc_no_entry_after_et: "13:30"
+
+midday_box:                   # v0.12 EXPERIMENTAL paper setup (user request 2026-12-16). FAILED validation: not an edge.
+  enabled: true
+  paper_only: true
+  box_start_et: "11:00"       # box = high/low of the 1m bars 11:00-11:59 (closed by 12:00)
+  box_end_et: "12:00"
+  max_box_atr: 0.20           # valid only if box width <= 0.20 x ATR(14 RTH)
+  trigger_start_et: "12:00"   # first 5m bar from 12:00 whose CLOSE is outside the box (above -> long, below -> short)
+  last_trigger_close_et: "15:00"
+  entry: market_next_bar      # market at the next bar's open after the trigger close
+  stop_ticks_beyond_box: 1    # stop 1 tick beyond the far side of the box
+  target_x_stop: 1.5          # target = 1.5 x stop distance
+  risk_usd: 175               # skip if 1 MNQ at the stop costs more
+  max_contracts: 1
+  trades_per_day: 1           # first close outside the box decides the day
+  needs_flat: true            # my guess: only if no ORB order/position is open (one position at a time)
+  respects_day_loss_lock: true    # my guess: skip if today's P&L <= -orb_atr.day_loss_lock_usd
+  fomc_no_entry_after_et: "13:30"
+  flat_et: "15:49"
+  fomc_flat_et: "13:57"
+

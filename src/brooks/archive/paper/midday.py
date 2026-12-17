@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 import numpy as np
 import pandas as pd
 
-from brooks.paper.orb import BAR, ET, PV, TICK, _hm, _out, _tf, daily_atr, load_bars  # noqa: F401  (load_bars re-exported)
+from brooks.archive.paper.orb import BAR, ET, PV, TICK, _hm, _out, _tf, daily_atr, load_bars  # noqa: F401  (load_bars re-exported)
 
 STATUSES = ("waiting_box", "box_too_wide", "waiting_trigger", "signal", "skip", "window_closed")
 

@@ -1,15 +1,17 @@
-# Strategies — one folder per setup, by name
+# Strategies — research history, one folder per setup
 
-Each folder has a `README.md` with the definition tested, status and in-sample / validation results. Scripts live next to the strategy that they test. Detector code stays in `src/brooks/detectors/` (importable package); thresholds in `rules/params.yaml`. Master evidence log: `docs/evidence_log.md`.
+**Rules v0.13: every strategy here is removed** (no edge after costs). Detector code and the params these scripts read are at git tag `rules-v0.12` (`git checkout rules-v0.12` to rerun). The cockpit **History** tab has the compact summary.
+
+Each folder has a `README.md` with the definition tested, status and in-sample / validation results. Scripts live next to the strategy that they test.  Master evidence log: `docs/evidence_log.md`.
 
 | Folder | Source | Status |
 |---|---|---|
-| `brooks_s1_h2l2_breakout` | Brooks | On; positive but only 12 trades in 5.5 y |
-| `brooks_s2_wedge` | Brooks | Paused; negative |
-| `brooks_s3_failed_breakout` | Brooks | No edge (in-sample) |
-| `brooks_or1_opening_reversal` | Brooks | Off; failed validation |
-| `brooks_or2_orb_pullback` | Brooks | Off; rejected |
-| `brooks_s4_ema_trap` | Brooks | Off; failed validation |
+| `brooks_s1_h2l2_breakout` | Brooks | Removed v0.13; positive but only 12 trades in 5.5 y |
+| `brooks_s2_wedge` | Brooks | Removed v0.13; negative |
+| `brooks_s3_failed_breakout` | Brooks | Removed v0.13; no edge (in-sample) |
+| `brooks_or1_opening_reversal` | Brooks | Removed v0.13; failed validation |
+| `brooks_or2_orb_pullback` | Brooks | Removed v0.13; rejected |
+| `brooks_s4_ema_trap` | Brooks | Removed v0.13; failed validation |
 | `drat_a_ha_doji_reversal` | Drat PDF | Research; negative |
 | `drat_b_trama_quick_reversal` | Drat PDF | Research; failed validation |
 | `drat_c_ssl_ob_sweep` | Drat PDF / SMC | Research; negative in-sample |

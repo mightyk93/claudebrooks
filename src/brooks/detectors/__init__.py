@@ -1,20 +1,19 @@
-from brooks.detectors import ema_trap, failed_breakout, h2l2_breakout, opening_range, wedge
+"""Strategy registry (rules v0.13: clean slate).
+
+No trading strategy is active. RANDOM_BASELINE is a test strategy that proves the
+pipeline and gives the no-edge baseline. Add a new strategy here with its params block.
+Removed in v0.13 (git tag rules-v0.12): S1 H2/L2, S2 wedge, S3 failed breakout, OR1, OR2, S4.
+"""
+from brooks.detectors import random_baseline
 
 DETECTORS = {
-    h2l2_breakout.NAME: h2l2_breakout.detect,
-    wedge.NAME: wedge.detect,
-    failed_breakout.NAME: failed_breakout.detect,
-    opening_range.OR1: opening_range.detect_or1,
-    opening_range.OR2: opening_range.detect_or2,
-    ema_trap.NAME: ema_trap.detect,
+    random_baseline.NAME: random_baseline.detect,
 }
 
-# params.yaml block per setup
+# params.yaml block per strategy
 PARAM_BLOCK = {
-    h2l2_breakout.NAME: "s1_h2l2",
-    wedge.NAME: "s2_wedge",
-    failed_breakout.NAME: "s3_failed_bo",
-    opening_range.OR1: "or1_open_reversal",
-    opening_range.OR2: "or2_bo_pullback",
-    ema_trap.NAME: "s4_ema_trap",
+    random_baseline.NAME: random_baseline.BLOCK,
 }
+
+# test strategies: always run as the reference, never gated as candidates
+BASELINES = {random_baseline.NAME}

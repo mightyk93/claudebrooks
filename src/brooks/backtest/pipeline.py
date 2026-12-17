@@ -1,0 +1,203 @@
+"""Backtest pipeline (docs/backtest.md). Rules v0.13.
+
+  validation phase:  python -m brooks.run validate      -> in-sample + validation report, validation gate
+  freeze (USER):     python -m brooks.freeze            -> only after the gate passed; then the holdout
+                                                           runs automatically, once (monthly summary + gate)
+  one split:         python -m brooks.run split in_sample|validation
+
+The holdout is never loaded here unless the rulebook is frozen and the call comes from brooks.freeze.
+"""
+from __future__ import annotations
+
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pandas as pd
+
+from brooks.backtest.filters import apply_filters
+from brooks.backtest.metrics import chart_data, monthly, slices, summarize
+from brooks.backtest.simulator import simulate
+from brooks.config import ROOT, config_hash, load_params
+from brooks.data.loader import load_ohlcv, resample, tag_sessions
+from brooks.detectors import BASELINES, DETECTORS, PARAM_BLOCK
+from brooks.features.core import build_features
+from brooks.risk.mffu import Trade, monte_carlo
+
+REPORTS = ROOT / "reports"
+VALIDATION_STATUS = REPORTS / "validation_status.json"
+HOLDOUT_STATUS = REPORTS / "holdout_status.json"
+SPLITS = ("in_sample", "validation", "holdout")
+
+
+def split_path(split: str) -> Path:
+    return ROOT / "data" / split / "mnq_1m.parquet"
+
+
+def _load(split: str, p: dict, allow_holdout: bool) -> pd.DataFrame:
+    if split == "holdout" and not (allow_holdout and p.get("frozen")):
+        raise PermissionError("Holdout is locked: it runs only from `python -m brooks.freeze` (user-triggered).")
+    raw = load_ohlcv(split_path(split), allow_holdout=(split == "holdout"))
+    a, b = p["data_split"][split]
+    td = (raw.index.tz_convert("America/New_York") + pd.Timedelta(hours=6)).date
+    keep = (td >= pd.Timestamp(a).date()) & (td <= pd.Timestamp(b).date())
+    return raw[keep]
+
+
+def run_split(split: str, p: dict | None = None, allow_holdout: bool = False, mc: bool = True,
+              raw: pd.DataFrame | None = None, news: pd.DataFrame | None = None, early: dict | None = None) -> dict:
+    p = p or load_params()
+    from brooks.data.calendars import NEWS_CSV, load_early_closes, load_news
+    raw = _load(split, p, allow_holdout) if raw is None else raw
+    news = load_news(NEWS_CSV) if news is None else news
+    early = load_early_closes() if early is None else early
+    df5 = tag_sessions(resample(raw, "5min"))
+    f = build_features(df5, p)
+    rth_days = sorted(set(df5.loc[df5["session"] == "rth", "trading_date"]))
+    n_days = len(rth_days)
+    main = p["orders"].get("exit_mode", "fixed")
+    stress = p["costs"]["stress_slippage_ticks"]
+    out = {"split": split, "from": str(rth_days[0]) if rth_days else None, "to": str(rth_days[-1]) if rth_days else None,
+           "rth_days": n_days, "exit_mode": main, "strategies": {}}
+    for name, det in DETECTORS.items():
+        if not p.get(PARAM_BLOCK[name], {}).get("enabled", False):
+            continue
+        setups = det(df5, p)
+        kept, rej = apply_filters(setups, f, p, news)
+        s = {"is_baseline": name in BASELINES, "setups_detected": len(setups), "setups_kept": len(kept),
+             "rejected": rej, "variants": {}}
+        trades_main = None
+        for mode in ("fixed", "scale"):
+            base = simulate(kept, f, p, mode=mode, news=news, early_close=early, m1=raw)
+            st = simulate(kept, f, p, mode=mode, news=news, early_close=early, m1=raw, slip_ticks=stress)
+            s["variants"][mode] = {"base": summarize(base, p, n_days), "stress": summarize(st, p, n_days),
+                                   "drop_top2": summarize(base, p, n_days, drop_top=2)}
+            if mode == main:
+                trades_main = base
+        s["monthly"] = monthly(trades_main, p) if trades_main else []
+        s["slices"] = slices(trades_main) if trades_main else {}
+        s["charts"] = chart_data(trades_main)
+        if mc:
+            by_day = {d: [] for d in rth_days}
+            for t in trades_main:
+                by_day.setdefault(t.trading_date, []).append(Trade(0, t.pnl_pts, t.risk_pts, t.mae_pts))
+            days = [by_day[d] for d in sorted(by_day)]
+            s["mc"] = {m: monte_carlo(days, p, mode=m) for m in ("normal", "recovery")}
+        out["strategies"][name] = s
+    return out
+
+
+def _check(name, value, op, thr):
+    ok = value is not None and ((value > thr) if op == ">" else (value >= thr) if op == ">=" else (value <= thr))
+    return {"check": name, "value": value, "op": op, "threshold": thr, "ok": bool(ok)}
+
+
+def _baseline_pass(split_rep: dict) -> float | None:
+    for s in split_rep["strategies"].values():
+        if s["is_baseline"] and "mc" in s:
+            return s["mc"]["normal"]["pass"]
+    return None
+
+
+def gate(kind: str, reps: dict, p: dict) -> dict:
+    """kind 'validation' uses reps['in_sample'] + reps['validation']; 'holdout' uses reps['holdout']."""
+    g, main = p["gates"][kind], p["orders"].get("exit_mode", "fixed")
+    rep = reps[kind]
+    base_pass = _baseline_pass(rep)
+    res = {"kind": kind, "baseline_mc_pass": base_pass, "candidates": {}}
+    for name, s in rep["strategies"].items():
+        if s["is_baseline"]:
+            continue
+        v = s["variants"][main]
+        mcp = s.get("mc", {}).get("normal", {}).get("pass")
+        over = None if (mcp is None or base_pass is None) else mcp - base_pass
+        checks = [_check("trades", v["base"].get("n", 0), ">=", g["min_trades"]),
+                  _check("exp_R net", v["base"].get("exp_R"), ">", g["min_exp_r_net"]),
+                  _check("MC pass - baseline", over, ">=", g["min_mc_pass_over_baseline"])]
+        if kind == "validation":
+            is_exp = reps["in_sample"]["strategies"].get(name, {}).get("variants", {}).get(main, {}).get("base", {}).get("exp_R")
+            checks += [_check("in-sample exp_R", is_exp, ">", g["min_in_sample_exp_r"]),
+                       _check("exp_R without top 2", v["drop_top2"].get("exp_R"), ">=", g["min_exp_r_drop_top2"]),
+                       _check("exp_R at stress slippage", v["stress"].get("exp_R"), ">=", g["min_exp_r_stress"])]
+        else:
+            dd = v["base"].get("max_dd_usd")
+            checks.append(_check("max DD $ (abs)", None if dd is None else -dd, "<=", g["max_dd_usd"]))
+        res["candidates"][name] = {"checks": checks, "passed": all(c["ok"] for c in checks)}
+    res["passed"] = [n for n, c in res["candidates"].items() if c["passed"]]
+    res["status"] = "no_candidate" if not res["candidates"] else ("pass" if res["passed"] else "fail")
+    return res
+
+
+def _meta(p: dict, kind: str) -> dict:
+    return {"kind": kind, "rule_version": p["version"], "config_hash": config_hash(p), "frozen": bool(p.get("frozen")),
+            "run_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "data_split": p["data_split"], "exit_mode": p["orders"].get("exit_mode", "fixed"),
+            "strategies_enabled": [n for n in DETECTORS if p.get(PARAM_BLOCK[n], {}).get("enabled", False)]}
+
+
+def write_report(rep: dict, stem: str) -> tuple[Path, Path]:
+    from brooks.backtest.report import render_html
+    REPORTS.mkdir(exist_ok=True)
+    m = rep["meta"]
+    base = f"{stem}_{datetime.now(timezone.utc):%Y%m%dT%H%M%S}_v{m['rule_version']}_{m['config_hash']}"
+    j, h = REPORTS / (base + ".json"), REPORTS / (base + ".html")
+    j.write_text(json.dumps(rep, indent=1, default=str))
+    h.write_text(render_html(rep))
+    return j, h
+
+
+def validate(p: dict | None = None) -> dict:
+    p = p or load_params()
+    reps = {s: run_split(s, p) for s in ("in_sample", "validation")}
+    rep = {"meta": _meta(p, "validation"), "splits": reps}
+    rep["gate"] = gate("validation", reps, p)
+    j, h = write_report(rep, "validation")
+    status = {"passed": rep["gate"]["status"] == "pass", "status": rep["gate"]["status"],
+              "candidates_passed": rep["gate"]["passed"], "rule_version": p["version"],
+              "config_hash": config_hash(p), "report_json": str(j.relative_to(ROOT)), "report_html": str(h.relative_to(ROOT)),
+              "run_at": rep["meta"]["run_at"]}
+    VALIDATION_STATUS.write_text(json.dumps(status, indent=1))
+    rep["files"] = {"json": str(j), "html": str(h)}
+    return rep
+
+
+def run_holdout(p: dict) -> dict:
+    """Called by brooks.freeze only (rulebook frozen, user-triggered). One run per rule hash."""
+    if not p.get("frozen"):
+        raise PermissionError("Holdout needs a frozen rulebook (python -m brooks.freeze).")
+    h = config_hash(p)
+    if HOLDOUT_STATUS.exists() and json.loads(HOLDOUT_STATUS.read_text()).get("config_hash") == h:
+        raise PermissionError("The holdout already ran for these rules (one run only). See reports/holdout_status.json.")
+    reps = {"holdout": run_split("holdout", p, allow_holdout=True)}
+    rep = {"meta": _meta(p, "holdout"), "splits": reps}
+    rep["gate"] = gate("holdout", reps, p)
+    j, hh = write_report(rep, "holdout")
+    status = {"status": rep["gate"]["status"], "candidates_passed": rep["gate"]["passed"],
+              "start_mffu_evaluation": rep["gate"]["status"] == "pass", "rule_version": p["version"],
+              "config_hash": h, "holdout_from": reps["holdout"]["from"], "holdout_to": reps["holdout"]["to"],
+              "report_json": str(j.relative_to(ROOT)), "report_html": str(hh.relative_to(ROOT)), "run_at": rep["meta"]["run_at"]}
+    HOLDOUT_STATUS.write_text(json.dumps(status, indent=1))
+    rep["files"] = {"json": str(j), "html": str(hh)}
+    return rep
+
+
+def monthly_table(rep: dict, split: str) -> str:
+    lines = []
+    for name, s in rep["splits"][split]["strategies"].items():
+        lines.append(f"{name}{' (baseline)' if s['is_baseline'] else ''}")
+        lines.append(f"  {'month':8} {'trades':>6} {'win%':>5} {'net R':>7} {'exp R':>6} {'$ (3 MNQ max)':>13} {'hold min':>8}")
+        for r in s["monthly"]:
+            lines.append(f"  {r['month']:8} {r['n']:>6} {r['win_rate'] * 100:>5.0f} {r['net_R']:>7.2f} {r['exp_R']:>6.2f} {r['usd']:>13,.0f} {r['hold_min_avg']:>8.0f}")
+    return "\n".join(lines)
+
+
+def gate_text(g: dict) -> str:
+    lines = [f"{g['kind'].upper()} GATE: {g['status'].upper()} (baseline MC pass {g['baseline_mc_pass']})"]
+    if g["status"] == "no_candidate":
+        lines.append("  No candidate strategy is enabled (only the random baseline). Add a strategy first.")
+    for n, c in g["candidates"].items():
+        lines.append(f"  {n}: {'PASS' if c['passed'] else 'fail'}")
+        for k in c["checks"]:
+            v = k["value"]
+            lines.append(f"    {'ok ' if k['ok'] else 'NO '} {k['check']}: {v if not isinstance(v, float) else round(v, 4)} {k['op']} {k['threshold']}")
+    return "\n".join(lines)

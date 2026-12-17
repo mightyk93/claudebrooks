@@ -1,7 +1,7 @@
 [project]
 name = "brooks"
 version = "0.1.0"
-description = "Al Brooks-style swing setup advisor for MNQ (human places every order)"
+description = "Intraday MNQ strategy advisor + MFFU backtest pipeline (human places every order)"
 requires-python = ">=3.11"
 dependencies = ["pandas>=2.0", "numpy>=1.24", "pyyaml>=6.0", "pyarrow>=14", "zstandard>=0.22", "databento>=0.40", "matplotlib>=3.7"]
 
@@ -14,6 +14,10 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"brooks.backtest" = ["*.js"]
+"brooks.archive.paper" = ["*.yaml"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

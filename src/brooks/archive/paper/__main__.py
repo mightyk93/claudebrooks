@@ -1,12 +1,12 @@
-"""CLI (ORB fade, rules v0.11): python -m brooks.paper {plan,manage,log,summary} ...
+"""CLI (ORB fade, rules v0.11): python -m brooks.archive.paper {plan,manage,log,summary} ...
 midday: EXPERIMENTAL midday box breakout (v0.12, failed validation, paper only)."""
 from __future__ import annotations
 
 import argparse, csv, datetime as dt, os
 import pandas as pd
 
-from brooks.config import load_params
-from brooks.paper import midday, orb
+from brooks.archive.paper import load_archive_params as load_params
+from brooks.archive.paper import midday, orb
 
 JOURNAL = "journal/paper_orb.csv"
 COLS = ["date", "side", "atr", "range_pts", "signal_close_et", "qty", "limit", "stop", "entry", "exit", "exit_reason",
@@ -74,7 +74,7 @@ def cmd_summary(a):
 
 
 def main():
-    ap = argparse.ArgumentParser(prog="brooks.paper"); sub = ap.add_subparsers(required=True)
+    ap = argparse.ArgumentParser(prog="brooks.archive.paper"); sub = ap.add_subparsers(required=True)
     for name, fn in (("plan", cmd_plan), ("manage", cmd_manage)):
         s = sub.add_parser(name); s.set_defaults(fn=fn)
         s.add_argument("--bars", required=True); s.add_argument("--now", help="UTC ISO; default now")

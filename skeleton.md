@@ -13,15 +13,16 @@ brooks-bot/
 │   ├── raw/                 # vendor downloads (Databento etc.), read-only
 │   ├── in_sample/           # rule development + labeling
 │   ├── validation/          # check refinements
-│   └── holdout/             # LOCKED until rules frozen
+│   └── holdout/             # LOCKED: only `python -m brooks.freeze` (user-triggered) reads it
 ├── src/
 │   ├── data/                # loaders, session tagging, continuous contract roll
 │   ├── features/            # EMA20, ATR, bar quality, overlap, session levels
-│   ├── detectors/           # h2l2_breakout.py, wedge.py, failed_breakout.py
+│   ├── detectors/           # strategy registry (v0.13: random_baseline test strategy only)
 │   ├── labeling/            # chart snapshots + label CLI / sheet export
 │   ├── ml/                  # optional setup-quality scorer (P4)
-│   ├── backtest/            # trade simulator, costs, scale-out logic
-│   ├── risk/                # sizing.py, mffu.py (prop-rule simulator)
+│   ├── backtest/            # simulator (1m tie-break), metrics, pipeline, HTML report (docs/backtest.md)
+│   ├── risk/                # sizing.py (normal + recovery martingale), mffu.py (evaluation + Monte Carlo)
+│   ├── archive/             # retired tools (deep research only)
 │   └── advisor/             # alert card + Claude critique (P7)
 ├── labels/labels.csv
 ├── tests/                   # look-ahead, sizing, MFFU rule tests
@@ -34,7 +35,7 @@ brooks-bot/
 |---|---|---|
 | In-sample | 2021-01 → 2024-12 | Build detectors, label, refine |
 | Validation | 2025-01 → 2026-06 | Check each refinement; no labeling |
-| Holdout | 2026-07 → 2026-12 | Touched once, after freeze |
+| Holdout | 2026-07-01 → last date available | Run once, automatically, after the user freezes |
 
 ## Phases and done-criteria
 | Phase | Work | Done when |
@@ -44,12 +45,11 @@ brooks-bot/
 | **P2 Labeling tool** | Chart snapshot per setup; export to label sheet; A / B / bad grades | 200+ in-sample setups labeled by you |
 | **P3 Refinement loop** | Claude reviews disagreements, proposes changes; you approve; re-run on validation | Agreement ≥70% with your grades; validation expectancy not worse than previous version |
 | **P4 ML scorer (optional)** | LightGBM on bar features → setup quality score, trained on in-sample only | Beats rules-only on validation; else drop it |
-| **P5 Freeze** | Tag rulebook vX.Y as frozen; lock params | CHANGELOG entry "FROZEN"; no edits after |
-| **P6 Backtest** | Holdout run with costs, 1R/3R and scale-out variants, by setup and regime; remove top 2 trades test; MFFU Monte Carlo | Report: expectancy (R), win rate, max losing streak, Pro 50K pass/fail/timeout odds |
+| **P5 Freeze** | Validation gate passed → the **user** runs `python -m brooks.freeze` | params `frozen: true`, rulebook FROZEN, CHANGELOG entry; no edits after |
+| **P6 Holdout** | Runs automatically inside the freeze, once: both exit variants, cost stress, slices, monthly summary, MFFU Monte Carlo (docs/backtest.md §5) | Holdout gate (§ below) |
 | **P7 Paper alerts** | Live alerts to phone, Claude critique attached, manual sim trades 4–6 weeks | Live stats within backtest range |
 
-## Go / no-go gate for buying Pro 50K
-- Holdout expectancy ≥ +0.15R per trade after costs
-- ≥100 holdout trades
-- Pro 50K Monte Carlo pass odds ≥ 60% at chosen risk
-- Paper-trading results consistent with backtest
+## Go / no-go gates (rules v0.13, `docs/backtest.md` §6)
+**Validation gate** (before the freeze): ≥ 75 validation trades; net expectancy > 0R on validation and in-sample; ≥ −0.05R without the top 2 trades and at 2-tick slippage; MC pass rate (normal sizing) ≥ random baseline + 5 points.
+
+**Holdout gate** (automatic after the freeze): ≥ 30 trades; net expectancy > 0R; MC pass ≥ baseline + 5 points; max drawdown < $2,000 at normal sizing. **Pass → start the MFFU Pro 50K evaluation** (normal sizing, max 3 MNQ; a human places every order).

@@ -291,3 +291,15 @@ trigger = first 5m close outside it from 12:00; market entry next 1m bar; stop 1
   124 trades (31/yr), 49% wins, +$1.30/day, Sharpe 0.58 (fit 0.56 / test 0.62), max DD −$517. Fragile: box 0.22 ATR → Sharpe 0.17.
 - Validation 2025–mid-2026, one run (config 8eab705c5a): 61 trades, 36% wins, −$4.06/day, Sharpe −1.42, max DD −$1,720.
   Fails validation. No rule change.
+
+## Rules v0.13 clean slate (2026-12-17)
+All strategies above were removed (user decision: no edge after costs, validation too strict for any candidate tried). Code at git tag `rules-v0.12`. New engine (`docs/backtest.md`): 1m tie-break, breakeven + cost buffer, all-in sizing min($150, floor ÷ 12) max 3 MNQ, recovery martingale (evaluation backtest only), 10,000-path 5-day block-bootstrap Monte Carlo.
+
+Random baseline (test strategy, signal probability 0.04 per closed 5m bar, random side, fixed 3R), new engine:
+
+| Split | Trades | Win | Net R/trade | Without top 2 | 2-tick | PF | Max DD R | Avg hold | MC pass normal / recovery |
+|---|---|---|---|---|---|---|---|---|---|
+| In-sample 2021–24 | 233 | 26% | −0.013 | −0.039 | −0.034 | 0.98 | — | 46 min | 0.03% / 0.07% |
+| Validation 2025–26H1 | 100 | 32% | +0.168 | +0.111 | +0.154 | 1.24 | −15.3 | 59 min | 0.06% / 3.5% |
+
+Random entries scored +0.17R on validation by luck: the in-sample and Monte Carlo checks of the validation gate are what reject it. With $150 all-in risk, ~65% of baseline trades are skipped (stop too wide for 1 MNQ at current volatility), and normal sizing almost never reaches +$3,000 within 60 trading days.

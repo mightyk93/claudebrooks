@@ -4,7 +4,7 @@ Prints the cockpit calendar document as JSON:
   {"events": [{date, time_et, event, impact, period, forecast, previous, actual}],
    "read_at": "YYYY-MM-DD HH:MM ET", "source": "showmytrades"}
 
-No API key is needed. Usage: python -m brooks.paper.calendar_fetch [--days 7]
+No API key is needed. Usage: python -m brooks.data.calendar_fetch [--days 7]
 The output is data for the cockpit's session plan, not trading rules.
 """
 from __future__ import annotations

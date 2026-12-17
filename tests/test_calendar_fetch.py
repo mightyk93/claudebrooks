@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from brooks.paper.calendar_fetch import to_doc
+from brooks.data.calendar_fetch import to_doc
 
 
 def test_to_doc_keeps_usd_and_converts_to_et():

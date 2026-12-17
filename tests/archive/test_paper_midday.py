@@ -2,8 +2,8 @@
 import pandas as pd
 import pytest
 
-from brooks.config import load_params
-from brooks.paper import midday, orb
+from brooks.archive.paper import load_archive_params as load_params
+from brooks.archive.paper import midday, orb
 
 ET = "America/New_York"
 MORNING = [(20000, 20002, 19998, 20000)] * 17 + [(20000, 20100, 19900, 20000)]   # 09:30-10:55 (10:55 bar is wide)
@@ -189,13 +189,13 @@ def test_atr_default_matches_orb(p):
 
 def test_cli_midday(p, tmp_path, capsys, monkeypatch):
     import sys
-    from brooks.paper import __main__ as cli
+    from brooks.archive.paper import __main__ as cli
     days, today = sessions()
     b = make_bars(days, today, PRE + [UP, NEXT_UP])
     f = tmp_path / "b.csv"
     b.reset_index().assign(ts=lambda d: d.ts.map(lambda x: int(x.timestamp()))).to_csv(f, index=False)
     now = pd.Timestamp(f"{today} 13:00", tz=ET).tz_convert("UTC").strftime("%Y-%m-%dT%H:%M")
-    monkeypatch.setattr(sys, "argv", ["brooks.paper", "midday", "--bars", str(f), "--now", now, "--atr", "200"])
+    monkeypatch.setattr(sys, "argv", ["brooks.archive.paper", "midday", "--bars", str(f), "--now", now, "--atr", "200"])
     cli.main()
     out = capsys.readouterr().out
     assert "EXPERIMENTAL" in out and "SIGNAL: LONG" in out and "SL  19989.75" in out

@@ -1,4 +1,4 @@
-"""Paper-trading ORB fade advisor (rules v0.11, `orb_atr` in params.yaml, rulebook §3b). Deterministic.
+"""Paper-trading ORB fade advisor (ARCHIVED; rules v0.11, `orb_atr` in archive/paper/params_v0_12.yaml). Deterministic.
 A human places every order. Reference mechanics: strategies/playbook_shared/16_orb_fade_refine.py (config V10).
 
 Input: OHLC bars CSV (1-min or 5-min; TradingView/Tradovate export). Time column: unix seconds (UTC), ISO with

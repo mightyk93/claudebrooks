@@ -30,8 +30,8 @@ def _guard_holdout(path: Path, allow_holdout: bool) -> None:
     if HOLDOUT_DIR in p.parents or p == HOLDOUT_DIR:
         if not allow_holdout:
             raise PermissionError(
-                "Holdout data is locked (CLAUDE.md rule 3). Freeze the rulebook and "
-                "have the user say 'run holdout' first."
+                "Holdout data is locked (CLAUDE.md rule 3). It runs only from "
+                "`python -m brooks.freeze`, which the user triggers after the validation gate passes."
             )
 
 

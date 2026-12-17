@@ -17,5 +17,6 @@ def load_params(path: Path | str = PARAMS_PATH) -> dict:
 
 
 def config_hash(params: dict) -> str:
-    blob = json.dumps(params, sort_keys=True, default=str).encode()
+    """Hash of every rule. Ignores `frozen`, so freezing does not change the rules' identity."""
+    blob = json.dumps({k: v for k, v in params.items() if k != "frozen"}, sort_keys=True, default=str).encode()
     return hashlib.sha256(blob).hexdigest()[:12]
