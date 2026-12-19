@@ -1,7 +1,7 @@
 # params.yaml — all thresholds. Mirrors rules/rulebook.md. Do not edit without an approved CHANGELOG entry.
 # Tags: B = Brooks-stated, C = community proxy, G = my guess, MFFU = prop-firm rule (help centre, checked 2026-12-16), U = user
 version: "0.13.11"
-frozen: false                # set ONLY by `python -m brooks.freeze` (user-triggered, after the validation gate passes)
+frozen: true                # set ONLY by `python -m brooks.freeze` (user-triggered, after the validation gate passes)
 
 instrument:
   symbol: MNQ
