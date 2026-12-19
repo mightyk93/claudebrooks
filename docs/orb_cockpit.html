@@ -121,11 +121,16 @@ input[type=range]{padding:0;min-height:28px;border:0;background:none;accent-colo
 .tkrow .qty{display:flex;gap:4px;margin-top:4px}.tkrow .qty button{width:32px;height:36px;min-height:0;padding:0;flex:none}
 .pin{display:flex;gap:4px;align-items:center;margin-top:4px}.pin input{min-width:0;width:100%;margin:0;padding:4px 6px;min-height:36px;font:14px var(--mono)}.pin small{font:600 12px var(--mono);color:var(--ink);white-space:nowrap}
 .sl{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;gap:8px;font-size:13px;color:var(--mut)}.sl input{margin:0;min-height:28px;padding:0}
-#slR{accent-color:#F23645}#tpR{accent-color:#089981}
+
 button.warn{background:#FF9F0A;border-color:#FF9F0A;color:#0B0E11}button.warn:hover{background:#FFB340;border-color:#FFB340}
 button.new{background:#089981;border-color:#089981;color:#fff}button.new:hover{background:#0BB394;border-color:#0BB394}button.del{background:#F23645;border-color:#F23645;color:#fff}button.del:hover{background:#FF4D5C;border-color:#FF4D5C}
 #dbar{position:absolute;top:6px;left:6px;z-index:4;display:flex;flex-wrap:wrap;gap:4px;align-items:center;max-width:calc(100% - 90px);padding:3px;border:1px solid var(--line);border-radius:8px;background:rgba(19,23,34,.92)}
 #dbar button{min-height:30px;padding:2px 8px;font-size:13px;flex:none}#dbar button[aria-pressed=true]{background:var(--or);border-color:var(--or);color:#fff}
+#dbar .tfs{display:flex;gap:2px}#dbar .dsep{width:1px;height:20px;background:var(--line);margin:0 2px}
+.stp{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stp label{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px;font-size:13px;color:var(--mut)}.stp input{min-height:32px;margin:0;padding:2px 6px;font:14px var(--mono);width:100%}.stp small{font:12px var(--mono);color:var(--ink)}
+.ticket .risk b{font-size:14px}.ticket{gap:10px}
+@media(max-width:700px){#dbar>*{flex:none}#dbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:calc(100% - 76px)}#dbar button{min-height:28px;padding:2px 6px;font-size:12px}}
+mark.kd{background:rgba(255,214,10,.16);color:#FFD60A;padding:0 3px;border-radius:3px}
 #dbar .swb{width:22px;height:22px;min-height:0;padding:0;border-radius:50%;border:2px solid transparent}#dbar .swb[aria-pressed=true]{border-color:#fff;background:var(--c)}
 #draw{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 #dpop{position:absolute;z-index:6;display:grid;gap:8px;width:240px;padding:10px;background:#1E222D;border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.5)}#dpop[hidden]{display:none}
@@ -602,7 +607,7 @@ window.BTR=/*BTR*/{"meta":{"kind":"validation","rule_version":"0.13","config_has
 
 <section id="v-terminal" class="band term" hidden><div class="wrap">
   <div class="tel">
-    <div class="inst"><b>MNQ</b><span>$2/pt · $0.50/tick</span><div class="seg" role="group" aria-label="Timeframe" id="tfSeg"><button type="button" data-tf="1">1m</button><button type="button" data-tf="5" aria-pressed="true">5m</button><button type="button" data-tf="15">15m</button><button type="button" data-tf="60">1h</button></div></div>
+    <div class="inst"><b>MNQ</b><span>$2/pt · $0.50/tick</span></div>
     <div class="px"><b id="xPx">—</b><span id="xChg">—</span><small id="xClock">09:30 ET · simulated</small></div>
     <div class="acctd"><svg id="accD" viewBox="0 0 100 100" role="img" aria-label="Outer ring: drawdown buffer left. Inner ring: progress to the profit target"></svg>
       <div class="accl"><div><i id="ddSw" style="background:var(--up)"></i><span>Drawdown left</span><b id="ddTxt">—</b><small id="ddSub">—</small></div>
@@ -616,15 +621,14 @@ window.BTR=/*BTR*/{"meta":{"kind":"validation","rule_version":"0.13","config_has
     <div class="chartbox"><div id="chart" role="img" aria-label="MNQ candlestick chart (simulated, or a real past day in Random replay) with volume, entry, stop and target lines"></div>
       <svg id="draw" aria-hidden="true"></svg>
       <div id="atrG" class="gone" hidden role="status" aria-label="Daily ATR gauge"><div class="ag-h"><b>ATR(14 RTH)</b><span id="agA">—</span></div><div class="ag-bar"><i id="agF"></i><s style="left:50%"></s><s style="left:100%"></s></div><div class="ag-s"><span>0</span><span>0.5</span><span>1 ATR</span></div><div class="ag-t" id="agT">—</div></div>
-      <div id="dbar" role="toolbar" aria-label="Drawing tools"><button type="button" data-tool="line" title="Horizontal line">― Line</button><button type="button" data-tool="box" title="Box: drag across the chart">▭ Box</button><button type="button" data-tool="note" title="Note">✎ Note</button><button type="button" class="swb" data-c="#FFD60A" style="--c:#FFD60A;background:#FFD60A" aria-label="Yellow" aria-pressed="true"></button><button type="button" class="swb" data-c="#FF9F0A" style="--c:#FF9F0A;background:#FF9F0A" aria-label="Orange"></button><button type="button" class="swb" data-c="#14B8A6" style="--c:#14B8A6;background:#14B8A6" aria-label="Teal"></button><button type="button" class="swb" data-c="#22C55E" style="--c:#22C55E;background:#22C55E" aria-label="Green"></button><button type="button" id="dClr" title="Remove all drawings">Clear</button></div>
+      <div id="dbar" role="toolbar" aria-label="Timeframe and drawing tools"><div class="tfs" role="group" aria-label="Timeframe" id="tfSeg"><button type="button" data-tf="1">1m</button><button type="button" data-tf="5" aria-pressed="true">5m</button><button type="button" data-tf="15">15m</button><button type="button" data-tf="60">1h</button></div><span class="dsep" aria-hidden="true"></span><button type="button" data-tool="line" title="Horizontal line">― Line</button><button type="button" data-tool="box" title="Box: drag across the chart">▭ Box</button><button type="button" data-tool="note" title="Note">✎ Note</button><button type="button" class="swb" data-c="#FFD60A" style="--c:#FFD60A;background:#FFD60A" aria-label="Yellow" aria-pressed="true"></button><button type="button" class="swb" data-c="#FF9F0A" style="--c:#FF9F0A;background:#FF9F0A" aria-label="Orange"></button><button type="button" class="swb" data-c="#14B8A6" style="--c:#14B8A6;background:#14B8A6" aria-label="Teal"></button><button type="button" class="swb" data-c="#22C55E" style="--c:#22C55E;background:#22C55E" aria-label="Green"></button><button type="button" id="dClr" title="Remove all drawings">Clear</button></div>
       <div id="dpop" hidden role="dialog" aria-label="Edit drawing"></div>
       <button type="button" id="plus" aria-label="Place an order at this price" title="Place an order at this price">+</button><div id="omenu" hidden></div>
       <div class="over" id="over"><b id="ovT">Session ready: 09:30 ET</b><p id="ovP">Simulated MNQ prices, scaled to today's volatility. Press Play, then trade with the ticket or the hotkeys.</p><button type="button" class="acc" id="ovB">Play</button></div></div>
     <aside class="ticket">
       <div class="tkh"><h3>Order ticket</h3><button type="button" class="mini gone" id="bOrb" hidden>ORB levels</button></div>
       <div class="tkq"><span id="qL" class="lab">Contracts (max 3)</span><div class="qty" role="group" aria-labelledby="qL" id="qSeg"><button type="button" data-q="1" aria-pressed="true">1</button><button type="button" data-q="2">2</button><button type="button" data-q="3">3</button></div><input type="hidden" id="oQty" value="1"></div>
-      <div class="sl"><label for="slR">Drag stop</label><input type="range" id="slR" min="1" max="100" step="0.25" value="1"><span class="pin"><input id="oSL" type="number" min="0" step="0.25" inputmode="decimal" aria-label="Stop (pts)" placeholder="pts"><small id="slUsd">$0</small></span></div>
-      <div class="sl"><label for="tpR">Drag target</label><input type="range" id="tpR" min="1" max="200" step="0.25" value="1"><span class="pin"><input id="oTP" type="number" min="0" step="0.25" inputmode="decimal" aria-label="Target (pts)" placeholder="pts"><small id="tpUsd">$0</small></span></div>
+      <div class="stp"><label>Stop<input id="oSL" type="number" min="0" step="0.25" inputmode="decimal" aria-label="Stop (pts)" placeholder="pts"><small id="slUsd">$0</small></label><label>Target<input id="oTP" type="number" min="0" step="0.25" inputmode="decimal" aria-label="Target (pts)" placeholder="pts"><small id="tpUsd">$0</small></label></div>
       <div class="risk"><div>Risk<b id="rRisk">—</b></div><div>Reward<b id="rRew">—</b></div><div>R:R<b id="rRR">—</b></div><div><span id="atrL">ATR(14) 5m</span><b id="atr14">—</b></div></div>
       <button type="button" class="acc gone" id="bOrbL" hidden>Place ORB limit order</button>
       <p class="note gone" id="orbTxt">—</p>
@@ -638,6 +642,7 @@ window.BTR=/*BTR*/{"meta":{"kind":"validation","rule_version":"0.13","config_has
         <div class="ir ih"><span>Indicator</span><span>Show</span><span>Pause</span></div>
         <input type="checkbox" id="oInd" hidden><input type="checkbox" id="oPause" hidden><input type="checkbox" id="mInd" hidden><input type="checkbox" id="mPause" hidden><input type="checkbox" id="aInd" hidden>
         <div class="ir"><span id="iIndN">ICT FVG Silver Bullet + NY AM</span><input type="checkbox" id="iInd" aria-label="Show ICT indicator"><input type="checkbox" id="iPause" checked aria-label="Pause on ICT signal"></div>
+        <div class="ir"><span>SMA 15m (14, open+close)</span><input type="checkbox" id="sInd" aria-label="Show the 15-minute SMA on every timeframe"><span></span></div>
         <div id="pineT" style="display:contents"></div>
       </div>
       <p class="note" id="ictTxt" style="margin:0" hidden>—</p>
@@ -735,7 +740,7 @@ window.BTR=/*BTR*/{"meta":{"kind":"validation","rule_version":"0.13","config_has
     <li><b>Copy the Pine Script</b><p>Still under Strategies, press <b>Copy Pine Script</b>. You will see “copied”.</p><p class="tip">Want to change the script first? Press <b>Edit &amp; save Pine Script</b>, edit or paste your own, then save.</p></li>
     <li><b>Add it to the terminal</b><p>Open <a href="#commands">Commands</a>, scroll down to <b>Import a TradingView indicator</b>, paste the script and press <b>Add to terminal</b>.</p><p class="tip">Already have an indicator in TradingView? Export it as a .pine file and drop it in the same box.</p></li>
     <li><b>Pick what to test</b><p>Open <a href="#terminal">Terminal</a> and tick the indicators you want on the chart. Tick <b>Pause on … signal</b> to stop the replay at every signal.</p></li>
-    <li><b>Replay a random day</b><p>Press <b>Random replay</b>, then <b>Play</b>. It plays a real past MNQ day (1-minute bars, Jan 2021 to Jun 2026). 0.5x, 1x and 5x set the speed. 1m, 5m, 15m and 1h under MNQ change the chart timeframe (1h bars run on the clock hour, 09:00–10:00, like TradingView).</p></li>
+    <li><b>Replay a random day</b><p>Press <b>Random replay</b>, then <b>Play</b>. It plays a real past MNQ day (1-minute bars, Jan 2021 to Jun 2026). 0.5x, 1x and 5x set the speed. 1m, 5m, 15m and 1h on the chart toolbar change the timeframe (1h bars run on the clock hour, 09:00–10:00, like TradingView).</p></li>
     <li><b>Trade it</b><p>Pick 1–3 contracts and press <b>Buy market</b> or <b>Sell market</b>. The stop and target show in $ and R. Use <b>Flatten</b> or <b>Stop to breakeven</b> to manage the trade.</p></li>
     <li><b>Repeat 6–7 until you make +$3,000</b><p>That is the MFFU Pro 50K profit target. Every sim trade is logged in <a href="#journal">Journal</a> with your drawings.</p></li>
   </ol>
@@ -1053,6 +1058,18 @@ function buildAll(rep){const all=rep?(rep.rd?realChain(rep.rd):chain(rep.rs,rep.
   SS={cur,prev:hist.slice(-2),atr:trs.slice(-14).reduce((a,b)=>a+b,0)/14,j:-1,over:false,orb:{},mid:{},marks:[],orders:[],dayStart:A.bal,dayN:0,rep:rep||null};
   last=hist[hist.length-1].bars[389].close;pos=flatPos()}
 const clockOf=j=>{const m=570+Math.max(0,Math.floor(j/4));return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+/* 15m SMA(14) of (open+close)/2, fixed at 15m on every timeframe; completed 15m bars only (no look-ahead) */
+const smaCfg=ls.get('mnq.sma',{on:true});let smaSer=null,smaKey='';
+function smaUpdate(tick){if(!chart||!candles)return;const on=$('sInd').checked&&!REV;
+  if(!smaSer)smaSer=chart.addLineSeries({color:'#B388FF',lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false,title:'SMA15m 14'});
+  if(!on){if(smaKey!=='off'){smaSer.setData([]);smaKey='off'}return}
+  const done=SS.j<0?0:Math.min(390,Math.floor((SS.j+1)/4)),key=tf+':'+(SS.prev||[]).length+':'+done+':'+(SS.cur&&SS.cur.bars[0]?SS.cur.bars[0].time:0);if(tick&&key===smaKey)return;smaKey=key;
+  const closed=(SS.prev||[]).flatMap(x=>x.bars).concat(SS.cur&&done?SS.cur.bars.slice(0,done):[]),B15=[];
+  for(const b of closed){const t=b.time-(Math.floor(b.time/60)%15)*60,L=B15[B15.length-1];if(L&&L.t===t){L.c=b.close;L.n++}else B15.push({t,o:b.open,c:b.close,n:1})}
+  const ends=[],vals=[];let sum=0;const src=B15.map(x=>(x.o+x.c)/2);
+  for(let i=0;i<B15.length;i++){const complete=B15[i].n>=15||i<B15.length-1;if(!complete)break;sum+=src[i];if(i>=14)sum-=src[i-14];if(i>=13){ends.push(B15[i].t+900);vals.push(sum/14)}}
+  const out=[];let k=-1;for(const c of CD){const e=c.time+tf*60;while(k+1<ends.length&&ends[k+1]<=e)k++;if(k>=0)out.push({time:c.time,value:Math.round(vals[k]*100)/100})}
+  smaSer.setData(out)}
 function curBars(){const c=SS.cur,j=SS.j;if(j<0)return[];const m=Math.min(389,Math.floor(j/4)),out=c.bars.slice(0,m),b=c.bars[m],tk=c.ticks.slice(m*4,j+1);
   out.push({time:b.time,m,open:b.open,high:Math.max(b.open,...tk),low:Math.min(b.open,...tk),close:tk[tk.length-1],v:Math.round(b.v*tk.length/4)});return out}
 /* clock-aligned buckets: 1h bars are 09:00–10:00, 10:00–11:00 … (like TradingView/CME) */
@@ -1091,8 +1108,8 @@ function openMenu(){const b=$('plus'),px=+b.dataset.p,m=$('omenu');if(!Number.is
   m.hidden=false;const box=$('chart');m.style.top=Math.max(4,Math.min(box.clientHeight-170,parseFloat(b.style.top)-10))+'px';m.style.left=Math.max(4,parseFloat(b.style.left)-216)+'px';m.dataset.p=px}
 function renderChart(){if(!candles)return;const data=agg(SS.prev.flatMap(s=>s.bars)).concat(agg(curBars()));
   CD=data.map(b=>({time:b.time}));BARS=data;candles.setData(data.map(cnd));vol.setData(data.map(vb));pineDraw(false);ictUpdate(Math.max(0,Math.floor(SS.j/4)),false);applyMarks();drawLines();drawOrders();atrUI(true);dQ();
-  const n=data.length;chart.timeScale().setVisibleLogicalRange({from:n-SPAN[tf],to:n+6})}
-function tickChart(){atrUI();if(!candles)return;const cb=curBars(),b=agg(cb.slice(-tf)).pop();if(b){candles.update(cnd(b));vol.update(vb(b));if(CD.length&&CD[CD.length-1].time!==b.time){CD.push({time:b.time});BARS.push(b);pineDraw(true)}else if(BARS.length)BARS[BARS.length-1]=b}dQ()}
+  const n=data.length;chart.timeScale().setVisibleLogicalRange({from:n-SPAN[tf],to:n+6});smaUpdate()}
+function tickChart(){atrUI();if(!candles)return;const cb=curBars(),b=agg(cb.slice(-tf)).pop();if(b){candles.update(cnd(b));vol.update(vb(b));if(CD.length&&CD[CD.length-1].time!==b.time){CD.push({time:b.time});BARS.push(b);pineDraw(true)}else if(BARS.length)BARS[BARS.length-1]=b}smaUpdate(true);dQ()}
 let atrN='';
 function atrUI(force){const cb=curBars(),key=cb.length+'/'+tf+'/'+SS.k;if(!force&&key===atrN)return;atrN=key;
   const pv=SS.prev&&SS.prev.length?SS.prev[SS.prev.length-1].bars:[];let d=agg(pv).concat(agg(cb));if(cb.length&&(Math.floor(cb[cb.length-1].time/60)+1)%tf)d=d.slice(0,-1);
@@ -1252,7 +1269,7 @@ function review(t){if(!candles){toast('The chart is not available');return}
   if(t.rd&&!realChain(t.rd)){rpEnsure(t.rd).then(()=>review(t),()=>toast('Could not load the real MNQ replay data'));return}pause();
   const k=(t.rs||t.rd)?0:(t.k??wdDiff(A.d0,t.d)),ses=sesOf(t);if(!ses){toast('That session is no longer available');return}pineClear();
   for(const d of t.drawings||[])if(!DR.some(z=>z.id===d.id))DR.push(Object.assign({},d));ls.set('orb.draw',DR);
-  REV={k,id:t.id,w:winOf(ses)};const data=agg(ses.flatMap(x=>x.bars));CD=data.map(b=>({time:b.time}));candles.setData(data.map(cnd));vol.setData(data.map(vb));dQ();
+  REV={k,id:t.id,w:winOf(ses)};if(smaSer){smaSer.setData([]);smaKey='off'}const data=agg(ses.flatMap(x=>x.bars));CD=data.map(b=>({time:b.time}));candles.setData(data.map(cnd));vol.setData(data.map(vb));dQ();
   const day=ses[1],tOf=hm=>{const [h,m]=hm.split(':').map(Number);return day.bars[Math.max(0,Math.min(389,h*60+m-570))]},mk=[];
   for(const x of A.trades.filter(x=>t.rd?(t.rid?x.rid===t.rid:x.rd===t.rd):t.rs?x.rs===t.rs:!x.rs&&!x.rd&&(x.k??wdDiff(A.d0,x.d))===k)){const a=tOf(x.t0),b=tOf(x.t1);
     mk.push({time:tfT(a.time),position:x.side>0?'belowBar':'aboveBar',color:x.side>0?'#089981':'#F23645',shape:x.side>0?'arrowUp':'arrowDown',text:(x.side>0?'B ':'S ')+x.q+' '+x.t0});
@@ -1305,10 +1322,9 @@ function termShow(on){termOn=on;if(!on){pause();return}
 /* ticket UI */
 function setQty(n){n=Math.max(1,Math.min(3,n));$('oQty').value=n;for(const b of $('qSeg').children)b.setAttribute('aria-pressed',+b.dataset.q===n);riskUI()}
 function riskUI(){const n=oq(),sl=pts('oSL'),tp=pts('oTP');$('slUsd').textContent=usd(n*sl*PV);$('tpUsd').textContent=usd(n*tp*PV);
-  const mx=Math.max(100,Math.ceil(0.3*(SS.atr||300)));for(const [r,v,m] of [['slR',sl,mx],['tpR',tp,2*mx]]){const e=$(r);e.max=Math.max(m,Math.ceil(v));if(document.activeElement!==e)e.value=v||1}$('rRisk').textContent=sl?usd(n*sl*PV):'—';$('rRew').textContent=tp?usd(n*tp*PV):'—';$('rRR').textContent=sl&&tp?(tp/sl).toFixed(2):'—'}
+  $('rRisk').textContent=sl?usd(n*sl*PV):'—';$('rRew').textContent=tp?usd(n*tp*PV):'—';$('rRR').textContent=sl&&tp?(tp/sl).toFixed(2):'—'}
 $('qSeg').onclick=e=>{const v=e.target.dataset.q;if(v)setQty(+v)};
 for(const id of ['oSL','oTP'])$(id).addEventListener('input',()=>{riskUI();if(pos.q&&!pos.be)setBrackets();renderPos()});
-for(const [r,id] of [['slR','oSL'],['tpR','oTP']])$(r).addEventListener('input',()=>{$(id).value=q(+$(r).value);$(id).dispatchEvent(new Event('input'))});
 $('bOrb').onclick=()=>{const o=SS.orb;if(!o.side||!o.S){toast('No ORB setup yet: the stop comes from the push extreme of a setup');return}
   $('oSL').value=o.S;$('oTP').value=q(R.kT*o.S);setQty(1);
   if(o.n<1)toast(o.wide?'Stop width outside 0.05–0.30 ATR: the rules say no trade':`1 MNQ risks ${usd(o.S*PV)}, over the $${R.risk} cap: the rules say no trade`);if(pos.q&&!pos.be)setBrackets();riskUI()};
@@ -1388,7 +1404,7 @@ function ictUpdate(mm,live){IMK=[];ICT={st:0};const on=$('iInd').checked;
     color:set?(e.dir>0?'#089981':'#F23645'):C[e.k][0],shape:set?(e.dir>0?'arrowUp':'arrowDown'):C[e.k][1],text:e.txt}});
   IMS=r.MS||[];ILQ=r.LQ||[];IFV=(r.FG||[]).map(g=>{const t1=r.B[g.i0].time,n=(g.end??Math.min(r.B.length-1,g.i+12))-g.i0+1;return Object.assign({},g,{t1,t2:t1+Math.max(3,n)*300})});
   ictLines();ictInfo();dQ();
-  if(live&&on&&!FF){const e=r.ev.filter(x=>x.i===r.B.length-1&&x.k==='setup')[0];if(e){toast(`ICT ${e.dir>0?'BUY':'SELL'} setup: ${e.txt.replace(/^(BUY|SELL) /,'')}`);if($('iPause').checked)pause()}}
+  if(live&&on&&!FF){const e=r.ev.filter(x=>x.i===r.B.length-1&&x.k==='setup')[0],ms=r.ev.filter(x=>x.i===r.B.length-1&&x.k==='mss')[0];if(e){toast(`ICT ${e.dir>0?'BUY':'SELL'} setup: ${e.txt.replace(/^(BUY|SELL) /,'')}`);if($('iPause').checked)pause()}else if(ms){toast(`ICT MSS (${ms.dir>0?'bullish':'bearish'}) at ${clockOf((r.B[ms.i].m+5)*4)}: watch for an FVG`);if($('iPause').checked)pause()}}
   if(live)applyMarks()}
 function ictLines(){const on=$('iInd').checked&&(ICT.st===2||ICT.st===3),S=ICT.S||{},d=S.dir,n=S.n,r$=on?S.risk*n*PV:0;
   line('ie',on?S.ent:null,'#FF7A1A',2,on?`ICT ${d>0?'BUY':'SELL'} LMT ${n}${ICT.st===3?' (filled)':''}`:'',1);
@@ -1396,13 +1412,14 @@ function ictLines(){const on=$('iInd').checked&&(ICT.st===2||ICT.st===3),S=ICT.S
   line('it',on?S.tgt:null,'#089981',2,on?`ICT TP +${usd(r$*IC.rr)} · +${IC.rr}R`:'',1);
   line('ib',on&&!S.beDone?S.be:null,'#F7A600',2,on?'ICT BE at 1R':'',1);
   line('im',null)}
-function ictInfo(){const on=$('iInd').checked,t=$('ictTxt');t.hidden=!on;$('bIct').hidden=!(on&&ICT.st===2&&!pos.q);if(!on)return;const S=ICT.S||{},last=(ICT.ev||[]).slice(-1)[0];
-  t.textContent=ICT.st===2?`ICT ${S.dir>0?'BUY':'SELL'} limit ${fmtP(S.ent)} · SL ${fmtP(S.stp)} · TP ${fmtP(S.tgt)} · ${S.n} MNQ · risk ${usd(S.risk*S.n*PV)} to make ${usd(S.risk*S.n*PV*IC.rr)} (1:${IC.rr}). Cancels after 15 min unfilled.`
-    :ICT.st===3?`ICT trade live: ${S.dir>0?'long':'short'} ${S.n} from ${fmtP(S.ent)}, SL ${fmtP(S.cur)}, TP ${fmtP(S.tgt)}.`
-    :ICT.st===1?`ICT: liquidity swept (${ICT.dir>0?'SSL, looking for longs':'BSL, looking for shorts'}). Waiting for a 5m close ${ICT.dir>0?'above':'below'} ${ICT.mss!=null?fmtP(ICT.mss):'the last swing'} with a strong candle, then an FVG.`
-    :`ICT: waiting for a sweep of a BSL or SSL level (dotted lines) in 09:30–11:30 or 14:00–15:00. A structure shift only counts after a sweep.${last?' Last: '+last.txt+'.':''}`}
-$('iInd').onchange=()=>{ictCfg.on=$('iInd').checked;ls.set('orb.ict',ictCfg);ictUpdate(Math.max(0,Math.floor(SS.j/4)),false);applyMarks()};
+function ictInfo(){const on=$('iInd').checked,t=$('ictTxt');t.hidden=!on;$('bIct').hidden=!(on&&ICT.st===2&&!pos.q);if(!on)return;const S=ICT.S||{},last=(ICT.ev||[]).slice(-1)[0],K=x=>`<mark class="kd">${esc(String(x))}</mark>`;
+  t.innerHTML=ICT.st===2?`ICT ${K(`${S.dir>0?'BUY':'SELL'} limit ${fmtP(S.ent)}`)} · SL ${K(fmtP(S.stp))} · TP ${K(fmtP(S.tgt))} · ${S.n} MNQ · risk ${esc(usd(S.risk*S.n*PV))} to make ${esc(usd(S.risk*S.n*PV*IC.rr))} (1:${IC.rr}). ${K('Cancels after 15 min unfilled')}.`
+    :ICT.st===3?`ICT trade live: ${K(`${S.dir>0?'long':'short'} ${S.n}`)} from ${fmtP(S.ent)}, SL ${K(fmtP(S.cur))}, TP ${K(fmtP(S.tgt))}.`
+    :ICT.st===1?`ICT: liquidity swept (${K(ICT.dir>0?'SSL, looking for longs':'BSL, looking for shorts')}). Waiting for ${K(`a 5m close ${ICT.dir>0?'above':'below'} ${ICT.mss!=null?fmtP(ICT.mss):'the last swing'}`)} with a strong candle, then ${K('an FVG')}.`
+    :`ICT: waiting for ${K('a sweep of a BSL or SSL level')} (dotted lines) in ${K('09:30–11:30')} or ${K('14:00–15:00')}. A structure shift ${K('only counts after a sweep')}.${last?' Last: '+K(last.txt)+'.':''}`}
+$('iInd').onchange=()=>{ictCfg.on=$('iInd').checked;ls.set('orb.ict',ictCfg);ictUpdate(Math.max(0,Math.floor(SS.j/4)),false);applyMarks();dQ()};
 $('iPause').onchange=()=>{ictCfg.pause=$('iPause').checked;ls.set('orb.ict',ictCfg)};
+$('sInd').checked=smaCfg.on!==false;$('sInd').onchange=()=>{smaCfg.on=$('sInd').checked;ls.set('mnq.sma',smaCfg);smaKey='';smaUpdate()};
 $('bIct').onclick=()=>{const S=ICT.S;if(ICT.st!==2||!S)return;$('oSL').value=q(S.risk);$('oTP').value=q(S.risk*IC.rr);setQty(S.n);riskUI();placeOrder(S.dir,(S.dir>0?S.ent<last:S.ent>last)?'limit':'stop',S.ent)};
 
 /* ---------- Pine Script subset: imported indicators ---------- */
@@ -1566,6 +1583,11 @@ function dRender(){const sv=$('draw');if(!candles||!sv)return;const W=$('chart')
   const lbl=(x,y,t,c,bg)=>{y=y<14?y+22:y;const tx=mk('text',{x,y,fill:bg?'#0B0E11':c,'font-size':12,'font-family':'JetBrains Mono, monospace','font-weight':600},t.length>48?t.slice(0,46)+'…':t);sv.append(tx);
     if(bg){const b=tx.getBBox();sv.insertBefore(mk('rect',{x:b.x-4,y:b.y-2,width:b.width+8,height:b.height+4,rx:4,fill:c}),tx)}};
   sv.setAttribute('viewBox',`0 0 ${W} ${H}`);sv.replaceChildren();
+  if($('iInd').checked&&!REV){const ts=chart.timeScale(),bs=ts.options().barSpacing||6,st=tf*60;
+    for(const se of (SS.prev||[]).concat(SS.cur?[SS.cur]:[])){const b0=se.bars&&se.bars[0];if(!b0)continue;const t0=b0.time-(b0.m||0)*60;
+      for(const [mm,lab] of [[0,'09:30'],[120,'11:30'],[270,'14:00'],[330,'15:00']]){const t=t0+mm*60,xc=xOfT(t);if(xc==null)continue;const x=xc-bs/2+((t-tfT(t))/st)*bs;if(x<0||x>W)continue;
+        sv.append(mk('line',{x1:x,x2:x,y1:0,y2:H,stroke:'#FFD60A','stroke-opacity':.45,'stroke-width':1,'stroke-dasharray':'3 4'}));
+        sv.append(mk('text',{x:x+3,y:H-30,fill:'#FFD60A','fill-opacity':.7,'font-size':10,'font-family':'JetBrains Mono, monospace'},lab))}}}
   if($('iInd').checked)for(const g of IFV){const x1=xOfT(g.t1),x2=xOfT(g.t2),y1=candles.priceToCoordinate(g.top),y2=candles.priceToCoordinate(g.bot);if(x1==null||x2==null||y1==null||y2==null)continue;
     const c=g.kind==='rej'?'#8A8E99':g.dir>0?'#14B8A6':'#FF9F0A',set=g.kind==='setup',x=Math.min(x1,x2),y=Math.min(y1,y2),w=Math.max(2,Math.abs(x2-x1)),h=Math.max(2,Math.abs(y2-y1));
     sv.append(mk('rect',{x,y,width:w,height:h,fill:c,'fill-opacity':set?.28:g.kind==='rej'?.12:.14,stroke:c,'stroke-width':set?1.5:1,'stroke-dasharray':set?'':'4 3'}));
