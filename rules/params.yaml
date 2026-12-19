@@ -1,6 +1,6 @@
 # params.yaml — all thresholds. Mirrors rules/rulebook.md. Do not edit without an approved CHANGELOG entry.
 # Tags: B = Brooks-stated, C = community proxy, G = my guess, MFFU = prop-firm rule (help centre, checked 2026-12-16), U = user
-version: "0.14"
+version: "0.15"
 frozen: false              # set ONLY by `python -m brooks.freeze` (user-triggered, after the validation gate passes)
 
 instrument:
@@ -48,6 +48,301 @@ orb30:                        # v0.13.3 CANDIDATE: 30m opening-range breakout 1:
   min_open_rvol: null         # v0.13.6 tested 1.0 (worse), v0.13.7 (U): reverted, filter off. Was: 09:30-10:00 volume >= x its 20-day average
   rvol_days: 20
   be_after_min: 60            # v0.13.5 (U): open 60 min -> exit at entry + cost buffer (stop if in profit, resting exit if under water)
+
+# ---- v0.15: past strategies re-tested on the current engine (user request 2026-12-19). Ported 1:1 from their original code;
+#      window_end_et widens the entry window per strategy where the original traded after 11:30.
+
+# == brooks
+# Brooks group ports (rules v0.12 -> v0.13+ engine). Thresholds = branch claude/rules-v0.12 rules/params.yaml.
+# v0.12 filters applied to every setup: Brooks regime filter on (allow_unclear: false) and orders.max_stop_atr 1.5.
+s1_h2l2:                      # S1_H2L2 -> src/brooks/detectors/brooks_s1.py (v0.4 rules)
+  enabled: true
+  allow_unclear: false        # v0.12: unclear filtered AND detector needs regime == trend
+  max_stop_atr: 1.5           # v0.12 orders.max_stop_atr
+  breakout_min_bars: 2
+  breakout_min_move_atr: 1.5
+  breakout_extreme_lookback: 20
+  max_pullback_frac: 0.618
+  max_bars_after_breakout: 30
+  shallow_pb_stop_ratio: 4.0  # C4
+  target_r: 3.0               # README headline target
+  time_stop_et: "15:45"
+  be_after_min: null
+  time_exit_bars: 24          # v0.12 only, NOT read by the v0.13+ engine (reference)
+  be_after_closes: 6          # v0.12 only, NOT read by the v0.13+ engine (reference)
+  be_offset_pts: 0.5          # v0.12 only, NOT read by the v0.13+ engine (reference)
+
+s2_wedge:                     # S2_WEDGE -> src/brooks/detectors/brooks_s2.py (v0.5)
+  enabled: true
+  allow_unclear: false
+  max_stop_atr: 1.5
+  zigzag_atr: 1.0
+  max_bars_after_push3: 6
+  full_body_ratio: 0.70
+  w1_flat_ema_bars: null      # W1 off (as reported)
+  w1_flat_ema_atr: 0.3
+  w3_min_full_bodies: null    # W3 off (as reported)
+  w3_lookback: 10
+  w3_ema_dist_atr: 2.0
+  near_level_atr: 0.5         # score only (push 3 near a key low); hard-coded 0.5 in v0.12
+  target_r: 3.0               # README headline row (3R)
+  time_stop_et: "15:45"
+  be_after_min: null
+
+s3_failed_bo:                 # S3_FAILED_BO -> src/brooks/detectors/brooks_s3.py
+  enabled: true
+  allow_unclear: false
+  max_stop_atr: 1.5
+  extreme_lookback: 20
+  max_poke_atr: 0.5
+  reversal_within_bars: 3
+  target_r: 3.0               # v0.12 orders default (no target was chosen for S3)
+  time_stop_et: "15:45"
+  be_after_min: null
+
+or1_open_reversal:            # OR1_OPEN_REV -> src/brooks/detectors/brooks_or1.py
+  enabled: true
+  allow_unclear: false
+  max_stop_atr: 1.5
+  min_drop_atr: 1.0
+  level_tol_atr: 0.25
+  max_bars_after_test: 3
+  last_signal_et: "10:30"
+  target_r: 1.5               # README headline target
+  time_stop_et: "15:45"
+  be_after_min: null
+
+or2_bo_pullback:              # OR2_ORB_PULLBACK -> src/brooks/detectors/brooks_or2.py
+  enabled: true
+  allow_unclear: false
+  max_stop_atr: 1.5
+  or_end_et: "10:00"
+  last_breakout_et: "11:00"
+  max_pb_below_or_atr: 0.5
+  target_r: 3.0               # v0.12 orders default; best in-sample row
+  time_stop_et: "15:45"
+  be_after_min: null
+
+s4_ema_trap:                  # S4_EMA_TRAP -> src/brooks/detectors/brooks_s4.py
+  enabled: true
+  allow_unclear: false
+  max_stop_atr: 1.5
+  slope_bars: 10
+  min_ema_slope_atr: 0.5
+  leg_lookback: 20
+  ema_touch_atr: 0.25
+  max_below_ema_atr: 0.5
+  target_r: 1.5               # README headline target (09:30-11:30)
+  time_stop_et: "15:45"
+  be_after_min: null
+
+# == playbook
+# Group "playbook": user MFFU playbook strategies ported to the v0.13+ engine (NOT in rules/params.yaml; scratch).
+# NOTE: every block needs a wider global window than filters.window_end_et 11:30 to be faithful
+# (ORB_FADE to 13:00, VWAP_EMA21 to 14:00, MIDDAY_BOX 12:00-15:00). ORB15_* fit inside 09:30-11:30.
+
+orb_fade:                       # ORB fade v0.11 (branch claude/rules-v0.12 params orb_atr)
+  window_end_et: "15:00"      # v0.15 per-strategy entry window
+  enabled: true
+  allow_unclear: true           # original has no Brooks regime filter
+  max_stop_atr: null            # original caps the stop in daily-ATR units below, not 5m ATR
+  atr_sessions: 14
+  range_start_et: "09:30"
+  range_end_et: "10:00"
+  min_sweep_atr: 0.06
+  last_signal_close_et: "13:00"
+  entry_body_frac: 0.65
+  entry_cancel_bars: 3          # 15 min limit life (entry_cancel_min 15)
+  stop_buffer_atr: 0.02
+  stop_min_atr: 0.05
+  stop_max_atr: 0.30
+  risk_usd: 175                 # skip if 1 MNQ at the stop risks more
+  target_r: 1.5                 # target_x_stop
+  be_after_min: null            # no breakeven
+  time_stop_et: "15:50"         # original flat 15:49 (last 1m bar)
+
+midday_box:                     # midday box breakout v0.12 (branch params midday_box)
+  window_end_et: "15:00"      # v0.15 per-strategy entry window
+  enabled: true
+  allow_unclear: true
+  max_stop_atr: null
+  atr_sessions: 14
+  box_start_et: "11:00"
+  box_end_et: "12:00"
+  max_box_atr: 0.20
+  trigger_start_et: "12:00"
+  last_trigger_close_et: "15:00"
+  stop_ticks_beyond_box: 1
+  risk_usd: 175
+  target_r: 1.5                 # target_x_stop
+  be_after_min: null
+  entry_cancel_bars: 1          # market at the next bar's open
+  time_stop_et: "15:50"
+
+orb15_atr:                      # ORB 15m range, ATR version v0.8 (13_orb_atr.py candidate)
+  enabled: true
+  allow_unclear: true
+  max_stop_atr: null
+  atr_sessions: 14
+  range_start_et: "09:30"
+  range_end_et: "09:45"
+  max_range_atr: 0.27
+  signal_start_et: "09:50"      # signal bar CLOSE window
+  signal_end_et: "11:00"
+  skip_ism_10am: true
+  ism_skip_closes_et: ["10:00", "10:05"]
+  stop_atr: 0.08
+  max_risk_usd_1mnq: 125        # original size = min(3, floor($125 / stop $)); skip if 0
+  target_r: 2.0                 # 0.16 ATR target / 0.08 ATR stop
+  be_after_min: 15              # APPROX of BE at +1R + 15-min (3 stale 5m bars) kill switch
+  entry_cancel_bars: 1
+  time_stop_et: "15:50"
+
+orb15_fixed:                    # ORB 15m fixed points 65/20/40 + BE + kill (12_playbook_v2_management.py candidate)
+  enabled: true
+  allow_unclear: true
+  max_stop_atr: null
+  range_start_et: "09:30"
+  range_end_et: "09:45"
+  max_range_pts: 65
+  signal_start_et: "09:50"
+  signal_end_et: "11:00"
+  skip_ism_10am: true
+  ism_skip_closes_et: ["10:00", "10:05"]
+  stop_pts: 20
+  target_r: 2.0                 # 40 pts
+  be_after_min: 15              # APPROX of BE at +20 pts + 15-min kill switch
+  entry_cancel_bars: 1
+  time_stop_et: "15:50"
+
+vwap_ema21:                     # VWAP + 21 EMA pullback, 15/30 fixed (11_playbook_backtest.py)
+  window_end_et: "15:00"      # v0.15 per-strategy entry window
+  enabled: true
+  allow_unclear: true
+  max_stop_atr: null
+  signal_start_et: "10:00"
+  signal_end_et: "14:00"
+  ema5_len: 21
+  ema15_len: 21
+  ema15_slope_bars: 2
+  zone_tolerance_pts: 5
+  skip_ism_10am: true
+  ism_skip_closes_et: ["10:00", "10:05"]
+  stop_pts: 15
+  target_r: 2.0                 # 30 pts
+  be_after_min: null            # v1 baseline (v2 management not ported)
+  entry_cancel_bars: 1
+  time_stop_et: "15:50"
+
+# == drat
+drat_a:                        # PORT Drat A, HA doji reversal (strategies/drat_a_ha_doji_reversal, 08_trama_feasibility.setup_a)
+  window_end_et: "15:00"      # v0.15 per-strategy entry window
+  enabled: true
+  allow_unclear: true          # original had no regime filter
+  max_stop_atr: null           # original had no ATR stop cap
+  trama_lens: [20, 50, 200]    # target = nearest TRAMA above entry + 1 tick
+  prior_len: 4                 # >= prior_min of the last prior_len HA candles bearish
+  prior_min: 3
+  doji_body_pct: 0.15          # HA body <= 15% of HA range
+  entry_ticks: 1               # stop entry 1 tick above doji HA high
+  stop_ticks: 2                # stop 2 ticks below doji HA low
+  start_et: "09:35"            # signal bar open time window (original)
+  end_et: "15:00"
+  entry_cancel_bars: 1         # valid next bar only
+  target_r: 0.65            # median original TRAMA-target distance 0.64R (in-sample signals); engine has no price-target exit
+  time_stop_et: "15:50"        # original flat 15:50
+  be_after_min: null
+drat_b:                        # PORT Drat B + TRAMA200 (08 setup_b + 09 setup_b_filtered "above", validated in 10_)
+  window_end_et: "15:00"      # v0.15 per-strategy entry window
+  enabled: true
+  allow_unclear: true
+  max_stop_atr: null
+  trama_fast: 20
+  trama_target: 50
+  trama_trend: 200
+  trend_filter: true           # close > TRAMA200 (longs)
+  below_bars: 6                # previous 6 closes below TRAMA20
+  gap_min_pts: 10              # TRAMA50 10-60 pts above the close
+  gap_max_pts: 60
+  stop_lookback: 12            # stop = 12-bar low - 2 ticks
+  stop_ticks: 2
+  start_et: "09:35"
+  end_et: "15:00"
+  entry_cancel_bars: 1         # market at next open
+  target_r: 0.35            # median original TRAMA50 distance 0.37R
+  time_stop_et: "15:50"        # original also had a 12-bar time exit (not modelled by the engine)
+  be_after_min: null
+drat_c:                        # PORT Drat C2 (SSL sweep + OB + TRAMA20; 09 setup_c need_ob=True)
+  window_end_et: "15:00"      # v0.15 per-strategy entry window
+  enabled: true
+  allow_unclear: true
+  max_stop_atr: null
+  trama_fast: 20
+  trama_target: 50
+  atr_len: 14                  # Wilder ATR for the break-of-structure body test
+  fractal: 3                   # 3-bar fractal swings
+  swing_keep_bars: 288         # 24 h of 5m bars
+  bos_body_atr: 0.5            # BOS bar body >= 0.5 ATR14
+  ob_mode: last_down           # last_down (09 C2) | lux (10 C2 LuxAlgo-style)
+  ob_lookback: 10
+  need_ob: true                # true = C2, false = C1 (sweep only)
+  trigger_bars: 6              # close above TRAMA20 within 6 bars of the sweep
+  stop_ticks: 2                # stop = sweep low - 2 ticks
+  start_et: "09:35"
+  end_et: "15:00"
+  entry_cancel_bars: 1
+  target_r: 0.65            # median original TRAMA50/BSL distance 0.67R
+  time_stop_et: "15:50"        # original also had a 2 h time exit (not modelled by the engine)
+  be_after_min: null
+
+# == ict
+ict_fvg_sb:                    # ICT 5m/15m FVG Silver Bullet v1 (user strategy, rejected; port 2026-12-19). Source: strategies/user_ict_fvg_silver_bullet/backtest.py
+  window_end_et: "15:30"      # v0.15 per-strategy entry window
+  enabled: true
+  allow_unclear: true          # no Brooks regime filter in the original
+  max_stop_atr: null           # no ATR cap; $ cap below
+  pool_sessions_et: [["02:00", "05:00"], ["07:00", "09:30"]]
+  rth_swing_pools: true        # "pools+rth" (cockpit behaviour)
+  rth_swing_pool_end_et: "15:45"
+  am_pool_add_et: "14:00"      # RTH high/low before 14:00 added as pools at 14:00
+  sweep_windows_et: [["09:30", "11:30"], ["14:00", "15:00"]]   # PM window is dropped by the global 09:30-11:30 filter
+  grace_min: 30                # MSS/FVG may complete up to 30 min after the window
+  strict_window: false
+  no_setup_after_et: "15:30"
+  max_bars_after_sweep: 24
+  avg_body_len: 20
+  disp_mult: 1.5               # MSS body >= 1.5 x avg body
+  min_fvg_pts: 4.0
+  entry: proximal              # limit at the FVG near edge (ce = midpoint)
+  entry_offset_pts: 0.0
+  stop_pad_pts: 2.0
+  max_risk_usd_1mnq: 200       # above this at 1 MNQ: stop beyond the FVG far edge instead; skip if still above
+  entry_cancel_bars: 3         # 15 min
+  target_r: 2.0
+  time_stop_et: "15:50"        # original flat 15:50
+ict_sb_ny_v2:                  # ICT Silver Bullet NY v2, AM only (user strategy, rejected; port 2026-12-19). Source: backtest_v2.py BASE
+  enabled: true
+  allow_unclear: true
+  max_stop_atr: null
+  pool_sessions_et: [["02:00", "05:00"], ["07:00", "09:30"]]
+  rth_swing_pools: true
+  rth_swing_pool_end_et: "15:45"
+  am_pool_add_et: null         # PM window removed -> no AM high/low pool
+  sweep_windows_et: [["09:30", "11:30"]]
+  grace_min: 0
+  strict_window: true          # sweep -> signal all inside the window, signal close < 11:30
+  no_setup_after_et: null
+  max_bars_after_sweep: 24
+  avg_body_len: 20
+  disp_mult: 1.5
+  min_fvg_pts: 4.0
+  entry: mss_offset            # limit 8 pts beyond the MSS level
+  entry_offset_pts: 8.0
+  stop_pad_pts: 2.0
+  max_risk_usd_1mnq: 200
+  entry_cancel_bars: 3
+  target_r: 2.0
+  time_stop_et: "11:30"
 
 orders:
   entry_offset_ticks: 1       # B

@@ -72,7 +72,7 @@ def monte_carlo(days: list[list[Trade]], p: dict, mode: str = "normal", n_paths:
     rng = np.random.default_rng(mc["seed"] if seed is None else seed)
     if not days or not any(days):
         return {"mode": mode, "paths": n_paths, "pass": 0.0, "fail": 0.0, "timeout": 1.0,
-                "median_days_to_pass": None, "days_to_pass": []}
+                "median_days_to_pass": None, "median_days_to_fail": None, "days_to_pass": []}
     nd = len(days)
     counts = {"pass": 0, "fail": 0, "timeout": 0}
     dtp, dtf = [], []
