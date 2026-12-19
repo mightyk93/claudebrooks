@@ -161,6 +161,8 @@ def chart_data(trades) -> dict:
     hmax = max(5.0, float(np.percentile(hold, 99)))
     return {
         "equity": _thin([round(v, 3) for v in cum]), "equity_reg": linreg(x, cum), "n": len(r),
+        # worst open R of each trade on its own (capped at the stop; the realised loss if slippage made it worse)
+        "trade_dd": _thin([round(min(-min(t.mae_pts, t.risk_pts) / t.risk_pts, t.r_net, 0.0), 3) for t in tr]),
         "drawdown": _thin([round(v, 3) for v in _dd(cum)]),
         "r_hist": {**_hist(r, np.arange(lo, hi + 0.25, 0.25)), "mean": float(r.mean()), "std": float(r.std(ddof=1)) if len(r) > 1 else 0.0},
         "hold_hist": _hist(np.clip(hold, 0, hmax), np.linspace(0, hmax, 25)),

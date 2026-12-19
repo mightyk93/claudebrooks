@@ -60,11 +60,14 @@ class Sizer:
     """Walks trades in order and returns contracts per trade. mode: 'normal' or 'recovery'."""
 
     def __init__(self, p: dict, mode: str = "normal"):
-        if mode not in ("normal", "recovery"):
+        self.fixed = int(mode[5:]) if mode.startswith("fixed") and mode[5:].isdigit() else None
+        if mode not in ("normal", "recovery") and self.fixed is None:
             raise ValueError(mode)
         self.p, self.mode, self.consec, self.deficit = p, mode, 0, 0.0
 
     def size(self, stop_pts: float, dist_to_floor: float) -> int:
+        if self.fixed is not None:      # "fixedN": N contracts every trade (report table only; ignores the $ budget)
+            return self.fixed
         if self.mode == "recovery":
             return recovery_contracts(self.p, self.deficit, stop_pts, dist_to_floor)
         return contracts(self.p, risk_budget(self.p, self.consec, dist_to_floor), stop_pts)

@@ -1,6 +1,6 @@
 # params.yaml — all thresholds. Mirrors rules/rulebook.md. Do not edit without an approved CHANGELOG entry.
 # Tags: B = Brooks-stated, C = community proxy, G = my guess, MFFU = prop-firm rule (help centre, checked 2026-12-16), U = user
-version: "0.13.6"
+version: "0.13.7"
 frozen: false                 # set ONLY by `python -m brooks.freeze` (user-triggered, after the validation gate passes)
 
 instrument:
@@ -45,7 +45,7 @@ orb30:                        # v0.13.3 CANDIDATE: 30m opening-range breakout 1:
   trend_filter_sma: true      # G: long only above the 15m SMA(14) of (open+close)/2, short only below
   sma_len: 14                 # U (cockpit SMA)
   max_risk_usd_1mnq: 150      # U: skip the day if 1 MNQ risks more (stop at range midpoint + slippage + commission)
-  min_open_rvol: 1.0          # v0.13.6 (G, pre-registered, one test): 09:30-10:00 volume >= 1.0 x its 20-day average
+  min_open_rvol: null         # v0.13.6 tested 1.0 (worse), v0.13.7 (U): reverted, filter off. Was: 09:30-10:00 volume >= x its 20-day average
   rvol_days: 20
   be_after_min: 60            # v0.13.5 (U): open 60 min -> exit at entry + cost buffer (stop if in profit, resting exit if under water)
 
@@ -136,6 +136,7 @@ monte_carlo:
   block_days: 5               # block bootstrap of whole trading days (keeps no-trade days and streaks)
   max_days: 60                # trading days before "timeout" (was hard-coded)
   seed: 0
+  fixed_paths: 2000           # report table only: pass rate / days to pass at a fixed 1..30 MNQ (not a sizing rule)
 
 gates:                        # v0.13 (U): weaker validation gate; holdout runs automatically after the user freezes
   validation:

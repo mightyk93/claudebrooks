@@ -77,12 +77,21 @@ def run_split(split: str, p: dict | None = None, allow_holdout: bool = False, mc
         s["monthly"] = monthly(trades_main, p) if trades_main else []
         s["slices"] = slices(trades_main) if trades_main else {}
         s["charts"] = chart_data(trades_main)
+        wk = pd.Series(0, index=pd.Index(sorted({pd.Timestamp(d).to_period("W") for d in rth_days})))
+        for t in trades_main or []:
+            wk[pd.Timestamp(t.trading_date).to_period("W")] += 1
+        s["trades_per_week_median"] = float(wk.median()) if len(wk) else 0.0
         if mc:
             by_day = {d: [] for d in rth_days}
             for t in trades_main:
                 by_day.setdefault(t.trading_date, []).append(Trade(0, t.pnl_pts, t.risk_pts, t.mae_pts))
             days = [by_day[d] for d in sorted(by_day)]
             s["mc"] = {m: monte_carlo(days, p, mode=m) for m in ("normal", "recovery")}
+            fp = p["monte_carlo"].get("fixed_paths", 2000)
+            s["mc_fixed"] = {}
+            for n in range(1, p["mffu_pro50k"]["max_micros_eval"] + 1):
+                r = monte_carlo(days, p, mode=f"fixed{n}", n_paths=fp)
+                s["mc_fixed"][n] = {k: r[k] for k in ("pass", "fail", "timeout", "median_days_to_pass", "median_days_to_fail")}
         out["strategies"][name] = s
     return out
 

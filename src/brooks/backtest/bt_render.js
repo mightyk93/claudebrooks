@@ -162,8 +162,11 @@
     const lg = el('div', { class: 'bt-legend' }, c);
     [['pass', POS], ['fail', NEG], ['timeout', NEU]].forEach(([k, col]) => { el('span', { class: 'k', style: `background:${col}` }, lg); el('span', {}, lg, k); });
     if (basePass != null) { el('span', { class: 'k ln', style: 'background:#fff' }, lg); el('span', {}, lg, 'baseline pass rate'); }
-    const d = s.mc.normal.days_to_pass;
-    if (d && d.length) hist(parent, 'Days to pass (normal sizing)', 'Trading days from start to a passed evaluation', { edges: d.map((_, i) => i + 0.5).concat(d.length + 0.5), counts: d }, { fx: v => Math.round(v) });
+  }
+  function fixedTable(parent, s) {
+    const fx = s.mc_fixed; if (!fx) return;
+    const rows = Object.keys(fx).map(Number).sort((a, b) => a - b).map(n => { const r = fx[n]; return [`${n} MNQ`, pct(r.pass), pct(r.fail), pct(r.timeout), r.median_days_to_pass == null ? '–' : Math.round(r.median_days_to_pass), r.median_days_to_fail == null ? '–' : Math.round(r.median_days_to_fail)]; });
+    table(parent, 'Fixed size: MFFU Pro 50K evaluation (Monte Carlo, 60-day limit)', ['Size', 'Pass', 'Fail', 'Timeout', 'Median days to pass', 'Median days to fail'], rows);
   }
   function table(parent, title, head, rows) {
     const c = el('div', { class: 'bt-card bt-wide' }, parent);
@@ -182,15 +185,15 @@
   function strategy(root, name, s, split, rep) {
     const mode = split.exit_mode, v = s.variants[mode], b = v.base;
     const sec = el('section', { class: 'bt-sec' }, root);
-    el('h3', {}, sec, `${name}${s.is_baseline ? ' · random baseline (test, not a strategy)' : ''}`);
-    el('div', { class: 'bt-sub' }, sec, `${split.split} ${split.from} → ${split.to} · ${split.rth_days} RTH days · ${s.setups_detected} signals, ${s.setups_kept} after filters · exits: ${mode}`);
+    el('h3', {}, sec, s.is_baseline ? 'BASELINE' : name);
+    el('div', { class: 'bt-sub' }, sec, `${split.split} ${split.from} → ${split.to} · ${split.rth_days} RTH days` + (s.trades_per_week_median != null ? ` · median ${f2(s.trades_per_week_median).replace(/\.00$/, '')} trades/week` : ''));
     if (!b.n) { el('p', {}, sec, 'No trades.'); return; }
     kpis(sec, b);
     const grid = el('div', { class: 'bt-grid' }, sec);
     bars(grid, 'Monthly net R', 'Blue = up month, orange = down month', s.monthly.map(m => ({ label: m.month.slice(2), value: m.net_R, lines: [f2(m.net_R) + ' R', `${m.month} · ${m.n} trades · ${pct(m.win_rate)} wins · ${usd(m.usd)}`] })));
     line(grid, 'Equity curve (cumulative net R)', 'Per trade, net of costs', s.charts.equity, { color: POS, reg: s.charts.equity_reg, n: s.charts.n });
-    { const dd = s.charts.drawdown || [], n = s.charts.n || dd.length;
-      bars(grid, 'Drawdown (R below the running peak)', 'One bar per trade (x = trade number)', dd.map((v, i) => { const t = dd.length > 1 ? 1 + Math.round(i * (n - 1) / (dd.length - 1)) : 1; return { label: String(t), value: v, lines: [`trade ${t}`, `${f2(v)} R below the peak`] }; })); }
+    { const dd = s.charts.trade_dd || [], n = s.charts.n || dd.length;
+      bars(grid, 'Drawdown per trade (R)', 'Worst point of each trade on its own, capped at the stop (x = trade number)', dd.map((v, i) => { const t = dd.length > 1 ? 1 + Math.round(i * (n - 1) / (dd.length - 1)) : 1; return { label: String(t), value: v, lines: [`trade ${t}`, `worst ${f2(v)} R`] }; })); }
     scatter(grid, 'R vs time in trade', 'Each dot is a trade (entry to exit)', s.charts.scatter, s.charts.scatter_reg);
     hist(grid, 'Time in trade (minutes)', 'Entry fill to exit', s.charts.hold_hist, { fx: v => Math.round(v) });
     const sl = s.slices || {};
@@ -198,6 +201,7 @@
     bars(grid, 'Expectancy by regime, HTF bias and side', 'Net R per trade', sliceItems);
     const gp = rep.gate && rep.gate.baseline_mc_pass;
     mcCard(grid, s, s.is_baseline ? null : gp);
+    fixedTable(sec, s);
     const vr = [];
     for (const m of ['fixed', 'scale'].filter(m => s.variants[m])) for (const [k, lab] of [['base', '1 tick'], ['stress', '2 ticks'], ['drop_top2', 'without top 2']]) {
       const x = s.variants[m][k]; vr.push([`${m}${m === mode ? ' (rule)' : ''}`, lab, x.n, pct(x.win_rate), f2(x.exp_R_gross), f2(x.exp_R), f2(x.pf), f2(x.sharpe_trade), f2(x.sharpe_daily), usd(x.max_dd_usd), f2(x.max_dd_R), x.max_loss_streak ?? '–', f2(x.avg_win_R), f2(x.avg_loss_R), x.hold_min_avg == null ? '–' : Math.round(x.hold_min_avg)]);
