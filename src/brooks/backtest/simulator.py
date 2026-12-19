@@ -116,7 +116,11 @@ def simulate(setups: list[Setup], f: pd.DataFrame, p: dict, mode: str | None = N
                     entry_time, m_start = m_idx[q], q
                     break
         risk = s.risk_pts
-        st = {"stop": s.stop, "half": False, "realized": 0.0, "left": 1.0}
+        st = {"stop": s.stop, "half": False, "realized": 0.0, "left": 1.0, "tbe": None}
+        from brooks.detectors import PARAM_BLOCK          # late import (detectors import this module's deps)
+        be_min = p.get(PARAM_BLOCK.get(s.setup, ""), {}).get("be_after_min")
+        be_at = entry_time + pd.Timedelta(minutes=be_min) if be_min else None
+        be_lvl = fill + d * be_buf
         tgt = s.entry + d * od["target_r"] * risk
         if mode == "scale" and s.mm_target is not None and d * (s.mm_target - s.entry) > risk:
             tgt = s.mm_target
@@ -126,7 +130,9 @@ def simulate(setups: list[Setup], f: pd.DataFrame, p: dict, mode: str | None = N
             """One bar, stop first. Returns (reason, px) on exit, else None. Mutates st."""
             if (l <= st["stop"]) if d == 1 else (h >= st["stop"]):
                 px = (min(st["stop"], o) - slip) if d == 1 else (max(st["stop"], o) + slip)
-                return ("breakeven" if st["half"] else "stop"), px
+                return ("time_be" if st["tbe"] == "stop" else "breakeven" if st["half"] else "stop"), px
+            if st["tbe"] == "limit" and ((h >= be_lvl) if d == 1 else (l <= be_lvl)):
+                return "time_be", (max(be_lvl, o) if d == 1 else min(be_lvl, o))
             if mode == "scale" and not st["half"] and ((h > t1) if d == 1 else (l < t1)):
                 st["realized"] += 0.5 * d * (t1 - fill)
                 st.update(half=True, left=0.5, stop=fill + d * be_buf)
@@ -137,6 +143,8 @@ def simulate(setups: list[Setup], f: pd.DataFrame, p: dict, mode: str | None = N
         def touches(h, l):
             n = int((l <= st["stop"]) if d == 1 else (h >= st["stop"]))
             n += int((h > tgt) if d == 1 else (l < tgt))
+            if st["tbe"] == "limit":
+                n += int((h >= be_lvl) if d == 1 else (l <= be_lvl))
             if mode == "scale" and not st["half"]:
                 n += int((h > t1) if d == 1 else (l < t1))
             return n
@@ -150,6 +158,13 @@ def simulate(setups: list[Setup], f: pd.DataFrame, p: dict, mode: str | None = N
                 reason, exit_px, exit_time = "session_end", O[k], f.index[k]; break
             if ev is not None and ((ev > f.index[k] - blk) & (ev <= f.index[k] + bar + blk)).any():
                 reason, exit_px, exit_time = "news_flat", O[k], f.index[k]; break
+            if be_at is not None and st["tbe"] is None and f.index[k] >= be_at:
+                # v0.13.5 time breakeven: open >= be_after_min -> exit at fill + cost buffer. In profit: stop there;
+                # under water: a resting exit at that level (scratch on the way back), the original stop stays.
+                if d * (O[k] - be_lvl) > 0:
+                    st["tbe"], st["stop"] = "stop", be_lvl
+                else:
+                    st["tbe"] = "limit"
             res = None
             sub = use_1m and hi_ix[k] > lo_ix[k] and (k == j or touches(H[k], L[k]) >= 2)
             if sub:

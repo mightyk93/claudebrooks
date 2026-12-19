@@ -100,3 +100,21 @@ def test_no_buffer_when_disabled(params):
     f = _frame([[99, 100, 96, 99.5], [100, 101, 99.5, 100.75], [101, 105, 100.8, 104], [104, 104, 100, 100.25]])
     t = simulate([_setup()], f, q, mode="scale")[0]
     assert t.exit_reason == "breakeven" and t.exit == 100.25   # fill 100.50 - 1 tick
+
+
+def _orb_setup(entry=100.25, stop=95.75):
+    return Setup("ORB30_3R", 1, 0, pd.Timestamp(T0, tz="UTC"), entry, stop, 5.0, "trend", 1.0)
+
+
+def test_time_breakeven_stop_when_in_profit(params):
+    p = copy.deepcopy(params); p["orb30"]["be_after_min"] = 60
+    rows = [[99, 100, 96, 99.5], [100, 101, 99.5, 100.75]] + [[103, 104, 102.5, 103]] * 13 + [[103, 103, 99, 99.5]]
+    t = simulate([_orb_setup()], _frame(rows), p, mode="fixed")[0]
+    assert t.exit_reason == "time_be" and abs(t.r_net) < 0.1     # out near entry + costs, not at the -1R stop
+
+
+def test_time_breakeven_resting_exit_when_under_water(params):
+    p = copy.deepcopy(params); p["orb30"]["be_after_min"] = 60
+    rows = [[99, 100, 96, 99.5], [100, 101, 99.5, 100.75]] + [[98, 99, 97.5, 98]] * 13 + [[98, 102, 97.5, 101.5]]
+    t = simulate([_orb_setup()], _frame(rows), p, mode="fixed")[0]
+    assert t.exit_reason == "time_be" and abs(t.r_net) < 0.1
