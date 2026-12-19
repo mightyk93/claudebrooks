@@ -68,10 +68,12 @@ Runs right after the freeze on 2026-07-01 → last date available, prints the mo
 
 | Holdout gate | Threshold |
 |---|---|
-| Trades | ≥ 30 |
-| Net expectancy | > 0R |
-| MC pass rate at `mc_size` (normal or a user-chosen fixed N MNQ) | ≥ random baseline at the same sizing + 5 points; waivable only on user approval (`mc_check_waived`) |
+| Trades (by target R) | ≥ 5 if > 2R · ≥ 12 if 1–2R · ≥ 20 if ≤ 1R |
+| Median net R per trade, without the best 2 and worst 2 | > 0R |
+| Mean net $ per trade at `mc_size` (5 MNQ) | > $50 |
 | Max drawdown at normal sizing | < $2,000 |
+
+(v0.13.11. The MC pass rate is still reported but is no longer a holdout check.)
 
 **Pass → start the MFFU Pro 50K evaluation** at normal sizing (max 3 MNQ). A human places every order.
 

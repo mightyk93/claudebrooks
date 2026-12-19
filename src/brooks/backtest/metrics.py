@@ -85,7 +85,10 @@ def summarize(trades, p: dict | None = None, n_days: int | None = None, drop_top
         "hold_min_avg": float(hold.mean()), "hold_min_median": float(np.median(hold)),
         "resolved_1m": int(sum(t.resolved_1m for t in tr)),
         "exits": dict(sorted(_count(t.exit_reason for t in tr).items())),
+        "median_R_trim2": float(np.median(np.sort(r)[2:-2])) if len(r) > 4 else None,   # drop best 2 + worst 2
     }
+    if p:
+        out["mean_usd_1c"] = float(np.mean([t.pnl_pts * p["instrument"]["point_value"] - p["costs"]["commission_rt"] for t in tr]))
     if n_days:   # daily Sharpe on net R (1R per trade), no-trade days count as 0, annualised x sqrt(252)
         daily = defaultdict(float)
         for t in tr:

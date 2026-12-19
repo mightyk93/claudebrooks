@@ -1,4 +1,4 @@
-# rulebook.md — MNQ Intraday Rules v0.13.10 — FROZEN 2026-12-19
+# rulebook.md — MNQ Intraday Rules v0.13.11 (DRAFT, not frozen)
 
 Instrument: **MNQ** · Chart: **5-min**, context **15-min** · Session traded: **09:30–11:30 ET** · Account: **MFFU Pro 50K**
 
@@ -102,7 +102,7 @@ Backtest model: EOD trailing floor without the lock (stricter), intraday breach 
 | MC pass rate at `gates.validation.mc_size` (normal, or a fixed N MNQ the user picks from the report's top 3) | ≥ random baseline at the same sizing + 5 points; can be waived only with user approval (`mc_check_waived`, v0.13.9). **v0.13.10: judged at 5 MNQ fixed; waived for the validation gate by the user (holdout MC check at 5 MNQ still applies)** |
 
 2. **Freeze — user-triggered** (`python -m brooks.freeze`, or the user says "freeze"): allowed only when the gate passed for the current rules. Sets `frozen: true`, tags this file FROZEN, logs CHANGELOG.
-3. **Holdout — automatic, once**: 2026-07-01 → last date in `data/holdout`; monthly summary. Gate: ≥ 30 trades, net expectancy > 0R, MC pass ≥ baseline + 5 points, max drawdown < $2,000 at normal sizing. **Pass → start the MFFU Pro 50K evaluation** (a human places every order).
+3. **Holdout — automatic, once**: 2026-07-01 → last date in `data/holdout`; monthly summary. Gate (v0.13.11): trades ≥ 5 if target > 2R, ≥ 12 if 1–2R, ≥ 20 if ≤ 1R; median net R per trade without the best 2 and worst 2 > 0; mean net $ per trade at 5 MNQ > $50; max drawdown < $2,000 at normal sizing. MC pass rate reported, not a check. **Pass → start the MFFU Pro 50K evaluation** (a human places every order).
 
 ## 9. Implementation notes (code in `src/brooks/`)
 - Timestamps are bar **open** times (UTC); a bar is usable only after it closes. 15-min HTF bias uses the last *closed* 15-min bar.

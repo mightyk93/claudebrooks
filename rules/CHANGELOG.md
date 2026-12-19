@@ -30,3 +30,4 @@
 
 ## v0.13.10 FROZEN — 2026-12-19
 User triggered the freeze after the validation gate passed (ORB30_3R; config 5965d1b0ef5c). Holdout runs once.
+| 0.13.11 | 2026-12-19 | Unfrozen. Holdout gate replaced: trades ≥ 5 / 12 / 20 for target > 2R / 1–2R / ≤ 1R; median net R per trade without best 2 + worst 2 > 0; mean net $ per trade at 5 MNQ > $50 (replaces the MC check); max DD < $2,000 kept. **The holdout is re-used**: these rules were set after seeing the v0.13.10 holdout result (ORB30 failed), so a re-run is no longer an unseen test | User decision; re-run of the holdout approved by the user knowing it is biased | holdout (v0.13.10 result seen) | user (2026-12-19) |

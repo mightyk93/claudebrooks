@@ -149,6 +149,19 @@ def gate(kind: str, reps: dict, p: dict) -> dict:
         v = s["variants"][main]
         mcp = _mc_pass(s, size)
         over = None if (mcp is None or base_pass is None) else mcp - base_pass
+        if kind == "holdout":   # v0.13.11 (U): RR-banded trade minimum, trimmed median R, mean $ per trade at mc_size
+            rr = p.get(PARAM_BLOCK.get(name, ""), {}).get("target_r", p["orders"]["target_r"])
+            band = "rr_gt2" if rr > 2 else "rr_gt1" if rr > 1 else "rr_le1"
+            n_c = int(size[5:]) if size.startswith("fixed") else 1
+            mu = v["base"].get("mean_usd_1c")
+            checks = [_check(f"trades (target {rr:g}R, {band})", v["base"].get("n", 0), ">=", g["min_trades_by_rr"][band]),
+                      _check("median R per trade without best 2 + worst 2", v["base"].get("median_R_trim2"), ">", g["min_median_r_trim2"]),
+                      _check(f"mean $ per trade at {n_c} MNQ", None if mu is None else mu * n_c, ">", g["min_mean_usd_per_trade"])]
+            dd = v["base"].get("max_dd_usd")
+            checks.append(_check("max DD $ (abs)", None if dd is None else -dd, "<=", g["max_dd_usd"]))
+            res["candidates"][name] = {"checks": checks, "passed": all(c["ok"] for c in checks),
+                                       "mc_pass": mcp, "mc_over_baseline": over}   # MC still reported, not a check
+            continue
         mc = _check(f"MC pass - baseline ({size})", over, ">=", g["min_mc_pass_over_baseline"])
         if g.get("mc_check_waived"):   # user-approved waiver (params + CHANGELOG): reported, not blocking
             mc.update(check=mc["check"] + " [waived by user]", ok=True, waived=True)
@@ -160,9 +173,6 @@ def gate(kind: str, reps: dict, p: dict) -> dict:
             if g.get("min_exp_r_drop_top2") is not None:   # null = check removed (v0.13.8)
                 checks.append(_check("exp_R without top 2", v["drop_top2"].get("exp_R"), ">=", g["min_exp_r_drop_top2"]))
             checks.append(_check("exp_R at stress slippage", v["stress"].get("exp_R"), ">=", g["min_exp_r_stress"]))
-        else:
-            dd = v["base"].get("max_dd_usd")
-            checks.append(_check("max DD $ (abs)", None if dd is None else -dd, "<=", g["max_dd_usd"]))
         res["candidates"][name] = {"checks": checks, "passed": all(c["ok"] for c in checks),
                                    "top_sizes": size_ranking(s, base_s)}
     res["passed"] = [n for n, c in res["candidates"].items() if c["passed"]]
