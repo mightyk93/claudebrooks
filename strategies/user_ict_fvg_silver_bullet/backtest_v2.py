@@ -1,9 +1,8 @@
 """ICT Silver Bullet NY v2 (user spec 2026-12-19). IN-SAMPLE / VALIDATION ONLY - holdout is locked.
 
 Changes from v1 (backtest.py), as specified by the user:
-Windows  Sweep, MSS, FVG and fill must all happen inside 09:30-11:30 or 13:05-15:00 ET (no grace, no late fills).
-         Variant "PM to 15:30" uses 13:05-15:30 with the PM time exit at 15:30.
-         The 09:30-13:05 high/low becomes a pool at 13:05 (v1: 09:30-14:00 at 14:00).
+Windows  AM only (user, 2026-12-19: PM window removed): sweep, MSS, FVG and fill all inside 09:30-11:30 ET
+         (no grace, no late fills). First v2 run also had 13:05-15:00 (PM_ON, kept as a comparison row).
 Entry    Limit 8 pts below the long MSS level / 8 pts above the short MSS level (the swing the MSS bar closed
          beyond). Still needs the v1 FVG (>= 4 pts, in discount/premium) to arm the setup.
 Stop     As v1: 2 pts beyond the sweep extreme (FVG far edge if 1 MNQ > $200). Skip if it is not beyond entry.
@@ -30,12 +29,14 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(__file__))
-from backtest import PV, TICK, ET, prep, swings, mins, done, report  # noqa: E402
+from backtest import PV, TICK, ET, COMM, prep, swings, mins, done, report  # noqa: E402
 from brooks.data.loader import load_ohlcv  # noqa: E402
 
 BASE = dict(risk=200.0, maxq=3, min_fvg=4.0, disp=1.5, pad=2.0, rr=2.0, cancel_min=15,
             max_trades=2, day_loss=400.0, through_ticks=1, slip_ticks=1, pools="pools+rth",
-            entry_off=8.0, sl_pad=2.0, manage=True, am=(570, 690), pm=(785, 900), pm_exit=900, am_exit=690)
+            entry_off=8.0, sl_pad=2.0, manage=True, am=(570, 690), pm=(0, 0), pm_exit=900, am_exit=690)
+PM_ON = dict(pm=(785, 900), pm_exit=900)   # v2 as first run (13:05-15:00); removed 2026-12-19 by the user
+COUNT = Counter()
 
 
 def run(m1, m5, m15, news_ts, P):
@@ -155,6 +156,7 @@ def run(m1, m5, m15, news_ts, P):
                     n = min(P["maxq"], int(P["risk"] // (risk * PV))) if risk > 0 else 0
                 if n < 1:
                     continue
+                COUNT["setups"] += 1
                 tr = sim_trade(g1, X, tc, dirn, e, sp, risk, n, nws, P, sweep_end)
                 if tr is None:
                     busy_until = tc + pd.Timedelta(minutes=P["cancel_min"])
@@ -252,7 +254,7 @@ if __name__ == "__main__":
         print(f"  avg contracts {df.n.mean():.2f}, avg risk {df.risk_usd.mean():.0f} $")
         os.makedirs("reports", exist_ok=True)
         df.to_csv(f"reports/ict_sb_v2_{tag}_trades_{cfg_hash}.csv", index=False)
-    for label, ch in [("PM window to 15:30, PM exit 15:30", dict(pm=(785, 930), pm_exit=930)),
+    for label, ch in [("with PM 13:05-15:00 (first v2 run)", PM_ON),
                       ("no SL move (isolates the SL rule)", dict(manage=False)),
                       ("stress: 2-tick slip", dict(slip_ticks=2)),
                       ("touch fills (optimistic)", dict(through_ticks=0))]:

@@ -71,3 +71,13 @@ SL moved in 19 / 8 trades; effect ≈ ±$270 (noise). Touch fills = 1-tick-throu
 
 **Verdict:** checkpoint (win ≥ 45%, PF ≥ 1.5, avg > $40) not met on either split. Validation is positive but in-sample is negative in all four years,
 so the validation gain is not evidence of edge (mostly 22 PM trades). Holdout untouched. Decision on the rulebook is the user's.
+
+### v2 AM only (user removed the PM window, 2026-12-19)
+`report_v2.py` → `reports/ict_sb_v2_am_*` and the cockpit Backtest tab. Pipeline metrics, project sizing (min $150 or floor÷12, max 3 MNQ).
+
+| split | limits placed | trades | win | exp R net | PF | $ total | max DD |
+|---|---|---|---|---|---|---|---|
+| in-sample | — | 114 | 34% | −0.15 | 0.72 | −$943 | −$1,120 |
+| validation | 126 | 49 | 39% | −0.10 | 0.83 | −$329 | −$564 |
+
+Validation gate: **fail** on all six checks (49 < 75 trades, exp R ≤ 0 on both splits, MC no better than the random baseline).

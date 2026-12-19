@@ -199,7 +199,7 @@
     const gp = rep.gate && rep.gate.baseline_mc_pass;
     mcCard(grid, s, s.is_baseline ? null : gp);
     const vr = [];
-    for (const m of ['fixed', 'scale']) for (const [k, lab] of [['base', '1 tick'], ['stress', '2 ticks'], ['drop_top2', 'without top 2']]) {
+    for (const m of ['fixed', 'scale'].filter(m => s.variants[m])) for (const [k, lab] of [['base', '1 tick'], ['stress', '2 ticks'], ['drop_top2', 'without top 2']]) {
       const x = s.variants[m][k]; vr.push([`${m}${m === mode ? ' (rule)' : ''}`, lab, x.n, pct(x.win_rate), f2(x.exp_R_gross), f2(x.exp_R), f2(x.pf), f2(x.sharpe_trade), f2(x.sharpe_daily), usd(x.max_dd_usd), f2(x.max_dd_R), x.max_loss_streak ?? '–', f2(x.avg_win_R), f2(x.avg_loss_R), x.hold_min_avg == null ? '–' : Math.round(x.hold_min_avg)]);
     }
     table(sec, 'Exit variants and cost sensitivity', ['Exit', 'Slippage', 'Trades', 'Win', 'Gross R', 'Net R', 'PF', 'Sharpe/trade', 'Sharpe daily', 'Max DD $', 'Max DD R', 'Loss streak', 'Avg win R', 'Avg loss R', 'Hold min'], vr);
