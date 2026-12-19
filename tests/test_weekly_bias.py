@@ -57,3 +57,17 @@ def test_catalysts_from_calendar_tiers():
     assert tiers == [1, 2, 2, 3]
     assert d["catalysts"][0]["scheduled_utc"] == "2026-12-18T13:30:00Z"
     assert d["catalysts"][0]["forecast"] == 0.3 and d["catalysts"][0]["event_risk_window"] == 0.3
+
+
+def test_fetch_news_raises_on_premium_message(monkeypatch):
+    import io, json as _j
+    import pytest
+    from brooks.advisor import weekly_bias as wb
+
+    class R(io.BytesIO):
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+    monkeypatch.setattr(wb.urllib.request, "urlopen",
+                        lambda *a, **k: R(_j.dumps({"Information": "This is a premium endpoint."}).encode()))
+    with pytest.raises(RuntimeError, match="premium"):
+        wb.fetch_news("k", "QQQ", NOW, 24)

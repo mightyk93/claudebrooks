@@ -177,6 +177,9 @@ def fetch_news(api_key: str, tickers: str, now: datetime, lookback_h: int) -> li
         req = urllib.request.Request(f"{AV_URL}?{q}", headers={"User-Agent": "mnq-cockpit/1.0"})
         with urllib.request.urlopen(req, timeout=30) as r:
             payload = json.load(r)
+        if "feed" not in payload:  # premium-only, rate limit or bad key: say so instead of "no headlines"
+            msg = payload.get("Information") or payload.get("Note") or payload.get("Error Message") or "no feed"
+            raise RuntimeError(f"Alpha Vantage: {str(msg)[:120]}")
         for a in payload.get("feed", []):
             key = a.get("url") or a.get("title")
             if key in seen:
@@ -275,14 +278,18 @@ def main(argv: list[str] | None = None) -> int:
     now = _parse_t(a.now) if a.now else datetime.now(timezone.utc)
     doc = json.loads(Path(a.catalysts_file).read_text())
     news = None
+    news_err = None
     load_dotenv()
     key = os.environ.get("ALPHAVANTAGE_API_KEY")
     if key and not a.offline:
         try:
             news = fetch_news(key, bp["news_tickers"], now, bp["news_lookback_h"])
-        except Exception as e:  # network blocked or API limit: fall back cleanly
-            print(f"news fetch failed ({type(e).__name__}); continuing without news", file=sys.stderr)
+        except Exception as e:  # network blocked, premium-only or API limit: fall back cleanly
+            print(f"news fetch failed ({type(e).__name__}: {str(e)[:140]}); continuing without news", file=sys.stderr)
+            news_err = str(e)[:90]
     r = compute(doc, news, now, bp)
+    if news_err:
+        r.notes = [f"news: left out ({news_err})" if n.startswith("news:") else n for n in r.notes]
     if a.log:
         append_log(r, now)
     print(json.dumps(r.to_dict(), indent=2) if a.json else format_text(r, now))
