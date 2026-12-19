@@ -35,3 +35,6 @@ User triggered the freeze after the validation gate passed (ORB30_3R; config 596
 ## v0.13.11 FROZEN — 2026-12-19
 User triggered the freeze after the validation gate passed (ORB30_3R; config a87d95f26b8d). Holdout runs once.
 | 0.13.12 | 2026-12-19 | Unfrozen. Holdout H3 replaced: share of trades that hit the full target ≥ 1 ÷ (1 + target R) (25% at 3R; breakeven win rate when wins are full targets), replacing mean $ per trade at 5 MNQ > $50. **Third holdout run on the same data, rule set after seeing two holdout results: not an unseen test** | User decision (breakeven win rate chart), Claude's target-hit version | holdout (v0.13.10 and v0.13.11 results seen) | user (2026-12-19) |
+
+## v0.13.12 FROZEN — 2026-12-19
+User triggered the freeze after the validation gate passed (ORB30_3R; config 27a4164f9432). Holdout runs once.
