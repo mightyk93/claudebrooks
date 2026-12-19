@@ -55,7 +55,6 @@ Code: `src/brooks/backtest/` (simulator, metrics, pipeline, report), `src/brooks
 | Validation trades | ≥ 75 |
 | Validation net expectancy | > 0R |
 | In-sample net expectancy | > 0R |
-| Net expectancy without the top 2 trades | ≥ −0.05R |
 | Net expectancy at 2-tick slippage | ≥ −0.05R |
 | MC pass rate (normal sizing) | ≥ random baseline + 5 points |
 

@@ -130,9 +130,10 @@ def gate(kind: str, reps: dict, p: dict) -> dict:
                   _check("MC pass - baseline", over, ">=", g["min_mc_pass_over_baseline"])]
         if kind == "validation":
             is_exp = reps["in_sample"]["strategies"].get(name, {}).get("variants", {}).get(main, {}).get("base", {}).get("exp_R")
-            checks += [_check("in-sample exp_R", is_exp, ">", g["min_in_sample_exp_r"]),
-                       _check("exp_R without top 2", v["drop_top2"].get("exp_R"), ">=", g["min_exp_r_drop_top2"]),
-                       _check("exp_R at stress slippage", v["stress"].get("exp_R"), ">=", g["min_exp_r_stress"])]
+            checks.append(_check("in-sample exp_R", is_exp, ">", g["min_in_sample_exp_r"]))
+            if g.get("min_exp_r_drop_top2") is not None:   # null = check removed (v0.13.8)
+                checks.append(_check("exp_R without top 2", v["drop_top2"].get("exp_R"), ">=", g["min_exp_r_drop_top2"]))
+            checks.append(_check("exp_R at stress slippage", v["stress"].get("exp_R"), ">=", g["min_exp_r_stress"]))
         else:
             dd = v["base"].get("max_dd_usd")
             checks.append(_check("max DD $ (abs)", None if dd is None else -dd, "<=", g["max_dd_usd"]))

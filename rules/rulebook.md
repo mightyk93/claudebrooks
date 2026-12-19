@@ -1,4 +1,4 @@
-# rulebook.md — MNQ Intraday Rules v0.13.7 (DRAFT, not frozen)
+# rulebook.md — MNQ Intraday Rules v0.13.8 (DRAFT, not frozen)
 
 Instrument: **MNQ** · Chart: **5-min**, context **15-min** · Session traded: **09:30–11:30 ET** · Account: **MFFU Pro 50K**
 
@@ -98,7 +98,6 @@ Backtest model: EOD trailing floor without the lock (stricter), intraday breach 
 | Validation trades | ≥ **75** |
 | Validation net expectancy (base costs) | > 0R |
 | In-sample net expectancy | > 0R |
-| Without the top 2 trades | ≥ −0.05R |
 | At 2-tick slippage | ≥ −0.05R |
 | MC pass rate, normal sizing | ≥ random baseline + 5 points |
 

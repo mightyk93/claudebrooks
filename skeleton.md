@@ -50,6 +50,6 @@ brooks-bot/
 | **P7 Paper alerts** | Live alerts to phone, Claude critique attached, manual sim trades 4–6 weeks | Live stats within backtest range |
 
 ## Go / no-go gates (rules v0.13, `docs/backtest.md` §6)
-**Validation gate** (before the freeze): ≥ 75 validation trades; net expectancy > 0R on validation and in-sample; ≥ −0.05R without the top 2 trades and at 2-tick slippage; MC pass rate (normal sizing) ≥ random baseline + 5 points.
+**Validation gate** (before the freeze): ≥ 75 validation trades; net expectancy > 0R on validation and in-sample; ≥ −0.05R at 2-tick slippage (the without-top-2 check was removed in v0.13.8; still reported); MC pass rate (normal sizing) ≥ random baseline + 5 points.
 
 **Holdout gate** (automatic after the freeze): ≥ 30 trades; net expectancy > 0R; MC pass ≥ baseline + 5 points; max drawdown < $2,000 at normal sizing. **Pass → start the MFFU Pro 50K evaluation** (normal sizing, max 3 MNQ; a human places every order).
