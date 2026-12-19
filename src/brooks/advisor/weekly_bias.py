@@ -225,6 +225,12 @@ def format_text(r: Result, now: datetime) -> str:
          "  Components:"]
     for c in r.parts["components"]:
         L.append(f"    {c['score']:+.2f} × {c['weight']:.2f}  {c['name']}")
+    v = r.parts.get("vix")
+    if v:
+        L.append(f"  VIX         {v['close']:.2f} ({v['date']}) vs 20d MA {v['ma']:.2f} ({v['vs_ma']:+.0%}) "
+                 f"{v['state']} -> {r.parts['vix_confirmation']}")
+    elif "vix" in r.parts:
+        L.append("  VIX         no data -> NO_DATA")
     L += [f"  Note: {n}" for n in r.notes]
     return "\n".join(L)
 
@@ -288,6 +294,12 @@ def main(argv: list[str] | None = None) -> int:
             print(f"news fetch failed ({type(e).__name__}: {str(e)[:140]}); continuing without news", file=sys.stderr)
             news_err = str(e)[:90]
     r = compute(doc, news, now, bp)
+    from brooks.advisor import vix as vixm
+    vs = vixm.vix_state(vixm.load(offline=a.offline), now, bp["vix"])
+    r.parts["vix"] = vs
+    r.parts["vix_confirmation"] = vixm.confirm(r.label, vs and vs["state"])
+    if r.parts["vix_confirmation"] == "CONFLICT":
+        r.risk_multiplier = min(r.risk_multiplier, bp["vix"]["conflict_multiplier_cap"])
     if news_err:
         r.notes = [f"news: left out ({news_err})" if n.startswith("news:") else n for n in r.notes]
     if a.log:

@@ -2,7 +2,7 @@
 
 A repeatable workflow for computing **weekly directional bias and confidence (`0–100%`)** for Micro E-mini Nasdaq-100 (**MNQ**) futures using US macro catalysts, rate expectations, and tech-weighted news sentiment—without relying on Finviz.
 
-> **Status in this repo (rules v0.13.1): advisory only.** The tool prints bias, confidence and a risk multiplier, but `params.yaml → bias.use_in_sizing: false`: sizing (`src/brooks/risk/`) and the filters ignore it until a rule change is approved and the filter is backtested on the strategy's own trades. The multiplier can only reduce size (1.0x / 0.5x / 0x), never increase it. Code: `src/brooks/advisor/weekly_bias.py`. Weights: `rules/params.yaml → bias`.
+> **Status in this repo (rules v0.13.2): advisory only.** The tool prints bias, confidence and a risk multiplier, but `params.yaml → bias.use_in_sizing: false`: sizing (`src/brooks/risk/`) and the filters ignore it until a rule change is approved and the filter is backtested on the strategy's own trades. The multiplier can only reduce size (1.0x / 0.5x / 0x), never increase it. Code: `src/brooks/advisor/weekly_bias.py`. Weights: `rules/params.yaml → bias`.
 
 ---
 
@@ -131,3 +131,18 @@ In a Claude cloud session the host `www.alphavantage.co` must also be allowed by
 - A hot CPI can be counted three times (catalyst, rates, headlines), and the agreement term then rewards that overlap. Treat `HIGH` with care.
 - Strong NFP can be bullish or bearish depending on the rate regime; keyword polarity is a simplification.
 - To use it as a filter it must be logged **before** each week/session (`--log`) and tested walk-forward on the strategy's own trades: no filter vs blackout only vs blackout + direction.
+
+---
+
+## 8. VIX confirmation (rules v0.13.2, `src/brooks/advisor/vix.py`)
+
+Printed on every run (`VIX … -> CONFIRMED / CONFLICT / UNCONFIRMED / NO_DATA`). Not a weighted component, so it does not double-count the rates and news inputs.
+
+- **Data:** daily VIX close (`VIXCLS`) from ALFRED (alfred.stlouisfed.org), the archive of values as published. Only closes dated **before** today's New York date are used. Cached in `data/raw/vixcls_alfred.csv` (gitignored); `--offline` uses the cache.
+- **State** (`params.yaml → bias.vix`, all *G*):
+  - `RISK_OFF`: close ≥ 25, or close ≥ 20-day average × 1.15
+  - `RISK_ON`: close < 20 and close ≤ 20-day average × 0.95
+  - `NEUTRAL`: otherwise
+- **Confirmation:** BULLISH + RISK_ON or BEARISH + RISK_OFF = `CONFIRMED`; BULLISH + RISK_OFF or BEARISH + RISK_ON = `CONFLICT`; otherwise `UNCONFIRMED`.
+- **Effect (advisory):** `CONFLICT` caps the risk multiplier at 0.5x. Nothing raises it. Sizing still ignores the multiplier (`use_in_sizing: false`).
+- Untested: the thresholds are guesses until a walk-forward test on the strategy's own trades.

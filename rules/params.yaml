@@ -1,6 +1,6 @@
 # params.yaml — all thresholds. Mirrors rules/rulebook.md. Do not edit without an approved CHANGELOG entry.
 # Tags: B = Brooks-stated, C = community proxy, G = my guess, MFFU = prop-firm rule (help centre, checked 2026-12-16), U = user
-version: "0.13.1"
+version: "0.13.2"
 frozen: false                 # set ONLY by `python -m brooks.freeze` (user-triggered, after the validation gate passes)
 
 instrument:
@@ -84,6 +84,13 @@ bias:                         # v0.13.1 (U): MNQ weekly bias + confidence, docs/
   default_event_risk: 0.3     # U (0.2-0.5 on unprinted Tier-1)
   bands: {high: 70, moderate: 40}                          # U
   risk_multiplier: {high: 1.0, moderate: 0.5, low: 0.0}    # U (advisory)
+  vix:                        # v0.13.2 (U): VIX confirmation of the bias label (ALFRED VIXCLS, prior closes only). Advisory
+    ma_days: 20               # G
+    risk_off_level: 25        # G: close >= 25 -> RISK_OFF
+    spike: 0.15               # G: close >= 20-day MA x 1.15 -> RISK_OFF
+    risk_on_level: 20         # G: close < 20 and ...
+    calm: -0.05               # G: ... close <= MA x 0.95 -> RISK_ON
+    conflict_multiplier_cap: 0.5   # G: CONFLICT caps the advisory multiplier (never raises it)
 filters:
   window_start_et: "09:30"
   window_end_et: "11:30"
