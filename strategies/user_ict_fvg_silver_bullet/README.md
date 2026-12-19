@@ -49,3 +49,25 @@ Base breakdown: exits stop 42 · chop 41 · BE 10 · target 9 · flat 5. AM −$
 By year: 2025 −1,064 · 2026H1 −965. The PM-only gain is 29 trades after a negative PM in-sample: not evidence.
 
 **Verdict:** no edge. Every variant is negative; checkpoint (win ≥ 45%, PF ≥ 1.5, avg > $40) not met on either split. Holdout untouched.
+
+## v2: ICT Silver Bullet NY with user SL management (2026-12-19)
+`python strategies/user_ict_fvg_silver_bullet/backtest_v2.py [in_sample|validation]` (config hash 8f5d26bb88). Rules in the script docstring:
+windows 09:30–11:30 and 13:05–15:00 (sweep→fill all inside, no grace); limit 8 pts beyond the MSS level (below for longs, above for shorts); stop 2 pts beyond the sweep extreme;
+target 2R; no BE, no chop exit; one SL move to 2 pts beyond the first new FVG after a new MSS and a close beyond that FVG (may loosen); time exit 11:30 / 15:00.
+
+| split | variant | trades | win | $/trade | total | PF | max DD |
+|---|---|---|---|---|---|---|---|
+| in-sample | **Base v2** | 145 | 37% | −24.4 | −$3,541 | 0.70 | −$4,074 |
+| in-sample | PM to 15:30 | 166 | 35% | −25.5 | −$4,234 | 0.67 | −$4,535 |
+| in-sample | no SL move | 145 | 37% | −26.2 | −$3,803 | 0.69 | −$4,335 |
+| in-sample | 2-tick slip | 145 | 37% | −25.3 | −$3,661 | 0.69 | −$4,171 |
+| validation | **Base v2** | 71 | 48% | +25.4 | +$1,807 | 1.40 | −$715 |
+| validation | PM to 15:30 | 79 | 51% | +32.7 | +$2,583 | 1.54 | −$763 |
+| validation | no SL move | 71 | 46% | +29.3 | +$2,083 | 1.44 | −$849 |
+| validation | 2-tick slip | 71 | 48% | +24.9 | +$1,767 | 1.38 | −$726 |
+
+In-sample: AM −$3,412 (114, 34% win), PM −$129 (31); every year negative. Validation: AM −$488 (49), PM +$2,295 (22, 68% win).
+SL moved in 19 / 8 trades; effect ≈ ±$270 (noise). Touch fills = 1-tick-through results (4 ticks through: validation +$1,523).
+
+**Verdict:** checkpoint (win ≥ 45%, PF ≥ 1.5, avg > $40) not met on either split. Validation is positive but in-sample is negative in all four years,
+so the validation gain is not evidence of edge (mostly 22 PM trades). Holdout untouched. Decision on the rulebook is the user's.
