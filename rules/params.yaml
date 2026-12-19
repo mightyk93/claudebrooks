@@ -1,6 +1,6 @@
 # params.yaml — all thresholds. Mirrors rules/rulebook.md. Do not edit without an approved CHANGELOG entry.
 # Tags: B = Brooks-stated, C = community proxy, G = my guess, MFFU = prop-firm rule (help centre, checked 2026-12-16), U = user
-version: "0.13.3"
+version: "0.13.4"
 frozen: false                 # set ONLY by `python -m brooks.freeze` (user-triggered, after the validation gate passes)
 
 instrument:
@@ -61,7 +61,7 @@ orders:
 sizing:                       # normal sizing (every strategy, evaluation and funded)
   max_risk_all_in: 150        # v0.13 (U): $ per trade incl. slippage + commission
   survive_losses: 12          # v0.13 (U): risk <= distance to floor / 12, so 12 straight losses never breach the floor
-  loss_streak_halve: 3        # G: halve after 3 consecutive losses (normal sizing only)
+  loss_streak_halve: 3        # G: halve after 3 consecutive losses (normal sizing only); v0.13.4 (U): setups skipped at 0 contracts count with their 1-contract result
   slippage_pts: 0.5
   max_contracts: 3            # v0.13 (U, MFFU Pro sim-funded cap = 3 micros)
 

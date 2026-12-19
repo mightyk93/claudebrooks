@@ -4,6 +4,7 @@ Normal sizing (every strategy, evaluation and funded):
   all-in risk budget = min(max_risk_all_in, distance to floor / survive_losses), halved after
   loss_streak_halve straight losses; contracts = floor(budget / all-in loss per contract),
   capped at sizing.max_contracts (3). All-in loss per contract = (stop + slippage) x $/pt + commission.
+  A setup skipped at 0 contracts still updates the loss streak with its 1-contract result (v0.13.4).
 
 Recovery martingale (evaluation backtest only, rulebook §5b):
   next size = smallest n whose win at target repays the open deficit plus one 1-contract win,
@@ -67,6 +68,12 @@ class Sizer:
         if self.mode == "recovery":
             return recovery_contracts(self.p, self.deficit, stop_pts, dist_to_floor)
         return contracts(self.p, risk_budget(self.p, self.consec, dist_to_floor), stop_pts)
+
+    def shadow(self, pnl_usd_1c: float) -> None:
+        """v0.13.4: a setup skipped at 0 contracts still counts for the loss streak (normal sizing), using its
+        1-contract result. Without this a halved budget that sizes 0 could never see a win and stayed halved."""
+        if self.mode == "normal":
+            self.consec = self.consec + 1 if pnl_usd_1c < 0 else 0
 
     def update(self, pnl_usd: float) -> None:
         self.consec = self.consec + 1 if pnl_usd < 0 else 0

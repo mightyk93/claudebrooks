@@ -44,3 +44,18 @@ def test_recovery_respects_floor_and_resets(params):
     assert recovery_contracts(params, 5000, 20.0, 60) == 0       # cannot afford one loss -> skip
     s = Sizer(params, "recovery"); s.update(-500); s.update(+600)
     assert s.deficit == 0 and s.size(20.0, 2000) == 1
+
+
+def test_skipped_setup_resets_halving(params):
+    from brooks.risk.sizing import Sizer
+    z = Sizer(params)
+    for _ in range(3):
+        z.update(-100.0)
+    assert z.size(60.0, 2000) == 0          # halved $75 budget cannot afford a 60-pt stop
+    z.shadow(+300.0)                         # the skipped setup would have won
+    assert z.size(60.0, 2000) == 1           # back to the full $150 budget
+    z2 = Sizer(params)
+    for _ in range(3):
+        z2.update(-100.0)
+    z2.shadow(-120.0)
+    assert z2.size(60.0, 2000) == 0          # a would-be loss keeps it halved

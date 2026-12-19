@@ -41,6 +41,7 @@ def simulate_eval(trades: list[Trade], p: dict, max_days: int | None = None, mod
                 break
             n = min(sizer.size(t.risk_pts, bal - floor), cap)
             if n == 0:
+                sizer.shadow(t.pnl_pts * pv - comm)
                 continue
             if bal - n * t.mae_pts * pv <= floor:  # intraday breach
                 return {"status": "fail", "day": d + 1, "balance": floor}

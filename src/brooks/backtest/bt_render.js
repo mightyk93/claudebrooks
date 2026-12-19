@@ -189,8 +189,8 @@
     const grid = el('div', { class: 'bt-grid' }, sec);
     bars(grid, 'Monthly net R', 'Blue = up month, orange = down month', s.monthly.map(m => ({ label: m.month.slice(2), value: m.net_R, lines: [f2(m.net_R) + ' R', `${m.month} · ${m.n} trades · ${pct(m.win_rate)} wins · ${usd(m.usd)}`] })));
     line(grid, 'Equity curve (cumulative net R)', 'Per trade, net of costs', s.charts.equity, { color: POS, reg: s.charts.equity_reg, n: s.charts.n });
-    line(grid, 'Drawdown (R below the running peak)', 'Underwater curve', s.charts.drawdown, { color: NEG, area: true, n: s.charts.n });
-    hist(grid, 'R distribution with normal curve', 'Net R per trade, 0.25R bins', s.charts.r_hist, { normal: true });
+    { const dd = s.charts.drawdown || [], n = s.charts.n || dd.length;
+      bars(grid, 'Drawdown (R below the running peak)', 'One bar per trade (x = trade number)', dd.map((v, i) => { const t = dd.length > 1 ? 1 + Math.round(i * (n - 1) / (dd.length - 1)) : 1; return { label: String(t), value: v, lines: [`trade ${t}`, `${f2(v)} R below the peak`] }; })); }
     scatter(grid, 'R vs time in trade', 'Each dot is a trade (entry to exit)', s.charts.scatter, s.charts.scatter_reg);
     hist(grid, 'Time in trade (minutes)', 'Entry fill to exit', s.charts.hold_hist, { fx: v => Math.round(v) });
     const sl = s.slices || {};

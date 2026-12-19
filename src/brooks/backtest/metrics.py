@@ -50,7 +50,7 @@ def dollars(trades, p: dict, mode: str = "normal") -> tuple[list[float], list[in
         if n and bal - n * t.mae_pts * pv <= floor:
             pnl = floor - bal          # intraday breach at the floor
         bal += pnl
-        sizer.update(pnl) if n else None
+        sizer.update(pnl) if n else sizer.shadow(t.pnl_pts * pv - comm)
         usd.append(float(pnl)); ns.append(int(n))
         if bal <= floor:
             breaches += 1

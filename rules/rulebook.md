@@ -1,4 +1,4 @@
-# rulebook.md — MNQ Intraday Rules v0.13.3 (DRAFT, not frozen)
+# rulebook.md — MNQ Intraday Rules v0.13.4 (DRAFT, not frozen)
 
 Instrument: **MNQ** · Chart: **5-min**, context **15-min** · Session traded: **09:30–11:30 ET** · Account: **MFFU Pro 50K**
 
@@ -55,7 +55,7 @@ No trading strategy is active. A new strategy is added as a detector + a params 
 ## 5. Sizing — normal (deterministic, `src/brooks/risk/sizing.py`)
 - All-in loss per contract = (stop pts + 0.5 pt slippage) × $2 + $1.20 commission.
 - Risk budget = min(**$150**, distance to floor ÷ **12**), so 12 straight losses never breach the floor (12 × $150 = $1,800 < $2,000). [U]
-- After 3 consecutive losses: halve the budget until a winner. [G]
+- After 3 consecutive losses: halve the budget until a winner. A setup skipped at 0 contracts counts with its 1-contract result, so a would-be winner ends the halving (v0.13.4). [G]/[U]
 - Contracts = floor(budget ÷ all-in loss per contract), **1–3 MNQ** (MFFU sim-funded cap = 3 micros); skip if 1 contract exceeds the budget. [U]/[MFFU]
 
 ## 5b. Recovery martingale — evaluation backtest only (`martingale` in params.yaml)
