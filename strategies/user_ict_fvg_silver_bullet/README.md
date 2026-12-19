@@ -1,6 +1,6 @@
 # User ICT · FVG Silver Bullet (MNQ 5m)
 
-**Status:** Rejected; negative in-sample (2021–2024) and on validation (2025–2026H1).
+**Status:** Rejected (v1 and v2, removed from the cockpit 2026-12-19); negative in-sample (2021–2024) and on validation (2025–2026H1).
 
 Source: the user's saved ICT strategy (cockpit `lists/rules/mine`). Same rules as the cockpit engine (`ictRun`)
 and `tradingview/ict_fvg_silver_bullet.pine`.
