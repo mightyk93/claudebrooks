@@ -220,7 +220,12 @@
     for (const [n, cand] of Object.entries(gte.candidates || {})) {
       el('div', { class: 'bt-sub' }, c, `${n}: ${cand.passed ? 'PASS' : 'fail'}`);
       const ul = el('ul', {}, c);
-      cand.checks.forEach(k => el('li', { class: k.ok ? 'ok' : 'no' }, ul, `${k.ok ? '✓' : '✗'} ${k.check}: ${typeof k.value === 'number' ? k.value.toFixed(3) : k.value} ${k.op} ${k.threshold}`));
+      cand.checks.forEach(k => el('li', { class: k.waived ? '' : k.ok ? 'ok' : 'no' }, ul, `${k.waived ? '–' : k.ok ? '✓' : '✗'} ${k.check}: ${typeof k.value === 'number' ? k.value.toFixed(3) : k.value} ${k.op} ${k.threshold}`));
+      if (cand.top_sizes && cand.top_sizes.length) {
+        el('div', { class: 'bt-sub' }, c, 'Top 3 fixed sizes for the MC check (pass rate over the random baseline at the same size). You choose one:');
+        const ul2 = el('ul', {}, c);
+        cand.top_sizes.forEach(r => el('li', { class: r.over_baseline >= 0.05 ? 'ok' : 'no' }, ul2, `${r.mnq} MNQ: pass ${pct(r.pass)} vs baseline ${pct(r.baseline_pass || 0)} (${r.over_baseline >= 0 ? '+' : ''}${pct(r.over_baseline)}) · fail ${pct(r.fail)} · median days to pass ${r.median_days_to_pass == null ? '–' : Math.round(r.median_days_to_pass)}`));
+      }
     }
   }
   g.btRender = function (root, rep, splitName) {

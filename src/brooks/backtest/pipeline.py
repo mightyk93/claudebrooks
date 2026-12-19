@@ -106,28 +106,54 @@ def _check(name, value, op, thr):
     return {"check": name, "value": value, "op": op, "threshold": thr, "ok": bool(ok)}
 
 
-def _baseline_pass(split_rep: dict) -> float | None:
+def _mc_pass(s: dict, size: str = "normal") -> float | None:
+    """MC evaluation pass rate at the gate's sizing: 'normal' (project sizing) or 'fixedN' (N MNQ every trade)."""
+    if size == "normal":
+        return s.get("mc", {}).get("normal", {}).get("pass")
+    fx = s.get("mc_fixed") or {}
+    r = fx.get(int(size[5:])) or fx.get(str(int(size[5:])))
+    return None if r is None else r["pass"]
+
+
+def _baseline_pass(split_rep: dict, size: str = "normal") -> float | None:
     for s in split_rep["strategies"].values():
         if s["is_baseline"] and "mc" in s:
-            return s["mc"]["normal"]["pass"]
+            return _mc_pass(s, size)
     return None
+
+
+def size_ranking(s: dict, base: dict | None, top: int = 3) -> list[dict]:
+    """Fixed sizes ranked by MC pass rate over the random baseline at the same size (report only; the user picks)."""
+    fx, bfx = s.get("mc_fixed") or {}, (base or {}).get("mc_fixed") or {}
+    rows = []
+    for n, r in fx.items():
+        b = bfx.get(n) or bfx.get(str(n)) or bfx.get(int(n)) or {}
+        rows.append({"size": f"fixed{int(n)}", "mnq": int(n), "pass": r["pass"], "fail": r["fail"],
+                     "baseline_pass": b.get("pass"), "over_baseline": None if b.get("pass") is None else r["pass"] - b["pass"],
+                     "median_days_to_pass": r.get("median_days_to_pass")})
+    rows.sort(key=lambda x: (-(x["over_baseline"] if x["over_baseline"] is not None else -9), x["mnq"]))
+    return rows[:top]
 
 
 def gate(kind: str, reps: dict, p: dict) -> dict:
     """kind 'validation' uses reps['in_sample'] + reps['validation']; 'holdout' uses reps['holdout']."""
     g, main = p["gates"][kind], p["orders"].get("exit_mode", "fixed")
+    size = g.get("mc_size") or "normal"
     rep = reps[kind]
-    base_pass = _baseline_pass(rep)
-    res = {"kind": kind, "baseline_mc_pass": base_pass, "candidates": {}}
+    base_pass = _baseline_pass(rep, size)
+    base_s = next((s for s in rep["strategies"].values() if s["is_baseline"]), None)
+    res = {"kind": kind, "baseline_mc_pass": base_pass, "mc_size": size, "candidates": {}}
     for name, s in rep["strategies"].items():
         if s["is_baseline"]:
             continue
         v = s["variants"][main]
-        mcp = s.get("mc", {}).get("normal", {}).get("pass")
+        mcp = _mc_pass(s, size)
         over = None if (mcp is None or base_pass is None) else mcp - base_pass
+        mc = _check(f"MC pass - baseline ({size})", over, ">=", g["min_mc_pass_over_baseline"])
+        if g.get("mc_check_waived"):   # user-approved waiver (params + CHANGELOG): reported, not blocking
+            mc.update(check=mc["check"] + " [waived by user]", ok=True, waived=True)
         checks = [_check("trades", v["base"].get("n", 0), ">=", g["min_trades"]),
-                  _check("exp_R net", v["base"].get("exp_R"), ">", g["min_exp_r_net"]),
-                  _check("MC pass - baseline", over, ">=", g["min_mc_pass_over_baseline"])]
+                  _check("exp_R net", v["base"].get("exp_R"), ">", g["min_exp_r_net"]), mc]
         if kind == "validation":
             is_exp = reps["in_sample"]["strategies"].get(name, {}).get("variants", {}).get(main, {}).get("base", {}).get("exp_R")
             checks.append(_check("in-sample exp_R", is_exp, ">", g["min_in_sample_exp_r"]))
@@ -137,7 +163,8 @@ def gate(kind: str, reps: dict, p: dict) -> dict:
         else:
             dd = v["base"].get("max_dd_usd")
             checks.append(_check("max DD $ (abs)", None if dd is None else -dd, "<=", g["max_dd_usd"]))
-        res["candidates"][name] = {"checks": checks, "passed": all(c["ok"] for c in checks)}
+        res["candidates"][name] = {"checks": checks, "passed": all(c["ok"] for c in checks),
+                                   "top_sizes": size_ranking(s, base_s)}
     res["passed"] = [n for n, c in res["candidates"].items() if c["passed"]]
     res["status"] = "no_candidate" if not res["candidates"] else ("pass" if res["passed"] else "fail")
     return res
@@ -215,4 +242,10 @@ def gate_text(g: dict) -> str:
         for k in c["checks"]:
             v = k["value"]
             lines.append(f"    {'ok ' if k['ok'] else 'NO '} {k['check']}: {v if not isinstance(v, float) else round(v, 4)} {k['op']} {k['threshold']}")
+        if c.get("top_sizes"):
+            lines.append("    top fixed sizes (MC pass - baseline at the same size; you choose gates.*.mc_size):")
+            for r in c["top_sizes"]:
+                ob = r["over_baseline"]
+                lines.append(f"      {r['mnq']:>2} MNQ: pass {r['pass']:.1%} vs baseline {r['baseline_pass'] or 0:.1%} "
+                             f"(+{ob:.1%}) · fail {r['fail']:.1%} · median days to pass {r['median_days_to_pass']}" if ob is not None else f"      {r['mnq']} MNQ: pass {r['pass']:.1%}")
     return "\n".join(lines)

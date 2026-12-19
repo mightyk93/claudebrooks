@@ -56,7 +56,7 @@ Code: `src/brooks/backtest/` (simulator, metrics, pipeline, report), `src/brooks
 | Validation net expectancy | > 0R |
 | In-sample net expectancy | > 0R |
 | Net expectancy at 2-tick slippage | ≥ −0.05R |
-| MC pass rate (normal sizing) | ≥ random baseline + 5 points |
+| MC pass rate at `mc_size` (normal or a user-chosen fixed N MNQ) | ≥ random baseline at the same sizing + 5 points; waivable only on user approval (`mc_check_waived`) |
 
 The random baseline itself scored +0.17R on validation (100 trades) but −0.01R in-sample and ~0% MC pass: the in-sample and Monte Carlo checks are what stop luck from passing.
 
@@ -70,7 +70,7 @@ Runs right after the freeze on 2026-07-01 → last date available, prints the mo
 |---|---|
 | Trades | ≥ 30 |
 | Net expectancy | > 0R |
-| MC pass rate (normal sizing) | ≥ random baseline + 5 points |
+| MC pass rate at `mc_size` (normal or a user-chosen fixed N MNQ) | ≥ random baseline at the same sizing + 5 points; waivable only on user approval (`mc_check_waived`) |
 | Max drawdown at normal sizing | < $2,000 |
 
 **Pass → start the MFFU Pro 50K evaluation** at normal sizing (max 3 MNQ). A human places every order.

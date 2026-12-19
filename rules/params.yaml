@@ -1,6 +1,6 @@
 # params.yaml — all thresholds. Mirrors rules/rulebook.md. Do not edit without an approved CHANGELOG entry.
 # Tags: B = Brooks-stated, C = community proxy, G = my guess, MFFU = prop-firm rule (help centre, checked 2026-12-16), U = user
-version: "0.13.8"
+version: "0.13.9"
 frozen: false                 # set ONLY by `python -m brooks.freeze` (user-triggered, after the validation gate passes)
 
 instrument:
@@ -145,11 +145,15 @@ gates:                        # v0.13 (U): weaker validation gate; holdout runs 
     min_in_sample_exp_r: 0.0    # in-sample also > 0
     min_exp_r_drop_top2: null   # v0.13.8 (U): check removed; still reported
     min_exp_r_stress: -0.05     # at stress_slippage_ticks
-    min_mc_pass_over_baseline: 0.05   # MC pass rate (normal sizing) >= random baseline + 5 points
+    min_mc_pass_over_baseline: 0.05   # MC pass rate >= random baseline (same sizing) + 5 points
+    mc_size: normal             # v0.13.9 (U): sizing the MC check is judged at: normal | fixedN (N MNQ); user picks N from the report's top 3
+    mc_check_waived: false      # v0.13.9 (U): true only on user approval: MC check still reported, no longer blocks
   holdout:                      # pass -> alert the user to start the MFFU Pro 50K evaluation
     min_trades: 30
     min_exp_r_net: 0.0
     min_mc_pass_over_baseline: 0.05
+    mc_size: normal             # v0.13.9 (U): should match gates.validation.mc_size
+    mc_check_waived: false      # v0.13.9 (U): true only on user approval
     max_dd_usd: 2000            # at normal sizing
 
 data_split:
