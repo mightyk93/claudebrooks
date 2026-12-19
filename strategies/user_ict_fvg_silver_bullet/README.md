@@ -81,3 +81,13 @@ so the validation gain is not evidence of edge (mostly 22 PM trades). Holdout un
 | validation | 126 | 49 | 39% | −0.10 | 0.83 | −$329 | −$564 |
 
 Validation gate: **fail** on all six checks (49 < 75 trades, exp R ≤ 0 on both splits, MC no better than the random baseline).
+
+### v2 AM variants (2026-12-19)
+| variant | split | trades | win | exp R net | PF | $ total |
+|---|---|---|---|---|---|---|
+| A: max 4/day, no stop after a win | in-sample | 114 | 34% | −0.15 | 0.72 | −$943 |
+| A | validation | 49 | 39% | −0.10 | 0.83 | −$329 |
+| B: shorts 1R target | in-sample | 103 | 35% | −0.16 | 0.70 | −$513 |
+| B | validation | 45 | 42% | −0.05 | 0.91 | −$383 |
+
+A is identical to the base: no day ever produced another setup after a win or a 2nd trade within the cap. B: gate fail on all checks.

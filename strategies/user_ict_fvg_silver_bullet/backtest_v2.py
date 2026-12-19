@@ -34,7 +34,10 @@ from brooks.data.loader import load_ohlcv  # noqa: E402
 
 BASE = dict(risk=200.0, maxq=3, min_fvg=4.0, disp=1.5, pad=2.0, rr=2.0, cancel_min=15,
             max_trades=2, day_loss=400.0, through_ticks=1, slip_ticks=1, pools="pools+rth",
-            entry_off=8.0, sl_pad=2.0, manage=True, am=(570, 690), pm=(0, 0), pm_exit=900, am_exit=690)
+            entry_off=8.0, sl_pad=2.0, manage=True, am=(570, 690), pm=(0, 0), pm_exit=900, am_exit=690,
+            stop_after_win=True, rr_short=None)
+VAR_A = dict(max_trades=4, stop_after_win=False)   # user variant (a), 2026-12-19
+VAR_B = dict(rr_short=1.0)                          # user variant (b): shorts target 1R
 PM_ON = dict(pm=(785, 900), pm_exit=900)   # v2 as first run (13:05-15:00); removed 2026-12-19 by the user
 COUNT = Counter()
 
@@ -114,7 +117,7 @@ def run(m1, m5, m15, news_ts, P):
             busy_until = None
             win = (a0 <= m < a1) or (p0 <= m < p1)
             wend = a1 if m < a1 + 1 and m >= a0 else p1          # end of the window this bar is in
-            can = trades_d < P["max_trades"] and wins < 1 and loss_run < 2 and pnl > -P["day_loss"]
+            can = trades_d < P["max_trades"] and (wins < 1 or not P["stop_after_win"]) and loss_run < 2 and pnl > -P["day_loss"]
             disp = not np.isnan(avgb[i]) and body[i] >= P["disp"] * avgb[i]
             if st == 0:
                 if win and can and (hit_hi or hit_lo):
@@ -179,7 +182,7 @@ def run(m1, m5, m15, news_ts, P):
 
 def sim_trade(g1, X, t0, dirn, e, sp, risk, n, nws, P, wend):
     thr, slip = P["through_ticks"] * TICK, P["slip_ticks"] * TICK
-    tgt = e + dirn * P["rr"] * risk
+    tgt = e + dirn * (P["rr_short"] if dirn < 0 and P["rr_short"] else P["rr"]) * risk
     day0 = t0.normalize()
     w_t = day0 + pd.Timedelta(minutes=wend)
     cancel_t = min(t0 + pd.Timedelta(minutes=P["cancel_min"]), w_t)
