@@ -1,6 +1,6 @@
 # params.yaml — all thresholds. Mirrors rules/rulebook.md. Do not edit without an approved CHANGELOG entry.
 # Tags: B = Brooks-stated, C = community proxy, G = my guess, MFFU = prop-firm rule (help centre, checked 2026-12-16), U = user
-version: "0.13.2"
+version: "0.13.3"
 frozen: false                 # set ONLY by `python -m brooks.freeze` (user-triggered, after the validation gate passes)
 
 instrument:
@@ -34,6 +34,17 @@ random_baseline:              # TEST strategy: proves the pipeline + gives the n
   signal_prob: 0.04           # chance a closed 5m bar becomes a signal (before filters)
   min_range_ticks: 4          # skip doji-size signal bars
   seed: 7
+
+orb30:                        # v0.13.3 CANDIDATE: 30m opening-range breakout 1:3 (user-approved backtest 2026-12-19). NOT LIVE; needs the validation gate.
+  enabled: true
+  allow_unclear: true         # U/G: the Brooks regime filter is not part of this strategy
+  max_stop_atr: null          # no ATR cap; the $ cap below decides (U: <= $150 at 1 MNQ)
+  range_start_et: "09:30"     # U: DHH/DLL range
+  range_end_et: "10:00"       # U
+  signal_end_et: "11:30"      # G: first 5m close beyond the range on bars closing 10:05-11:30
+  trend_filter_sma: true      # G: long only above the 15m SMA(14) of (open+close)/2, short only below
+  sma_len: 14                 # U (cockpit SMA)
+  max_risk_usd_1mnq: 150      # U: skip the day if 1 MNQ risks more (stop at range midpoint + slippage + commission)
 
 orders:
   entry_offset_ticks: 1       # B

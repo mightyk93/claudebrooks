@@ -42,7 +42,8 @@ def test_run_split_and_report(small_params):
     assert "hold_min_avg" in s["variants"]["fixed"]["base"] and s["monthly"]
     rep = {"meta": pl._meta(small_params, "in_sample"), "splits": {"in_sample": r}}
     rep["gate"] = pl.gate("validation", {"in_sample": r, "validation": r}, small_params)
-    assert rep["gate"]["status"] == "no_candidate"          # the baseline is never a candidate
+    assert "RANDOM_BASELINE" not in rep["gate"]["candidates"]   # the baseline is never a candidate
+    assert rep["gate"]["status"] in ("no_candidate", "pass", "fail")
     assert "btRender" in render_html(rep)
 
 

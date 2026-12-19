@@ -39,7 +39,8 @@ def apply_filters(setups: list[Setup], f: pd.DataFrame, p: dict,
         exempt = p.get(SETUP_BLOCKS.get(s.setup, ""), {}).get("allow_unclear", False)
         if s.regime == "unclear" and not fl["trade_unclear_context"] and not exempt:
             reject("unclear_context"); continue
-        if s.risk_pts > od["max_stop_atr"] * s.atr:
+        msa = p.get(SETUP_BLOCKS.get(s.setup, ""), {}).get("max_stop_atr", od["max_stop_atr"])   # strategy may override (null = no ATR cap)
+        if msa is not None and s.risk_pts > msa * s.atr:
             reject("stop_too_wide"); continue
         if close_et.date() in open_skip_dates and close_et.time() == (pd.Timestamp("09:35").time()):
             reject("cpi_nfp_open_bar"); continue
