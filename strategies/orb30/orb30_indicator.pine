@@ -1,0 +1,152 @@
+//@version=5
+// ORB30 1:3 for MNQ, 5-minute chart. From the MNQ Cockpit (rules v0.13.3; History: partial pass, 2026-12-19).
+// Backtest: in-sample +0.03R/trade (491), validation +0.004R (95), holdout 7 trades with 0 reaching 3R.
+// INDICATOR ONLY: draws levels and fires alerts on closed bars. It places no orders. You manage entry and exit.
+//
+// Rules (same as src/brooks/detectors/orb30.py):
+//   Range   09:30-10:00 ET high (DHH) and low (DLL), six 5m bars.
+//   Signal  FIRST 5m close beyond the range on bars closing 10:05-11:30 ET (above DHH = long, below DLL = short).
+//           Only the first breakout of the day counts: if it fails a filter, there is no trade that day.
+//   Trend   long only above, short only below the 15m SMA(14) of (open+close)/2 (RTH 15m bars, built here from 5m bars).
+//   Risk    stop at the range midpoint; skip if 1 MNQ risks more than $150 incl. slippage + commission.
+//   Exits   target 3R; after 60 min: stop to entry if in profit, else exit at entry if price comes back; time stop 15:45 ET.
+indicator("ORB30 1:3 (MNQ 5m)", overlay=true, max_lines_count=500, max_labels_count=500, max_boxes_count=100)
+
+sigEndHHMM = input.int(1130, "Last signal close (HHMM ET)")
+useSma     = input.bool(true, "15m SMA trend filter")
+smaLen     = input.int(14, "15m SMA length, (open+close)/2", minval=1)
+showSma    = input.bool(true, "Plot the 15m SMA")
+tgtR       = input.float(3.0, "Target (R)", minval=0.5, step=0.5)
+beMin      = input.int(60, "Stop to entry after (minutes, 0 = off)", minval=0)
+maxRisk    = input.float(150, "Skip if 1 MNQ risks more than ($, incl. costs)")
+slipPts    = input.float(0.25, "Slippage (points)")
+commRt     = input.float(1.20, "Commission ($ round turn)")
+timeStopHM = input.int(1545, "Time stop (HHMM ET)")
+ptVal      = input.float(2.0, "Point value ($ per point, MNQ = 2)")
+
+if timeframe.period != "5"
+    runtime.error("ORB30: use a 5-minute chart")
+
+tz = "America/New_York"
+hm(x) => math.floor(x / 100) * 60 + x % 100
+t      = hour(time, tz) * 60 + minute(time, tz)   // bar open, ET minutes
+tc     = t + 5                                     // bar close, ET minutes
+rth    = t >= 570 and t < 960
+sigEnd = hm(sigEndHHMM)
+tStop  = hm(timeStopHM)
+
+// ---- 15m SMA of (open+close)/2 from RTH 5m bars; a bucket counts once its last 5m bar has closed
+var float bO = na
+var mids = array.new_float()
+var float sma15 = na
+if rth
+    if t % 15 == 0
+        bO := open
+    if tc % 15 == 0 and not na(bO)
+        array.push(mids, (bO + close) / 2)
+        if array.size(mids) > smaLen
+            array.shift(mids)
+        sma15 := array.size(mids) == smaLen ? array.avg(mids) : na
+        bO := na
+plot(showSma ? sma15 : na, "15m SMA", color=color.new(#B388FF, 0), linewidth=2, style=plot.style_stepline)
+
+// ---- opening range
+var float orH = na
+var float orL = na
+var int   orN = 0
+var int   orB = na
+var bool  seen = false
+var line  lnH = na
+var line  lnL = na
+if t == 570
+    orH := high
+    orL := low
+    orN := 1
+    orB := bar_index
+    seen := false
+else if t > 570 and t < 600 and orN > 0
+    orH := math.max(orH, high)
+    orL := math.min(orL, low)
+    orN += 1
+rangeOk = orN == 6
+if t == 595 and rangeOk
+    lnH := line.new(orB, orH, bar_index, orH, color=#22C55E, width=2)
+    lnL := line.new(orB, orL, bar_index, orL, color=#F23645, width=2)
+    label.new(orB, orH, "DHH " + str.tostring(orH, format.mintick), style=label.style_none, textcolor=#22C55E, yloc=yloc.price)
+    label.new(orB, orL, "DLL " + str.tostring(orL, format.mintick), style=label.style_none, textcolor=#F23645, yloc=yloc.price)
+if rth and t > 595 and not na(lnH)
+    line.set_x2(lnH, bar_index)
+    line.set_x2(lnL, bar_index)
+
+// ---- trade state (for drawing and alerts only)
+var int   dir   = 0
+var float entry = na
+var float stp   = na
+var float tgt   = na
+var int   eBar  = na
+var int   eTime = na
+var bool  beDone = false
+var line  lE = na
+var line  lS = na
+var line  lT = na
+
+endTrade(string why, float px) =>
+    label.new(bar_index, px, "ORB30 exit: " + why, style=label.style_label_left, color=color.new(color.gray, 20), textcolor=color.white, size=size.small)
+    alert("ORB30: " + why + " at " + str.tostring(px, format.mintick), alert.freq_once_per_bar_close)
+
+// manage an open trade on each later bar (closed-bar view; stop is assumed first if both are touched)
+if dir != 0 and bar_index > eBar
+    line.set_x2(lE, bar_index)
+    line.set_x2(lS, bar_index)
+    line.set_x2(lT, bar_index)
+    if beMin > 0 and not beDone and (time - eTime) >= beMin * 60000
+        beDone := true
+        if dir * (open - entry) > 0
+            stp := entry
+            lS := line.new(bar_index, stp, bar_index, stp, color=color.red, width=2, style=line.style_dashed)
+            label.new(bar_index, stp, str.tostring(beMin) + " min: stop to entry", style=label.style_label_left, color=color.new(color.orange, 10), textcolor=color.black, size=size.small)
+            alert("ORB30: " + str.tostring(beMin) + " min, move the stop to entry", alert.freq_once_per_bar_close)
+        else
+            tgt := entry
+            lT := line.new(bar_index, tgt, bar_index, tgt, color=color.lime, width=2, style=line.style_dashed)
+            label.new(bar_index, tgt, str.tostring(beMin) + " min: exit at entry", style=label.style_label_left, color=color.new(color.orange, 10), textcolor=color.black, size=size.small)
+            alert("ORB30: " + str.tostring(beMin) + " min, under water: exit at entry if price comes back", alert.freq_once_per_bar_close)
+    hitS = dir > 0 ? low <= stp : high >= stp
+    hitT = dir > 0 ? high >= tgt : low <= tgt
+    if hitS
+        endTrade(stp == entry ? "stop at entry" : "stop", stp)
+        dir := 0
+    else if hitT
+        endTrade(tgt == entry ? "exit at entry" : "target " + str.tostring(tgtR) + "R", tgt)
+        dir := 0
+    else if tc >= tStop or not rth
+        endTrade("time stop", close)
+        dir := 0
+
+// ---- signal: first 5m close beyond the range, closing 10:05 to sigEnd
+if rangeOk and not seen and t >= 600 and tc <= sigEnd and dir == 0
+    d = close > orH ? 1 : close < orL ? -1 : 0
+    if d != 0
+        seen := true
+        mid  = (orH + orL) / 2
+        risk = math.abs(close - mid)
+        usd  = (risk + slipPts) * ptVal + commRt
+        trendOk = not useSma or (not na(sma15) and d * (close - sma15) > 0)
+        why = not trendOk ? (na(sma15) ? "no 15m SMA yet" : "against the 15m SMA") : risk <= 0 or usd > maxRisk ? "risk $" + str.tostring(usd, "#") + " > $" + str.tostring(maxRisk, "#") : ""
+        if why == ""
+            dir    := d
+            entry  := close
+            stp    := mid
+            tgt    := close + d * tgtR * risk
+            eBar   := bar_index
+            eTime  := time_close
+            beDone := false
+            lE := line.new(bar_index, entry, bar_index + 1, entry, color=color.aqua, width=2)
+            lS := line.new(bar_index, stp, bar_index + 1, stp, color=color.red, width=2)
+            lT := line.new(bar_index, tgt, bar_index + 1, tgt, color=color.lime, width=2)
+            label.new(bar_index, d > 0 ? low : high, "ORB30 " + (d > 0 ? "LONG" : "SHORT") + "\nentry " + str.tostring(entry, format.mintick) + "\nstop " + str.tostring(stp, format.mintick) + "\ntarget " + str.tostring(tgt, format.mintick) + "\n1 MNQ risk $" + str.tostring(usd, "#"), style=d > 0 ? label.style_label_up : label.style_label_down, color=d > 0 ? color.lime : color.red, textcolor=color.black, size=size.normal)
+            alert("ORB30 " + (d > 0 ? "LONG" : "SHORT") + ": entry " + str.tostring(entry, format.mintick) + ", stop " + str.tostring(stp, format.mintick) + ", target " + str.tostring(tgt, format.mintick), alert.freq_once_per_bar_close)
+        else
+            label.new(bar_index, d > 0 ? high : low, "ORB30 skipped: " + why, style=d > 0 ? label.style_label_down : label.style_label_up, color=color.new(color.gray, 30), textcolor=color.white, size=size.small)
+
+// One TradingView alert covers every message above: Condition = this indicator, "Any alert() function call".
