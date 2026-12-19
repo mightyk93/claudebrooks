@@ -65,7 +65,7 @@ td.p{color:var(--up);font-weight:600}td.n{color:var(--dn);font-weight:600}
 @media(max-width:700px){.st{grid-template-columns:minmax(0,1fr)}}
 .st b{font-size:17px}.st small{display:block;color:var(--mut);font-size:13px}
 .chip{font-size:13px;font-weight:600;padding:4px 10px;border-radius:20px;background:var(--card);border:1.5px solid var(--line);white-space:nowrap}
-.chip.live{background:var(--or);border-color:var(--or);color:#fff}.chip.bad{color:var(--dn);border-color:var(--dn)}.chip.meh{color:var(--mut)}.chip.part{color:var(--warn);border-color:var(--warn)}.mdl{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px}.mdl[hidden]{display:none}.mdb{background:var(--card,#14171c);border:1px solid var(--line);border-radius:12px;padding:18px;width:min(760px,100%);max-height:90vh;display:flex;flex-direction:column;gap:10px}.mdb h3{margin:0}.mdb pre{margin:0;overflow:auto;max-height:58vh;font:12px/1.45 var(--mono);background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:8px;padding:10px;white-space:pre}.mdb .mrb{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.sn{all:unset;cursor:pointer;color:var(--or);text-decoration:underline dotted;text-underline-offset:3px}.sn:focus-visible{outline:2px solid var(--or)}.pnb{font-size:11px;padding:2px 8px}
+.chip.live{background:var(--or);border-color:var(--or);color:#fff}.chip.bad{color:var(--dn);border-color:var(--dn)}.chip.meh{color:var(--mut)}.chip.part{color:var(--warn);border-color:var(--warn)}.mdl{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px}.mdl[hidden]{display:none}.mdb{background:var(--card,#14171c);border:1px solid var(--line);border-radius:12px;padding:18px;width:min(760px,100%);max-height:90vh;display:flex;flex-direction:column;gap:10px}.mdb h3{margin:0}.mdb pre{margin:0;overflow:auto;max-height:58vh;font:12px/1.45 var(--mono);background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:8px;padding:10px;white-space:pre}.mdb .mrb{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.sn{all:unset;cursor:pointer;color:var(--or);text-decoration:underline dotted;text-underline-offset:3px}.sn:focus-visible{outline:2px solid var(--or)}.pnb{font-size:11px;padding:2px 8px}#stratT .ir{grid-template-columns:minmax(0,1fr) 44px 44px 44px}#stratT .ir.ih span:not(:first-child){text-align:center}
 .rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:16px}
 .rules div{padding:16px;border-radius:10px;background:var(--pale)}.rules h3{margin-bottom:8px}.rules ul{margin:0;padding-left:20px}
 pre{background:var(--pale);padding:12px 14px;border-radius:8px;font-size:14px;margin:6px 0 0;white-space:pre}
@@ -1390,10 +1390,10 @@ const TS=Object.assign({items:[]},ls.get('mnq.tstrat',{}));let TSIG=null,tsLast=
 const TSN={orb30_3r:'ORB30 1:3 (signal, stop, target)'};
 const tsHas=k=>TS.items.some(x=>x.k===k),tsOn=k=>TS.items.some(x=>x.k===k&&x.on);
 function tsSave(){ls.set('mnq.tstrat',TS);tsUI();structUpdate(Math.max(0,Math.floor(SS.j/4)))}
-function tsAdd(k){if(!tsHas(k))TS.items.push({k,on:true});tsSave()}
+function tsAdd(k){if(!tsHas(k))TS.items.push({k,on:true,pause:false});tsSave()}
 function tsUI(){const el=$('stratT');if(!el)return;el.hidden=!TS.items.length;
-  el.innerHTML=TS.items.length?'<div class="ir ih"><span>Strategy</span><span>Show</span><span>Remove</span></div>'+TS.items.map(x=>`<div class="ir"><span>${esc(TSN[x.k]||x.k)}</span><input type="checkbox" data-ts="${esc(x.k)}"${x.on?' checked':''} aria-label="Show ${esc(TSN[x.k]||x.k)}"><button type="button" class="ghost pnb" data-tsx="${esc(x.k)}" aria-label="Remove ${esc(TSN[x.k]||x.k)} from the terminal">×</button></div>`).join(''):''}
-$('stratT').addEventListener('change',e=>{const k=e.target.dataset.ts;if(!k)return;const x=TS.items.find(y=>y.k===k);if(x){x.on=e.target.checked;tsSave()}});
+  el.innerHTML=TS.items.length?'<div class="ir ih"><span>Strategy</span><span>Show</span><span>Pause</span><span>Remove</span></div>'+TS.items.map(x=>`<div class="ir"><span>${esc(TSN[x.k]||x.k)}</span><input type="checkbox" data-ts="${esc(x.k)}"${x.on?' checked':''} aria-label="Show ${esc(TSN[x.k]||x.k)}"><input type="checkbox" data-tsp="${esc(x.k)}"${x.pause?' checked':''} aria-label="Pause the replay when ${esc(TSN[x.k]||x.k)} signals"><button type="button" class="ghost pnb" data-tsx="${esc(x.k)}" aria-label="Remove ${esc(TSN[x.k]||x.k)} from the terminal">×</button></div>`).join(''):''}
+$('stratT').addEventListener('change',e=>{const k=e.target.dataset.ts||e.target.dataset.tsp;if(!k)return;const x=TS.items.find(y=>y.k===k);if(!x)return;if(e.target.dataset.tsp){x.pause=e.target.checked;ls.set('mnq.tstrat',TS)}else{x.on=e.target.checked;tsSave()}});
 $('stratT').addEventListener('click',e=>{const k=e.target.dataset.tsx;if(!k)return;TS.items=TS.items.filter(y=>y.k!==k);tsSave();toast('Removed from the terminal')});
 function orbSma(mm,endT){const closed=(SS.prev||[]).flatMap(x=>x.bars).concat(SS.cur.bars.slice(0,mm)),B15=[];
   for(const b of closed){const t=b.time-(Math.floor(b.time/60)%15)*60,L=B15[B15.length-1];if(L&&L.t===t){L.c=b.close;L.n++}else B15.push({t,o:b.open,c:b.close,n:1})}
@@ -1413,7 +1413,9 @@ function orbRun(mm){const c=SS.cur;if(!c||mm<35)return null;const B=b5(c.bars,0,
   return null}
 function tsUpdate(mm){TSIG=SS.cur&&!REV&&tsOn('orb30_3r')?orbRun(mm):null;
   const key=TSIG?TSIG.ts+'|'+(TSIG.why||'')+'|'+(TSIG.exit?TSIG.exit.why:''):'';
-  if(key&&key!==tsLast&&termOn&&playing){toast(TSIG.why?`ORB30 skipped: ${TSIG.why}`:TSIG.exit?`ORB30 exit: ${TSIG.exit.why}`:`ORB30 ${TSIG.dir>0?'LONG':'SHORT'}: entry ${fmtP(TSIG.e)}, stop ${fmtP(TSIG.stop)}, target ${fmtP(TSIG.tgt)}`)}tsLast=key}
+  const tsPause=k=>TS.items.some(x=>x.k===k&&x.on&&x.pause);
+  if(key&&key!==tsLast&&termOn&&playing&&TSIG&&!TSIG.why&&!TSIG.exit&&tsPause('orb30_3r')){pause();toast(`Paused: ORB30 ${TSIG.dir>0?'LONG':'SHORT'} signal, entry ${fmtP(TSIG.e)}, stop ${fmtP(TSIG.stop)}, target ${fmtP(TSIG.tgt)}`)}
+  else if(key&&key!==tsLast&&termOn&&playing){toast(TSIG.why?`ORB30 skipped: ${TSIG.why}`:TSIG.exit?`ORB30 exit: ${TSIG.exit.why}`:`ORB30 ${TSIG.dir>0?'LONG':'SHORT'}: entry ${fmtP(TSIG.e)}, stop ${fmtP(TSIG.stop)}, target ${fmtP(TSIG.tgt)}`)}tsLast=key}
 function structUpdate(mm){tsUpdate(mm);if(!SS.cur||REV){IFV=[];DHL=null;dQ();return}const c=SS.cur,n=Math.min(mm,30);
   if(n>=1){let h=-1e9,l=1e9;for(let i=0;i<n;i++){const b=c.bars[i];if(b.high>h)h=b.high;if(b.low<l)l=b.low}DHL={h,l,t0:c.bars[0].time,done:mm>=30}}else DHL=null;
   if(mm<5){IFV=[];mssKeep([],c.bars[0].time-(c.bars[0].m||0)*60+390*60);dQ();return}
