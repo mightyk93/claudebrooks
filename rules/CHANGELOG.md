@@ -27,3 +27,6 @@
 | 0.13.8 | 2026-12-19 | Validation gate: removed the "expectancy without the top 2 trades ≥ −0.05R" check (`min_exp_r_drop_top2: null`); the figure is still reported | User decision | none (gate definition) | user (2026-12-19) |
 | 0.13.9 | 2026-12-19 | MC gate check: judged at `gates.*.mc_size` (normal or fixed N MNQ, baseline at the same size); report lists the top 3 fixed sizes; `mc_check_waived` lets the user waive it (reported, not blocking). Defaults unchanged (normal, not waived) | User: make V3 optional on approval and judge it at a fixed size the user picks | none (gate definition) | user (2026-12-19) |
 | 0.13.10 | 2026-12-19 | Gate MC check sized at 5 MNQ fixed (`mc_size: fixed5`, validation + holdout); validation MC check waived (`mc_check_waived: true`) | User: waive V3 and freeze ORB30 at 5 MNQ. ORB30 validation at 5 MNQ: pass 12% vs random baseline 25% | validation | user (2026-12-19) |
+
+## v0.13.10 FROZEN — 2026-12-19
+User triggered the freeze after the validation gate passed (ORB30_3R; config 5965d1b0ef5c). Holdout runs once.
