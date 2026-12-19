@@ -52,4 +52,4 @@ brooks-bot/
 ## Go / no-go gates (rules v0.13, `docs/backtest.md` §6)
 **Validation gate** (before the freeze): ≥ 75 validation trades; net expectancy > 0R on validation and in-sample; ≥ −0.05R at 2-tick slippage (the without-top-2 check was removed in v0.13.8; still reported); MC pass rate at `mc_size` (normal or a user-chosen fixed N MNQ) ≥ random baseline at the same sizing + 5 points, waivable only on user approval (v0.13.9).
 
-**Holdout gate** (automatic after the freeze, v0.13.11): trades ≥ 5 if target > 2R, ≥ 12 if 1–2R, ≥ 20 if ≤ 1R; median net R per trade without the best 2 and worst 2 > 0; mean net $ per trade at 5 MNQ > $50; max drawdown < $2,000 at normal sizing. **Pass → start the MFFU Pro 50K evaluation** (normal sizing, max 3 MNQ; a human places every order).
+**Holdout gate** (automatic after the freeze, v0.13.11): trades ≥ 5 if target > 2R, ≥ 12 if 1–2R, ≥ 20 if ≤ 1R; median net R per trade without the best 2 and worst 2 > 0; share of trades hitting the full target ≥ 1 ÷ (1 + target R) (v0.13.12); max drawdown < $2,000 at normal sizing. **Pass → start the MFFU Pro 50K evaluation** (normal sizing, max 3 MNQ; a human places every order).

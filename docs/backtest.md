@@ -70,7 +70,7 @@ Runs right after the freeze on 2026-07-01 → last date available, prints the mo
 |---|---|
 | Trades (by target R) | ≥ 5 if > 2R · ≥ 12 if 1–2R · ≥ 20 if ≤ 1R |
 | Median net R per trade, without the best 2 and worst 2 | > 0R |
-| Mean net $ per trade at `mc_size` (5 MNQ) | > $50 |
+| Share of trades that hit the full target (v0.13.12) | ≥ 1 ÷ (1 + target R), e.g. 25% at 3R |
 | Max drawdown at normal sizing | < $2,000 |
 
 (v0.13.11. The MC pass rate is still reported but is no longer a holdout check.)

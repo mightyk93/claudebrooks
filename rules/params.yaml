@@ -1,7 +1,7 @@
 # params.yaml — all thresholds. Mirrors rules/rulebook.md. Do not edit without an approved CHANGELOG entry.
 # Tags: B = Brooks-stated, C = community proxy, G = my guess, MFFU = prop-firm rule (help centre, checked 2026-12-16), U = user
-version: "0.13.11"
-frozen: true                # set ONLY by `python -m brooks.freeze` (user-triggered, after the validation gate passes)
+version: "0.13.12"
+frozen: false               # set ONLY by `python -m brooks.freeze` (user-triggered, after the validation gate passes)
 
 instrument:
   symbol: MNQ
@@ -154,8 +154,8 @@ gates:                        # v0.13 (U): weaker validation gate; holdout runs 
       rr_gt1: 12                # 1R < target <= 2R
       rr_le1: 20                # target <= 1R
     min_median_r_trim2: 0.0     # median net R per trade after dropping the best 2 and worst 2 trades: > 0
-    min_mean_usd_per_trade: 50  # mean net $ per trade at mc_size (5 MNQ): > $50
-    mc_size: fixed5             # sizing for the $ check; MC pass rate still reported, no longer a check
+    # v0.13.12 (U): trades that hit the full target / all trades >= 1/(1+target R) (25% at 3R); replaces mean $ > $50
+    mc_size: fixed5             # MC pass rate still reported, no longer a check
     max_dd_usd: 2000            # at normal sizing
 
 data_split:

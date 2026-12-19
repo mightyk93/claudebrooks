@@ -152,11 +152,12 @@ def gate(kind: str, reps: dict, p: dict) -> dict:
         if kind == "holdout":   # v0.13.11 (U): RR-banded trade minimum, trimmed median R, mean $ per trade at mc_size
             rr = p.get(PARAM_BLOCK.get(name, ""), {}).get("target_r", p["orders"]["target_r"])
             band = "rr_gt2" if rr > 2 else "rr_gt1" if rr > 1 else "rr_le1"
-            n_c = int(size[5:]) if size.startswith("fixed") else 1
-            mu = v["base"].get("mean_usd_1c")
-            checks = [_check(f"trades (target {rr:g}R, {band})", v["base"].get("n", 0), ">=", g["min_trades_by_rr"][band]),
+            n_t = v["base"].get("n", 0)
+            hit = (v["base"].get("exits", {}).get("target", 0) / n_t) if n_t else None
+            be = round(1 / (1 + rr), 4)   # breakeven win rate when every win is a full target and every loss -1R (v0.13.12)
+            checks = [_check(f"trades (target {rr:g}R, {band})", n_t, ">=", g["min_trades_by_rr"][band]),
                       _check("median R per trade without best 2 + worst 2", v["base"].get("median_R_trim2"), ">", g["min_median_r_trim2"]),
-                      _check(f"mean $ per trade at {n_c} MNQ", None if mu is None else mu * n_c, ">", g["min_mean_usd_per_trade"])]
+                      _check(f"full-target hit rate (breakeven 1/(1+{rr:g}R))", hit, ">=", be)]
             dd = v["base"].get("max_dd_usd")
             checks.append(_check("max DD $ (abs)", None if dd is None else -dd, "<=", g["max_dd_usd"]))
             res["candidates"][name] = {"checks": checks, "passed": all(c["ok"] for c in checks),
