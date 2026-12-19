@@ -90,38 +90,56 @@ def simulate(setups: list[Setup], f: pd.DataFrame, p: dict, mode: str | None = N
     busy_until = -1
     day_trades: dict = {}
     day_losses: dict = {}
+    from brooks.detectors import PARAM_BLOCK          # late import (detectors import this module's deps)
     for s in sorted(setups, key=lambda x: x.signal_idx):
         i, d = s.signal_idx, s.direction
+        blk_p = p.get(PARAM_BLOCK.get(s.setup, ""), {})
+        order = (s.info or {}).get("order", "stop")
+        s_tstop = pd.Timestamp(blk_p["time_stop_et"]).time() if blk_p.get("time_stop_et") else t_stop
         day = tdate[i]
         if i < busy_until or day_trades.get(day, 0) >= fl["max_trades_per_day"] or day_losses.get(day, 0) >= fl["max_losses_per_day"]:
             continue
         # --- entry
         j_fill = None
-        for j in range(i + 1, min(i + 1 + od["entry_cancel_bars"], len(f))):
+        for j in range(i + 1, min(i + 1 + blk_p.get("entry_cancel_bars", od["entry_cancel_bars"]), len(f))):
             if tdate[j] != day:
                 break
-            if (d == 1 and H[j] >= s.entry) or (d == -1 and L[j] <= s.entry):
+            if order == "market" or (order == "stop" and ((d == 1 and H[j] >= s.entry) or (d == -1 and L[j] <= s.entry))) \
+                    or (order == "limit" and ((d == 1 and L[j] <= s.entry) or (d == -1 and H[j] >= s.entry))):
                 j_fill = j
                 break
         if j_fill is None:
             continue
         j = j_fill
-        fill = (max(s.entry, O[j]) + slip) if d == 1 else (min(s.entry, O[j]) - slip)
+        if order == "market":
+            fill = O[j] + d * slip
+        elif order == "limit":   # limit: no slippage, filled at the limit or better on a gap
+            fill = min(s.entry, O[j]) if d == 1 else max(s.entry, O[j])
+        else:
+            fill = (max(s.entry, O[j]) + slip) if d == 1 else (min(s.entry, O[j]) - slip)
         entry_time = f.index[j]
         m_start = None   # first 1m row of the fill bar to replay from
-        if use_1m and hi_ix[j] > lo_ix[j]:
+        if use_1m and hi_ix[j] > lo_ix[j] and order != "market":
             for q in range(lo_ix[j], hi_ix[j]):
+                if order == "limit":
+                    if (d == 1 and mL[q] <= s.entry) or (d == -1 and mH[q] >= s.entry):
+                        fill = min(s.entry, mO[q]) if d == 1 else max(s.entry, mO[q])
+                        entry_time, m_start = m_idx[q], q
+                        break
+                    continue
                 if (d == 1 and mH[q] >= s.entry) or (d == -1 and mL[q] <= s.entry):
                     fill = (max(s.entry, mO[q]) + slip) if d == 1 else (min(s.entry, mO[q]) - slip)
                     entry_time, m_start = m_idx[q], q
                     break
         risk = s.risk_pts
         st = {"stop": s.stop, "half": False, "realized": 0.0, "left": 1.0, "tbe": None}
-        from brooks.detectors import PARAM_BLOCK          # late import (detectors import this module's deps)
-        be_min = p.get(PARAM_BLOCK.get(s.setup, ""), {}).get("be_after_min")
+        be_min = blk_p.get("be_after_min")
         be_at = entry_time + pd.Timedelta(minutes=be_min) if be_min else None
         be_lvl = fill + d * be_buf
-        tgt = s.entry + d * od["target_r"] * risk
+        risk = abs(fill - s.stop) if order in ("market", "limit") else risk   # R from the actual fill for non-stop entries
+        if risk <= 0 or d * (fill - s.stop) <= 0:
+            continue
+        tgt = (fill if order in ("market", "limit") else s.entry) + d * blk_p.get("target_r", od["target_r"]) * risk
         if mode == "scale" and s.mm_target is not None and d * (s.mm_target - s.entry) > risk:
             tgt = s.mm_target
         t1 = s.entry + d * od["scale_out_r"] * risk
@@ -182,7 +200,7 @@ def simulate(setups: list[Setup], f: pd.DataFrame, p: dict, mode: str | None = N
                 reason, exit_px = res
                 break
             ct = close_et[k].time()
-            if ct >= t_stop or ct >= early_flat.get(day, t_flat):
+            if ct >= s_tstop or ct >= early_flat.get(day, t_flat):
                 reason, exit_px, exit_time = "time_stop", C[k], f.index[k] + bar; break
         if exit_time is None:
             exit_time = f.index[k] + bar

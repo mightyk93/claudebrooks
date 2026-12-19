@@ -34,7 +34,10 @@ def apply_filters(setups: list[Setup], f: pd.DataFrame, p: dict,
 
     for s in setups:
         close_et = (s.signal_ts + bar).tz_convert(ET)
-        if not (w0 < close_et.time() <= w1):
+        bp = p.get(SETUP_BLOCKS.get(s.setup, ""), {})   # v0.15: a strategy may set its own entry window
+        sw0 = _hm(bp["window_start_et"]) if bp.get("window_start_et") else w0
+        sw1 = _hm(bp["window_end_et"]) if bp.get("window_end_et") else w1
+        if not (sw0 < close_et.time() <= sw1):
             reject("time_window"); continue
         exempt = p.get(SETUP_BLOCKS.get(s.setup, ""), {}).get("allow_unclear", False)
         if s.regime == "unclear" and not fl["trade_unclear_context"] and not exempt:
