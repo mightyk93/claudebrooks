@@ -1,6 +1,6 @@
 # params.yaml — all thresholds. Mirrors rules/rulebook.md. Do not edit without an approved CHANGELOG entry.
 # Tags: B = Brooks-stated, C = community proxy, G = my guess, MFFU = prop-firm rule (help centre, checked 2026-12-16), U = user
-version: "0.13.5"
+version: "0.13.6"
 frozen: false                 # set ONLY by `python -m brooks.freeze` (user-triggered, after the validation gate passes)
 
 instrument:
@@ -45,6 +45,8 @@ orb30:                        # v0.13.3 CANDIDATE: 30m opening-range breakout 1:
   trend_filter_sma: true      # G: long only above the 15m SMA(14) of (open+close)/2, short only below
   sma_len: 14                 # U (cockpit SMA)
   max_risk_usd_1mnq: 150      # U: skip the day if 1 MNQ risks more (stop at range midpoint + slippage + commission)
+  min_open_rvol: 1.0          # v0.13.6 (G, pre-registered, one test): 09:30-10:00 volume >= 1.0 x its 20-day average
+  rvol_days: 20
   be_after_min: 60            # v0.13.5 (U): open 60 min -> exit at entry + cost buffer (stop if in profit, resting exit if under water)
 
 orders:

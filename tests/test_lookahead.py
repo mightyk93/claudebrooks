@@ -53,5 +53,13 @@ def test_future_shock_does_not_change_past(bars, params):
 
 
 def test_detectors_fire_on_synthetic(bars, params):
-    counts = {n: len(d(bars, params)) for n, d in DETECTORS.items()}
+    import copy
+    p = copy.deepcopy(params)
+    p["orb30"]["rvol_days"] = 1                 # the synthetic set is too short for 20 days of volume history
+    counts = {n: len(d(bars, p)) for n, d in DETECTORS.items()}
     assert all(v > 0 for v in counts.values()), counts
+    det = DETECTORS["ORB30_3R"]                  # truncation check with the volume filter active and firing
+    full = det(bars, p)
+    for cut in _cuts(len(bars)):
+        part = det(bars.iloc[: cut + 1], p)
+        assert sorted(_key(s) for s in part) == sorted(_key(s) for s in full if s.signal_idx <= cut)

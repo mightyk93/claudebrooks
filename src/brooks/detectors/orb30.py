@@ -5,6 +5,8 @@ Signal    The FIRST 5m close beyond the range on bars closing 10:05-11:30 ET. Cl
           below DLL = short. Only the first breakout of the day counts (no re-entry, max one setup a day).
 Trend     (orb30.trend_filter_sma) long only if the signal close is above the 15m SMA(14) of (open+close)/2,
           short only below; RTH 15m bars, latest bucket completed by the signal bar's close (same as the cockpit).
+Volume    (orb30.min_open_rvol, v0.13.6) trade only if the 09:30-10:00 volume is >= min_open_rvol x the average of the
+          same window over the previous orb30.rvol_days RTH days (known at 10:00; skip until enough history).
 Entry     Stop order at the signal close (fills at the next bar's open when it opens beyond, like a market order).
 Stop      Range midpoint. Skip if 1 MNQ would risk more than orb30.max_risk_usd_1mnq incl. slippage + commission.
 Target    orders.target_r (3R); time stop orders.time_stop_et; flat rules, news and costs as every strategy.
@@ -53,11 +55,18 @@ def detect(df: pd.DataFrame, p: dict) -> list[Setup]:
     slip = p["sizing"]["slippage_pts"]
     out: list[Setup] = []
     idx = np.arange(len(f))
+    V = df["volume"].to_numpy() if "volume" in df.columns else None
+    rv_min, rv_n, hist = q.get("min_open_rvol"), int(q.get("rvol_days", 20)), []
     for d in pd.unique(tdate[rth]):
         day = idx[rth & (tdate == d)]
         rng = day[(mins[day] >= r0) & (mins[day] < r1)]
         if len(rng) != (r1 - r0) // 5:
             continue
+        if rv_min is not None and V is not None:
+            vol, prev = float(V[rng].sum()), hist[-rv_n:]
+            hist.append(vol)
+            if len(prev) < rv_n or vol < rv_min * (sum(prev) / len(prev)):
+                continue
         hi, lo = H[rng].max(), L[rng].min()
         mid = (hi + lo) / 2
         for i in day[(mins[day] >= r1) & (mins[day] + 5 <= s1)]:
