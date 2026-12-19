@@ -2,7 +2,8 @@
 
 Prints the cockpit calendar document as JSON:
   {"events": [{date, time_et, event, impact, period, forecast, previous, actual}],
-   "read_at": "YYYY-MM-DD HH:MM ET", "source": "showmytrades"}
+   "read_at": "YYYY-MM-DD HH:MM ET", "source": "showmytrades",
+   "vix": {close, date, ma, vs_ma, state} or omitted}   (VIX: ALFRED prior close, brooks.advisor.vix)
 
 No API key is needed. Usage: python -m brooks.data.calendar_fetch [--days 7]
 The output is data for the cockpit's session plan, not trading rules.
@@ -50,11 +51,26 @@ def fetch(days: int = 7) -> dict:
         return json.load(r)
 
 
+def vix_block(now: datetime | None = None) -> dict:
+    """{"vix": {...}} for the cockpit sidebar, or {} if ALFRED is unreachable and nothing is cached."""
+    try:
+        from brooks.advisor import vix
+        from brooks.config import load_params
+        st = vix.vix_state(vix.load(), now or datetime.now(timezone.utc), load_params()["bias"]["vix"])
+        return {"vix": st} if st else {}
+    except Exception:
+        return {}
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--days", type=int, default=7)
+    ap.add_argument("--no-vix", action="store_true", help="leave out the VIX block")
     a = ap.parse_args(argv)
-    json.dump(to_doc(fetch(a.days)), sys.stdout, ensure_ascii=False)
+    doc = to_doc(fetch(a.days))
+    if not a.no_vix:
+        doc.update(vix_block())
+    json.dump(doc, sys.stdout, ensure_ascii=False)
     print()
     return 0
 

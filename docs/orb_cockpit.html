@@ -595,7 +595,7 @@ window.BTR=/*BTR*/{"meta":{"kind":"validation","rule_version":"0.13","config_has
   <div class="hb"><button type="button" class="acc" id="pkB">Package</button><button type="button" class="ghost" id="pkI">Import</button><input type="file" id="pkF" accept=".zip,.json,application/zip,application/json" hidden></div>
   <div class="clocks"><figure><svg id="ckNY" viewBox="0 0 100 100" role="img" aria-label="New York clock"></svg><figcaption>New York<b id="tNY">--:--</b></figcaption></figure><figure><svg id="ckSG" viewBox="0 0 100 100" role="img" aria-label="Singapore clock"></svg><figcaption>Singapore<b id="tSG">--:--</b></figcaption></figure></div>
   <div class="evl" id="evl" aria-label="Upcoming news: red folder high impact, yellow folder medium impact"></div>
-  <details class="bias" id="biasD"><summary id="biasS">Weekly bias …</summary><div class="biasB"><label>Rate bias <select id="biasR" aria-label="Rate bias, dovish plus to hawkish minus"></select></label><div id="biasL"></div><p>Advisory only: sizing ignores it (rules v0.13.1). Calendar events this week + your rate bias; no news feed here. Full tool: <code>python mnq_weekly_bias.py</code>.</p></div></details>
+  <details class="bias" id="biasD"><summary id="biasS">Weekly bias …</summary><div class="biasB"><label>Rate bias <select id="biasR" aria-label="Rate bias, dovish plus to hawkish minus"></select></label><div id="biasL"></div><p>Advisory only: sizing ignores it (rules v0.13.2). Calendar events this week + your rate bias + VIX confirmation (prior close, refreshed daily); no news feed here. Full tool: <code>python mnq_weekly_bias.py</code>.</p></div></details>
 </div></header>
 
 <main>
@@ -822,8 +822,8 @@ function renderSteps(){const now=Date.now(),d=new Date(now),soon=newsSoon(now);
   $('evl').innerHTML=soon.length?soon.slice(0,4).map(x=>`<div title="${esc(x.ev.event)}"><i class="${x.ev.impact==='high'?'hi':'md'}"></i>${esc(x.ev.time_et)} ET · ${esc(fmtT('Asia/Singapore',new Date(x.t)))} SGT · ${esc(x.ev.event)}</div>`).join('')
     :`<div><i class="md" style="opacity:.3"></i>No red or yellow folder news in the next 12 h</div>`}
 const clk=setInterval(renderSteps,20000);
-/* ---------- weekly bias (mirror of params.yaml -> bias, v0.13.1; advisory, never used by the ticket) ---------- */
-const BIASP={th:.20,tw:{1:3.2,2:1.5,3:.6},boost:1.15,rw:2.0,gain:2.0,floor:.1,inv:['cpi','pce','inflation','ppi','claims','price index'],magFull:.5,catFull:6.4,cw:[.45,.30,.25,.35],decay:.25,risk1:.3,hi:70,mod:40,mult:[1,.5,0]};
+/* ---------- weekly bias (mirror of params.yaml -> bias, v0.13.2; advisory, never used by the ticket) ---------- */
+const BIASP={th:.20,tw:{1:3.2,2:1.5,3:.6},boost:1.15,rw:2.0,gain:2.0,floor:.1,inv:['cpi','pce','inflation','ppi','claims','price index'],magFull:.5,catFull:6.4,cw:[.45,.30,.25,.35],decay:.25,risk1:.3,hi:70,mod:40,mult:[1,.5,0],vixCap:.5};
 const T1RE=/\b(cpi|consumer price index|core pce|personal consumption expenditure|non-?farm|nfp|fomc|federal funds|fed interest rate|rate decision)/i,T2RE=/\b(jobless claims|ism|pmi|retail sales|gross domestic product|gdp|ppi|producer price|jolts|adp|michigan|durable goods|average hourly)/i;
 function biasCalc(now,rate){const P=BIASP,cl=(x,a=-1,b=1)=>Math.max(a,Math.min(b,x)),num=v=>{const m=/^\s*(-?\d+(?:\.\d+)?)/.exec(String(v||''));return m?+m[1]:null};
   const C=[['Rate regime',cl(rate),P.rw]];let cw=0,risk=0;
@@ -834,12 +834,16 @@ function biasCalc(now,rate){const P=BIASP,cl=(x,a=-1,b=1)=>Math.max(a,Math.min(b
   const tw=C.reduce((s,c)=>s+c[2],0),b=tw?C.reduce((s,c)=>s+c[1]*c[2],0)/tw:0,sg=Math.sign(b),ag=tw&&sg?C.filter(c=>c[1]*sg>0).reduce((s,c)=>s+c[2],0)/tw:0;
   const conf=100*cl(P.cw[0]*Math.min(1,Math.abs(b)/P.magFull)+P.cw[1]*ag+P.cw[2]*Math.min(1,cw/P.catFull)-P.cw[3]*risk,0,1);
   const band=conf>=P.hi?'HIGH':conf>=P.mod?'MODERATE':'LOW';
-  return{b,label:b>=P.th?'BULLISH':b<=-P.th?'BEARISH':'NEUTRAL',conf,band,mult:P.mult[band==='HIGH'?0:band==='MODERATE'?1:2],risk,C}}
+  const label=b>=P.th?'BULLISH':b<=-P.th?'BEARISH':'NEUTRAL',V=CAL.vix&&['RISK_ON','RISK_OFF','NEUTRAL'].includes(CAL.vix.state)?CAL.vix:null;
+  const vc=!V?'NO_DATA':(label==='BULLISH'&&V.state==='RISK_ON')||(label==='BEARISH'&&V.state==='RISK_OFF')?'CONFIRMED':(label==='BULLISH'&&V.state==='RISK_OFF')||(label==='BEARISH'&&V.state==='RISK_ON')?'CONFLICT':'UNCONFIRMED';
+  let mult=P.mult[band==='HIGH'?0:band==='MODERATE'?1:2];if(vc==='CONFLICT')mult=Math.min(mult,P.vixCap);
+  return{b,label,conf,band,mult,risk,C,V,vc}}
 (function(){const sel=$('biasR');for(let v=1;v>=-1.0001;v-=.25){const o=document.createElement('option');o.value=v.toFixed(2);o.textContent=(v>0?'+':'')+v.toFixed(2)+(v===1?' dovish':v===-1?' hawkish':'');sel.appendChild(o)}
   sel.value=(+ls.get('mnq.rateBias',0)).toFixed(2);sel.onchange=()=>{ls.set('mnq.rateBias',+sel.value);biasRender()}})();
 function biasRender(){const r=biasCalc(Date.now(),+$('biasR').value),c=r.label==='BULLISH'?'up':r.label==='BEARISH'?'dn':'';
-  $('biasS').innerHTML=`Bias <b class="${c}">${r.label}</b> ${r.b>=0?'+':''}${r.b.toFixed(2)} · ${Math.round(r.conf)}% ${r.band} · ${r.mult}x`;
-  $('biasL').innerHTML=r.C.map(x=>`<span>${x[1]>=0?'+':''}${x[1].toFixed(2)} × ${x[2].toFixed(2)} ${esc(x[0])}</span>`).join('')+`<span>Event risk ${r.risk.toFixed(2)}</span>`}
+  const vk=r.V?(r.V.state==='RISK_OFF'?'dn':r.V.state==='RISK_ON'?'up':''):'';
+  $('biasS').innerHTML=`Bias <b class="${c}">${r.label}</b> ${r.b>=0?'+':''}${r.b.toFixed(2)} · ${Math.round(r.conf)}% ${r.band} · ${r.mult}x`+(r.V?` · VIX <b class="${vk}">${(+r.V.close).toFixed(1)}</b> ${r.vc==='CONFLICT'?'⚠ conflict':r.vc==='CONFIRMED'?'✓':''}`:'');
+  $('biasL').innerHTML=r.C.map(x=>`<span>${x[1]>=0?'+':''}${x[1].toFixed(2)} × ${x[2].toFixed(2)} ${esc(x[0])}</span>`).join('')+`<span>Event risk ${r.risk.toFixed(2)}</span>`+(r.V?`<span>VIX ${(+r.V.close).toFixed(2)} (${esc(String(r.V.date||''))}) vs 20d ${(+r.V.ma).toFixed(2)} (${r.V.vs_ma>=0?'+':''}${Math.round(r.V.vs_ma*100)}%) ${esc(r.V.state)} → ${r.vc}</span>`:'<span>VIX: no data yet (filled by the daily calendar refresh)</span>')}
 setTimeout(()=>{biasRender();setInterval(biasRender,300000)},0);/* after CAL is defined below */
 
 
@@ -1841,7 +1845,7 @@ $('store').textContent='Saved in this browser only until account storage connect
     if(Array.isArray(v.items)&&(v.savedAt||0)>(MR.savedAt||0)){MR=v;fixMR();ls.set('orb.rules',MR);if(!mrEdit)mrRender();else usRender()}},()=>{});
   simDoc.onSnapshot(sn=>{if(!sn.exists){if(!sn.metadata?.fromCache)saveSim();return}const v=JSON.parse(JSON.stringify(sn.data()||{}));
     migrate(v);if(v.v===2&&(v.savedAt||0)>(A.savedAt||0)&&!pos.q&&SS.j<0){A=v;fixIds();ls.set('orb.sim',A);buildAll();if(candles){PLclear();renderChart()}termUI();over(A.failed?'fail':'ready')}},()=>{});
-  calDoc.onSnapshot(sn=>{if(sn.exists){const v=sn.data();if(Array.isArray(v.events)){CAL={events:v.events.map(x=>Object.assign({},x)),read_at:v.read_at||'',source:v.source||''};ls.set('orb.cal',CAL);renderCal();if(typeof biasRender==='function')biasRender()}}
+  calDoc.onSnapshot(sn=>{if(sn.exists){const v=sn.data();if(Array.isArray(v.events)){CAL={events:v.events.map(x=>Object.assign({},x)),read_at:v.read_at||'',source:v.source||'',vix:v.vix&&typeof v.vix==='object'?Object.assign({},v.vix):null};ls.set('orb.cal',CAL);renderCal();if(typeof biasRender==='function')biasRender()}}
     else if(!sn.metadata?.fromCache&&CAL.events.length){calDoc.set(CAL).catch(()=>{})}},()=>{});
   const timer=setTimeout(()=>{$('store').textContent='Account storage is slow to answer; showing this browser’s copy.'},10000);
   coll.onSnapshot(snap=>{clearTimeout(timer);const remote=snap.docs.map(s=>s.data());

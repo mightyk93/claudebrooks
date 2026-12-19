@@ -16,3 +16,14 @@ def test_to_doc_keeps_usd_and_converts_to_et():
     assert (bp["date"], bp["time_et"], bp["impact"]) == ("2025-10-17", "08:30", "high")
     assert d["events"][1]["time_et"] == ""
     assert d["read_at"] == "2026-10-17 08:00 ET" and d["source"] == "showmytrades"
+
+
+def test_vix_block_shape_and_failure(monkeypatch):
+    from datetime import date
+    from brooks.advisor import vix
+    from brooks.data import calendar_fetch as cf
+    monkeypatch.setattr(vix, "load", lambda offline=False: [(date(2026, 11, 1 + i), 18.0) for i in range(25)])
+    b = cf.vix_block(datetime(2026, 12, 18, 14, tzinfo=timezone.utc))
+    assert b["vix"]["state"] == "NEUTRAL" and b["vix"]["close"] == 18.0
+    monkeypatch.setattr(vix, "load", lambda offline=False: [])
+    assert cf.vix_block() == {}
