@@ -38,3 +38,4 @@ User triggered the freeze after the validation gate passed (ORB30_3R; config a87
 
 ## v0.13.12 FROZEN — 2026-12-19
 User triggered the freeze after the validation gate passed (ORB30_3R; config 27a4164f9432). Holdout runs once.
+| 0.14 | 2026-12-19 | Unfrozen. ORB30 disabled (`orb30.enabled: false`) and moved to History as **Partial pass**: validation passed with the MC check waived; holdout 3 of 4 checks (7 trades, 0 hit the 3R target). Detector code kept | User: use ORB30 as a Pine indicator for possible plays, entries and exits managed by hand, to be merged with other strategies. Gates unchanged from v0.13.12 | holdout (v0.13.10–v0.13.12) | user (2026-12-19) |

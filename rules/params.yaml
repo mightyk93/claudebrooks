@@ -1,7 +1,7 @@
 # params.yaml — all thresholds. Mirrors rules/rulebook.md. Do not edit without an approved CHANGELOG entry.
 # Tags: B = Brooks-stated, C = community proxy, G = my guess, MFFU = prop-firm rule (help centre, checked 2026-12-16), U = user
-version: "0.13.12"
-frozen: true               # set ONLY by `python -m brooks.freeze` (user-triggered, after the validation gate passes)
+version: "0.14"
+frozen: false              # set ONLY by `python -m brooks.freeze` (user-triggered, after the validation gate passes)
 
 instrument:
   symbol: MNQ
@@ -36,7 +36,7 @@ random_baseline:              # TEST strategy: proves the pipeline + gives the n
   seed: 7
 
 orb30:                        # v0.13.3 CANDIDATE: 30m opening-range breakout 1:3 (user-approved backtest 2026-12-19). NOT LIVE; needs the validation gate.
-  enabled: true
+  enabled: false               # v0.14: partial pass, moved to History (Pine indicator, manual management)
   allow_unclear: true         # U/G: the Brooks regime filter is not part of this strategy
   max_stop_atr: null          # no ATR cap; the $ cap below decides (U: <= $150 at 1 MNQ)
   range_start_et: "09:30"     # U: DHH/DLL range

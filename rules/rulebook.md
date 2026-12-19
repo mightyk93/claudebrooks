@@ -1,4 +1,4 @@
-# rulebook.md — MNQ Intraday Rules v0.13.12 — FROZEN 2026-12-19
+# rulebook.md — MNQ Intraday Rules v0.14 (DRAFT, not frozen)
 
 Instrument: **MNQ** · Chart: **5-min**, context **15-min** · Session traded: **09:30–11:30 ET** · Account: **MFFU Pro 50K**
 
@@ -36,7 +36,7 @@ No trading strategy is active. A new strategy is added as a detector + a params 
 | Item | Rule | Tag |
 |---|---|---|
 | Random baseline (`random_baseline`) | TEST strategy, never a candidate: each closed 5m bar is a signal with probability 0.04 (seeded, bar order), random side, stop entry 1 tick beyond the signal bar, stop 1 tick beyond the other end. Proves the pipeline and sets the no-edge Monte Carlo pass rate the gates compare against | [U] |
-| **Candidate** ORB30 1:3 (`orb30`, v0.13.3) — NOT LIVE | Range 09:30–10:00 high/low (DHH/DLL). First 5m close beyond it on bars closing 10:05–11:30 (first breakout only, max 1 setup/day); long only above / short only below the 15m SMA(14) of (open+close)/2. (Opening-volume filter tested in v0.13.6, reverted in v0.13.7.) Stop entry at the signal close; stop at the range midpoint; skip if 1 MNQ risks > $150 incl. costs; target 3R (§4); after 60 min in the trade, exit at entry + round-turn cost (stop if in profit, resting exit if under water; v0.13.5); no ATR stop cap, regime filter exempt. Runs only to be backtested through the validation gate | [U]/[G] |
+| **History — partial pass** ORB30 1:3 (`orb30`, v0.13.3; disabled v0.14). Kept as a Pine indicator for possible plays; the user manages entry and exit and may combine it with other strategies. Not an automated strategy | Range 09:30–10:00 high/low (DHH/DLL). First 5m close beyond it on bars closing 10:05–11:30 (first breakout only, max 1 setup/day); long only above / short only below the 15m SMA(14) of (open+close)/2. (Opening-volume filter tested in v0.13.6, reverted in v0.13.7.) Stop entry at the signal close; stop at the range midpoint; skip if 1 MNQ risks > $150 incl. costs; target 3R (§4); after 60 min in the trade, exit at entry + round-turn cost (stop if in profit, resting exit if under water; v0.13.5); no ATR stop cap, regime filter exempt. Runs only to be backtested through the validation gate | [U]/[G] |
 | Removed in v0.13 | S1 H2/L2, S2 wedge, S3 failed breakout, OR1, OR2, S4 EMA trap, ORB fade (`orb_atr`), midday box. Results: cockpit **History** tab, `rules/CHANGELOG.md`, `docs/evidence_log.md`; code: branch `claude/rules-v0.12`. ORB fade + midday paper CLI archived in `src/brooks/archive/` (deep research only) | [U] |
 
 ## 4. Orders and exits
