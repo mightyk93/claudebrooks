@@ -75,8 +75,8 @@
     if (!ys || ys.length < 2) return;
     const F = frame(parent, title, sub);
     const n = opt.n || ys.length;
-    const [lo, hi] = ext(ys, true);
-    const { sx, sy } = axes(F, 1, n, lo, hi, v => Math.round(v));
+    const [lo, hi] = opt.lo != null ? [opt.lo, opt.hi] : ext(ys, true);
+    const { sx, sy } = axes(F, 1, n, lo, hi, v => Math.round(v), opt.fyAx);
     const xs = ys.map((_, i) => 1 + i * (n - 1) / (ys.length - 1));
     const d = ys.map((v, i) => (i ? 'L' : 'M') + sx(xs[i]).toFixed(1) + ' ' + sy(v).toFixed(1)).join(' ');
     if (opt.area) el('svg:path', { d: d + ` L${sx(n)} ${sy(0)} L${sx(1)} ${sy(0)} Z`, fill: opt.color, 'fill-opacity': .25, stroke: 'none' }, F.svg);
@@ -92,7 +92,7 @@
       const b = F.svg.getBoundingClientRect(), px = (e.clientX - b.left) / b.width * F.W;
       const i = Math.max(0, Math.min(ys.length - 1, Math.round((px - F.m.l) / F.iw * (ys.length - 1))));
       hair.setAttribute('x1', sx(xs[i])); hair.setAttribute('x2', sx(xs[i])); hair.setAttribute('visibility', 'visible');
-      tipOn(e, [f2(ys[i]) + ' R', `trade ${Math.round(xs[i])}`]);
+      tipOn(e, [(opt.fy || (v => f2(v) + ' R'))(ys[i]), `trade ${Math.round(xs[i])}`]);
     });
     hit.addEventListener('pointerleave', () => { hair.setAttribute('visibility', 'hidden'); tipOff(); });
   }
@@ -120,23 +120,26 @@
       el('span', { class: 'k ln', style: `background:${NEG}` }, lg); el('span', {}, lg, `normal curve (mean ${f2(h.mean)}R, sd ${f2(h.std)}R)`);
     }
   }
-  function scatter(parent, title, sub, pts, reg) {
-    if (!pts || !pts.length) return;
+  function scatter(parent, title, sub, raw, bench) {
+    if (!raw || !raw.length) return;
     const F = frame(parent, title, sub);
-    const [x0, x1] = ext(pts.map(p => p[0])), [y0, y1] = ext(pts.map(p => p[1]), true);
-    const { sx, sy } = axes(F, Math.max(0, x0), x1, y0, y1, v => Math.round(v));
+    const pts = raw.map(p => [p[0], Math.abs(p[1]), p[1]]);
+    const [x0, x1] = ext(pts.map(p => p[0])), y1 = Math.max(bench * 1.15, ...pts.map(p => p[1]));
+    const { sx, sy } = axes(F, Math.max(0, x0), x1, 0, y1, v => Math.round(v));
     const g2 = el('svg:g', {}, F.svg);
-    pts.forEach(p => el('svg:circle', { cx: sx(p[0]), cy: sy(p[1]), r: 2.6, fill: p[1] >= 0 ? POS : NEG, 'fill-opacity': .7 }, g2));
-    if (reg && reg.slope != null) {
-      el('svg:line', { x1: sx(Math.max(0, x0)), y1: sy(reg.intercept + reg.slope * Math.max(0, x0)), x2: sx(x1), y2: sy(reg.intercept + reg.slope * x1), stroke: TXT, 'stroke-dasharray': '5 4', 'stroke-width': 1.5 }, F.svg);
-      el('div', { class: 'bt-note' }, F.c, `Dashed = linear fit: ${reg.slope >= 0 ? '+' : ''}${(reg.slope * 60).toFixed(3)} R per extra hour held, R² ${reg.r2 == null ? '–' : reg.r2.toFixed(3)}`);
-    }
+    pts.forEach(p => el('svg:circle', { cx: sx(p[0]), cy: sy(p[1]), r: 2.6, fill: p[2] >= 0 ? POS : NEG, 'fill-opacity': .7 }, g2));
+    el('svg:line', { x1: sx(Math.max(0, x0)), y1: sy(bench), x2: sx(x1), y2: sy(bench), stroke: TXT, 'stroke-dasharray': '2 3', 'stroke-width': 1.5 }, F.svg);
+    el('svg:text', { x: sx(x1) - 4, y: sy(bench) - 4, 'text-anchor': 'end', 'font-size': 10, fill: TXT }, F.svg, bench + 'R');
+    const lg = el('div', { class: 'bt-legend' }, F.c);
+    el('span', { class: 'k', style: `background:${POS}` }, lg); el('span', {}, lg, 'win');
+    el('span', { class: 'k', style: `background:${NEG}` }, lg); el('span', {}, lg, 'loss');
+    el('span', { class: 'k ln', style: `background:${TXT}` }, lg); el('span', {}, lg, `${bench}R benchmark`);
     const hit = el('svg:rect', { x: F.m.l, y: F.m.t, width: F.iw, height: F.ih, fill: 'transparent' }, F.svg);
     hit.addEventListener('pointermove', e => {
       const b = F.svg.getBoundingClientRect(), px = (e.clientX - b.left) / b.width * F.W, py = (e.clientY - b.top) / b.height * F.H;
       let best = null, bd = 1e9;
       for (const p of pts) { const d = (sx(p[0]) - px) ** 2 + (sy(p[1]) - py) ** 2; if (d < bd) { bd = d; best = p; } }
-      if (best && bd < 900) tipOn(e, [f2(best[1]) + ' R', `held ${Math.round(best[0])} min`]); else tipOff();
+      if (best && bd < 900) tipOn(e, [f2(best[2]) + ' R', `held ${Math.round(best[0])} min`]); else tipOff();
     });
     hit.addEventListener('pointerleave', tipOff);
   }
@@ -190,11 +193,11 @@
     if (!b.n) { el('p', {}, sec, 'No trades.'); return; }
     kpis(sec, b);
     const grid = el('div', { class: 'bt-grid' }, sec);
-    bars(grid, 'Monthly net R', 'Blue = up month, orange = down month', s.monthly.map(m => ({ label: m.month.slice(2), value: m.net_R, lines: [f2(m.net_R) + ' R', `${m.month} · ${m.n} trades · ${pct(m.win_rate)} wins · ${usd(m.usd)}`] })));
-    line(grid, 'Equity curve (cumulative net R)', 'Per trade, net of costs', s.charts.equity, { color: POS, reg: s.charts.equity_reg, n: s.charts.n });
+    bars(grid, 'Monthly net $ (MNQ)', 'Project sizing, max 3 MNQ, net of costs. Blue = up month, orange = down month', s.monthly.map(m => ({ label: m.month.slice(2), value: m.usd, lines: [usd(m.usd), `${m.month} · ${m.n} trades · ${pct(m.win_rate)} wins · ${f2(m.net_R)} R`] })), { fy: v => '$' + Math.round(v) });
+    if (s.charts.equity_usd) line(grid, 'Equity curve (cumulative net $)', 'Per trade, project sizing (max 3 MNQ), net of costs', s.charts.equity_usd, { color: POS, n: s.charts.n, fy: usd, fyAx: v => '$' + Math.round(v) });
     { const dd = s.charts.trade_dd || [], n = s.charts.n || dd.length;
-      bars(grid, 'Drawdown per trade (R)', 'Worst point of each trade on its own, capped at the stop (x = trade number)', dd.map((v, i) => { const t = dd.length > 1 ? 1 + Math.round(i * (n - 1) / (dd.length - 1)) : 1; return { label: String(t), value: v, lines: [`trade ${t}`, `worst ${f2(v)} R`] }; })); }
-    scatter(grid, 'R vs time in trade', 'Each dot is a trade (entry to exit)', s.charts.scatter, s.charts.scatter_reg);
+      line(grid, 'Drawdown per trade (R)', 'Worst point of each trade on its own, capped at the stop (x = trade number, y floor −3R)', dd.map(v => Math.max(-3, v)), { color: NEG, area: true, n, lo: -3, hi: 0 }); }
+    scatter(grid, 'R vs time in trade (size of R)', 'Each dot is a trade: |R| at exit, blue = win, orange = loss. Dotted = 1.8R benchmark', s.charts.scatter, 1.8);
     hist(grid, 'Time in trade (minutes)', 'Entry fill to exit', s.charts.hold_hist, { fx: v => Math.round(v) });
     const sl = s.slices || {};
     const sliceItems = [].concat(...['regime', 'htf', 'side'].map(k => (sl[k] || []).map(d => ({ label: d.key, value: d.exp_R, lines: [f2(d.exp_R) + ' R / trade', `${k}: ${d.key} · ${d.n} trades · ${pct(d.win_rate)} wins`] }))));

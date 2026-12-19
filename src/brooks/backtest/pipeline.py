@@ -16,7 +16,7 @@ from pathlib import Path
 import pandas as pd
 
 from brooks.backtest.filters import apply_filters
-from brooks.backtest.metrics import chart_data, monthly, slices, summarize
+from brooks.backtest.metrics import _thin, chart_data, dollars, monthly, slices, summarize
 from brooks.backtest.simulator import simulate
 from brooks.config import ROOT, config_hash, load_params
 from brooks.data.loader import load_ohlcv, resample, tag_sessions
@@ -77,6 +77,11 @@ def run_split(split: str, p: dict | None = None, allow_holdout: bool = False, mc
         s["monthly"] = monthly(trades_main, p) if trades_main else []
         s["slices"] = slices(trades_main) if trades_main else {}
         s["charts"] = chart_data(trades_main)
+        if trades_main:   # cumulative $ with project sizing (normal, max 3 MNQ), same order as chart_data
+            cu, acc = [], 0.0
+            for u in dollars(trades_main, p)[0]:
+                acc += u; cu.append(round(acc, 2))
+            s["charts"]["equity_usd"] = _thin(cu)
         wk = pd.Series(0, index=pd.Index(sorted({pd.Timestamp(d).to_period("W") for d in rth_days})))
         for t in trades_main or []:
             wk[pd.Timestamp(t.trading_date).to_period("W")] += 1
