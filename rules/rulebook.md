@@ -1,4 +1,4 @@
-# rulebook.md — MNQ Intraday Rules v0.13.9 (DRAFT, not frozen)
+# rulebook.md — MNQ Intraday Rules v0.13.10 (DRAFT, not frozen)
 
 Instrument: **MNQ** · Chart: **5-min**, context **15-min** · Session traded: **09:30–11:30 ET** · Account: **MFFU Pro 50K**
 
@@ -99,7 +99,7 @@ Backtest model: EOD trailing floor without the lock (stricter), intraday breach 
 | Validation net expectancy (base costs) | > 0R |
 | In-sample net expectancy | > 0R |
 | At 2-tick slippage | ≥ −0.05R |
-| MC pass rate at `gates.validation.mc_size` (normal, or a fixed N MNQ the user picks from the report's top 3) | ≥ random baseline at the same sizing + 5 points; can be waived only with user approval (`mc_check_waived`, v0.13.9) |
+| MC pass rate at `gates.validation.mc_size` (normal, or a fixed N MNQ the user picks from the report's top 3) | ≥ random baseline at the same sizing + 5 points; can be waived only with user approval (`mc_check_waived`, v0.13.9). **v0.13.10: judged at 5 MNQ fixed; waived for the validation gate by the user (holdout MC check at 5 MNQ still applies)** |
 
 2. **Freeze — user-triggered** (`python -m brooks.freeze`, or the user says "freeze"): allowed only when the gate passed for the current rules. Sets `frozen: true`, tags this file FROZEN, logs CHANGELOG.
 3. **Holdout — automatic, once**: 2026-07-01 → last date in `data/holdout`; monthly summary. Gate: ≥ 30 trades, net expectancy > 0R, MC pass ≥ baseline + 5 points, max drawdown < $2,000 at normal sizing. **Pass → start the MFFU Pro 50K evaluation** (a human places every order).
