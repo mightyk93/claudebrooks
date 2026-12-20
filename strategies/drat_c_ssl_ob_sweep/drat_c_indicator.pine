@@ -290,6 +290,11 @@ side(int sgn) =>
 [sigS, stopS, tgtS, swS] = side(-1)
 
 // ---- trade state (for drawing and alerts only)
+// display state (floating trade ticket)
+var string kText = ""
+var string kStat = ""
+var int    kDir  = 0
+
 var int   dir   = 0
 var float entry = na
 var float stp   = na
@@ -313,12 +318,14 @@ if dir != 0 and bar_index > eBar
     hitT = dir > 0 ? high >= tgt : low <= tgt
     if hitS
         endTrade("stop", stp)
+        kStat := "stopped out"
         dir := 0
     else if hitT
         endTrade("target " + str.tostring(tgtR) + "R", tgt)
+        kStat := "target hit"
         dir := 0
     else if tc >= tStop or not rth
-        endTrade("time stop", close)
+        kStat := "closed at the time stop (15:50)"
         dir := 0
 
 // ---- signal (closed bar; long has priority if both fire on one bar)
@@ -340,7 +347,16 @@ if d != 0 and dir == 0
         lS := line.new(bar_index, stp, bar_index + 1, stp, color=color.red, width=2)
         lT := line.new(bar_index, tgt, bar_index + 1, tgt, color=color.lime, width=2)
         lP := line.new(bar_index, tgtPx, bar_index + 1, tgtPx, color=color.orange, width=2, style=line.style_dotted)
-        label.new(bar_index, d > 0 ? low : high, "DRAT_C " + (d > 0 ? "LONG" : "SHORT") + "\nentry " + str.tostring(entry, format.mintick) + "\nstop " + str.tostring(stp, format.mintick) + "\ntarget " + str.tostring(tgtR) + "R " + str.tostring(tgt, format.mintick) + "\nTRAMA50/BSL tgt " + str.tostring(tgtPx, format.mintick) + "\nsweep " + str.tostring(swPx, format.mintick) + "\n1 MNQ risk $" + str.tostring(usd, "#") + warn, style=d > 0 ? label.style_label_up : label.style_label_down, color=d > 0 ? color.lime : color.red, textcolor=color.black, size=size.normal)
+        label.new(bar_index, d > 0 ? low : high, "", style=d > 0 ? label.style_triangleup : label.style_triangledown, yloc=d > 0 ? yloc.belowbar : yloc.abovebar, color=d > 0 ? color.lime : color.red, size=size.tiny)
+        kDir := d
+        kStat := "open"
+        kText := "DRAT_C " + (d > 0 ? "LONG" : "SHORT") + "\nentry " + str.tostring(entry, format.mintick) + "\nstop " + str.tostring(stp, format.mintick) + "\ntarget " + str.tostring(tgtR) + "R " + str.tostring(tgt, format.mintick) + "\nTRAMA50/BSL tgt " + str.tostring(tgtPx, format.mintick) + "\nsweep " + str.tostring(swPx, format.mintick) + "\n1 MNQ risk $" + str.tostring(usd, "#") + warn
         alert("DRAT_C " + (d > 0 ? "LONG" : "SHORT") + ": entry " + str.tostring(entry, format.mintick) + ", stop " + str.tostring(stp, format.mintick) + ", target " + str.tostring(tgtR) + "R " + str.tostring(tgt, format.mintick) + ", TRAMA50/BSL " + str.tostring(tgtPx, format.mintick) + (usd > maxRisk ? " (risk $" + str.tostring(usd, "#") + " > $" + str.tostring(maxRisk, "#") + ")" : ""), alert.freq_once_per_bar_close)
+
+// ---- floating trade ticket, top left of the screen
+var table kTb = table.new(position.top_left, 1, 1, border_width=0)
+if barstate.islast
+    kBg = kDir > 0 ? color.lime : kDir < 0 ? color.red : color.new(color.gray, 30)
+    table.cell(kTb, 0, 0, kText != "" ? kText + "\nstatus: " + kStat : "DRAT_C\nno signal yet", text_color=kDir != 0 ? color.black : color.white, bgcolor=kBg, text_halign=text.align_left, text_size=size.normal)
 
 // One TradingView alert covers every message above: Condition = this indicator, "Any alert() function call".

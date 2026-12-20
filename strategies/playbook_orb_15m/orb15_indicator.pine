@@ -11,8 +11,8 @@
 //           closing 09:50-11:00 ET. A side's first cross is its only chance, even if skipped on an ISM day.
 //   ISM     signals closing 10:00 / 10:05 ET are skipped on the 1st and 3rd US business day of the month (rule-based approximation).
 //   Entry   market at the next bar's open.  Stop: S from the signal close.  Target: 2R from the fill.  Time stop 15:50 ET.
-//   Manage  after 15 minutes: stop to entry if in profit, else exit at entry if price comes back (approximates the backtest's
-//           breakeven + 15-minute stale-bar kill switch).
+//   Manage  the backtest moved the stop to breakeven after 15 minutes; not drawn here (manage it yourself).
+// Display: trade ticket in a floating box at the top left; ORH/ORL grey-white with labels at the right end of the lines.
 // The backtest sized with the project rules (max 3 MNQ); here a risk warning is shown when 1 MNQ risks more than the limit.
 indicator("ORB15 (MNQ 5m)", overlay=true, max_lines_count=500, max_labels_count=500, max_boxes_count=100)
 
@@ -24,7 +24,7 @@ stopAtr    = input.float(0.08, "ATR: stop (x ATR)")
 atrN       = input.int(14, "ATR: prior RTH sessions", minval=1)
 atrMaxUsd  = input.float(125, "ATR: skip if 1 MNQ stop risks more than ($)")
 tgtR       = input.float(2.0, "Target (R)", minval=0.5, step=0.5)
-beMin      = input.int(15, "Stop to entry after (minutes, 0 = off)", minval=0)
+lvlCol     = input.color(#D1D4DC, "ORH / ORL colour")
 skipIsm    = input.bool(true, "Skip 10:00 / 10:05 signals on ISM days")
 warnUsd    = input.float(150, "Warn if 1 MNQ risks more than ($, incl. costs)")
 slipPts    = input.float(0.25, "Slippage (points)")
@@ -33,6 +33,13 @@ ptVal      = input.float(2.0, "Point value ($ per point, MNQ = 2)")
 
 if timeframe.period != "5"
     runtime.error("ORB15: use a 5-minute chart")
+
+// display state (trade ticket, level labels)
+var string tText  = ""
+var string tState = ""
+var int    tDir   = 0
+var label  lbH = na
+var label  lbL = na
 
 tz  = "America/New_York"
 t   = hour(time, tz) * 60 + minute(time, tz)   // bar open, ET minutes
@@ -96,6 +103,9 @@ if t == 570
     rangeOk := false
     seenL := false
     seenS := false
+    tText := ""
+    tState := ""
+    tDir := 0
 else if t > 570 and t < 585 and orN > 0
     orH := math.max(orH, high)
     orL := math.min(orL, low)
@@ -109,13 +119,16 @@ if t == 585 and orN == 3 and not rangeDone
     else
         rangeOk := w <= maxRngPts
         S := stopPts
-    lnH := line.new(orB, orH, bar_index, orH, color=rangeOk ? #22C55E : color.gray, width=2, style=line.style_dotted)
-    lnL := line.new(orB, orL, bar_index, orL, color=rangeOk ? #F23645 : color.gray, width=2, style=line.style_dotted)
-    label.new(orB, orH, "ORH " + str.tostring(orH, format.mintick), style=label.style_label_right, color=color.new(color.black, 100), textcolor=#22C55E)
-    label.new(orB, orL, "ORL " + str.tostring(orL, format.mintick) + (rangeOk ? "" : "  (range too wide / risk too high: no trade today)"), style=label.style_label_right, color=color.new(color.black, 100), textcolor=#F23645)
+    lnH := line.new(orB, orH, bar_index, orH, color=rangeOk ? lvlCol : color.gray, width=2, style=line.style_dotted)
+    lnL := line.new(orB, orL, bar_index, orL, color=rangeOk ? lvlCol : color.gray, width=2, style=line.style_dotted)
+    lbH := label.new(bar_index, orH, "ORH " + str.tostring(orH, format.mintick), style=label.style_label_left, color=color.new(color.black, 100), textcolor=lvlCol)
+    lbL := label.new(bar_index, orL, "ORL " + str.tostring(orL, format.mintick), style=label.style_label_left, color=color.new(color.black, 100), textcolor=lvlCol)
+    tState := rangeOk ? "waiting for a breakout" : "no trade today: range too wide / risk too high"
 if rth and rangeDone and not na(lnH)
     line.set_x2(lnH, bar_index)
     line.set_x2(lnL, bar_index)
+    label.set_x(lbH, bar_index)
+    label.set_x(lbL, bar_index)
 
 // ---- trade state
 var int   dir = 0
@@ -123,7 +136,6 @@ var float stpPx = na
 var float entry = na
 var float tgt = na
 var int   eTime = na
-var bool  beDone = false
 var int   pend = 0           // signal seen on the previous bar: enter at this bar's open
 var float pendStop = na
 var line  lE = na
@@ -139,28 +151,18 @@ if dir != 0
     line.set_x2(lE, bar_index)
     line.set_x2(lS, bar_index)
     line.set_x2(lT, bar_index)
-    if beMin > 0 and not beDone and (time - eTime) >= beMin * 60000
-        beDone := true
-        if dir * (open - entry) > 0
-            stpPx := entry
-            lS := line.new(bar_index, stpPx, bar_index, stpPx, color=color.red, width=2, style=line.style_dashed)
-            label.new(bar_index, stpPx, str.tostring(beMin) + " min: stop to entry", style=label.style_label_left, color=color.new(color.orange, 10), textcolor=color.black, size=size.small)
-            alert("ORB15: " + str.tostring(beMin) + " min, move the stop to entry", alert.freq_once_per_bar_close)
-        else
-            tgt := entry
-            lT := line.new(bar_index, tgt, bar_index, tgt, color=color.lime, width=2, style=line.style_dashed)
-            label.new(bar_index, tgt, str.tostring(beMin) + " min: exit at entry", style=label.style_label_left, color=color.new(color.orange, 10), textcolor=color.black, size=size.small)
-            alert("ORB15: " + str.tostring(beMin) + " min, under water: exit at entry if price comes back", alert.freq_once_per_bar_close)
     hitS = dir > 0 ? low <= stpPx : high >= stpPx
     hitT = dir > 0 ? high >= tgt : low <= tgt
     if hitS
-        endTrade(stpPx == entry ? "stop at entry" : "stop", stpPx)
+        endTrade("stop", stpPx)
+        tState := "stopped out"
         dir := 0
     else if hitT
-        endTrade(tgt == entry ? "exit at entry" : "target " + str.tostring(tgtR) + "R", tgt)
+        endTrade("target " + str.tostring(tgtR) + "R", tgt)
+        tState := "target hit"
         dir := 0
     else if tc >= 950 or not rth
-        endTrade("time stop 15:50", close)
+        tState := "closed at the time stop (15:50)"
         dir := 0
 
 // ---- fill the pending market order at this bar's open
@@ -172,13 +174,15 @@ if pend != 0 and dir == 0
         dir := pend
         tgt := entry + dir * tgtR * risk
         eTime := time
-        beDone := false
         usd = (risk + slipPts) * ptVal + commRt
         warn = usd > warnUsd ? "\nWARNING: 1 MNQ risk $" + str.tostring(usd, "#") + " > $" + str.tostring(warnUsd, "#") : ""
         lE := line.new(bar_index, entry, bar_index + 1, entry, color=color.aqua, width=2)
         lS := line.new(bar_index, stpPx, bar_index + 1, stpPx, color=color.red, width=2)
         lT := line.new(bar_index, tgt, bar_index + 1, tgt, color=color.lime, width=2)
-        label.new(bar_index, dir > 0 ? low : high, "ORB15 " + (dir > 0 ? "LONG" : "SHORT") + "\nentry " + str.tostring(entry, format.mintick) + "\nstop " + str.tostring(stpPx, format.mintick) + "\ntarget " + str.tostring(tgt, format.mintick) + "\n1 MNQ risk $" + str.tostring(usd, "#") + warn, style=dir > 0 ? label.style_label_up : label.style_label_down, color=dir > 0 ? color.lime : color.red, textcolor=color.black, size=size.normal)
+        label.new(bar_index, dir > 0 ? low : high, "", style=dir > 0 ? label.style_triangleup : label.style_triangledown, yloc=dir > 0 ? yloc.belowbar : yloc.abovebar, color=dir > 0 ? color.lime : color.red, size=size.tiny)
+        tDir   := dir
+        tState := "open"
+        tText  := "ORB15 " + (dir > 0 ? "LONG" : "SHORT") + "\nentry " + str.tostring(entry, format.mintick) + "\nstop " + str.tostring(stpPx, format.mintick) + "\ntarget " + str.tostring(tgt, format.mintick) + "\n1 MNQ risk $" + str.tostring(usd, "#") + warn
         alert("ORB15 " + (dir > 0 ? "LONG" : "SHORT") + " filled near " + str.tostring(entry, format.mintick) + ", stop " + str.tostring(stpPx, format.mintick) + ", target " + str.tostring(tgt, format.mintick) + (usd > warnUsd ? " (1 MNQ risk $" + str.tostring(usd, "#") + " > $" + str.tostring(warnUsd, "#") + ")" : ""), alert.freq_once_per_bar_close)
 pend := 0
 
@@ -195,7 +199,14 @@ if rangeDone and rangeOk and tc >= 590 and tc <= 660 and bar_index > 0
         side = crossL ? 1 : -1
         pend := side
         pendStop := close - side * S
-        label.new(bar_index, side > 0 ? high : low, "ORB15 signal: " + (side > 0 ? "long" : "short") + ", enter at next open", style=side > 0 ? label.style_label_down : label.style_label_up, color=color.new(side > 0 ? color.lime : color.red, 30), textcolor=color.black, size=size.small)
+        tState := "signal " + (side > 0 ? "long" : "short") + ": enter at the next open"
         alert("ORB15 " + (side > 0 ? "LONG" : "SHORT") + " signal: enter at the next open, stop " + str.tostring(pendStop, format.mintick), alert.freq_once_per_bar_close)
+
+// ---- floating trade ticket, top left of the screen
+var table tb = table.new(position.top_left, 1, 1, border_width=0)
+if barstate.islast
+    bg = tDir > 0 ? color.lime : tDir < 0 ? color.red : color.new(color.gray, 30)
+    txt = tText != "" ? tText + "\nstatus: " + tState : "ORB15\n" + (tState == "" ? "waiting for the range" : tState)
+    table.cell(tb, 0, 0, txt, text_color=tDir != 0 ? color.black : color.white, bgcolor=bg, text_halign=text.align_left, text_size=size.normal)
 
 // One TradingView alert covers every message above: Condition = this indicator, "Any alert() function call".

@@ -103,6 +103,11 @@ inWin   = (t >= w1a and t < w1b) or (t >= w2a and t < w2b)
 inGrace = (t >= w1a and t < w1b + graceMin) or (t >= w2a and t < w2b + graceMin)
 
 // ---- state
+// display state (floating trade ticket)
+var string kText = ""
+var string kStat = ""
+var int    kDir  = 0
+
 var float[] pPrice = array.new_float()
 var bool[]  pHigh  = array.new_bool()
 var int[]   pUse   = array.new_int()     // usable from (ET minutes of day, compared to the 5m bar open)
@@ -234,13 +239,13 @@ if barstate.isconfirmed
     if tState != 0 and bar_index > tSig
         if tState == 1
             if bar_index > tSig + cancelBars
-                label.new(bar_index, tE, "ICT FVG SB: limit expired", style=label.style_label_left, color=color.new(color.gray, 20), textcolor=color.white, size=size.small)
+                kStat := "limit expired (cancel it)"
                 alert("ICT FVG SB: limit " + str.tostring(tE, format.mintick) + " expired unfilled, cancel it", alert.freq_once_per_bar_close)
                 tState := 0
             else if (tDir > 0 and low <= tE) or (tDir < 0 and high >= tE)
                 tState := 2
                 tFill := bar_index
-                label.new(bar_index, tE, "ICT FVG SB: limit touched", style=label.style_label_left, color=color.new(color.aqua, 20), textcolor=color.black, size=size.small)
+                kStat := "limit touched: in the trade"
                 alert("ICT FVG SB: limit " + str.tostring(tE, format.mintick) + " touched (filled if it was resting)", alert.freq_once_per_bar_close)
         if tState == 2
             line.set_x2(lE, bar_index)
@@ -250,12 +255,14 @@ if barstate.isconfirmed
             hitT = bar_index > tFill and (tDir > 0 ? high >= tTg : low <= tTg)
             if hitS
                 endTrade("stop", tSp)
+                kStat := "stopped out"
                 tState := 0
             else if hitT
                 endTrade("target " + str.tostring(tgtR) + "R", tTg)
+                kStat := "target hit"
                 tState := 0
             else if tc >= tStop or not rthDay
-                endTrade("time stop", close)
+                kStat := "closed at the time stop (15:50)"
                 tState := 0
 
     // ---- RTH state machine
@@ -369,7 +376,10 @@ if barstate.isconfirmed
                             lE := line.new(bar_index, e, xr, e, color=color.aqua, width=2)
                             lS := line.new(bar_index, sp, xr, sp, color=color.red, width=2)
                             lT := line.new(bar_index, tgt, xr, tgt, color=color.lime, width=2)
-                            label.new(bar_index, dirn > 0 ? low : high, "ICT FVG SB " + (dirn > 0 ? "LONG" : "SHORT") + " LIMIT\nentry " + str.tostring(e, format.mintick) + "\nstop " + str.tostring(sp, format.mintick) + "\ntarget " + str.tostring(tgt, format.mintick) + " (" + str.tostring(tgtR) + "R)\nsweep " + str.tostring(sw, format.mintick) + "  MSS " + str.tostring(mssLv, format.mintick) + "\ncancel after " + str.tostring(cancelBars) + " bars\n1 MNQ risk $" + str.tostring(usd, "#") + warn, style=dirn > 0 ? label.style_label_up : label.style_label_down, color=usd > warnUsd ? color.orange : (dirn > 0 ? color.lime : color.red), textcolor=color.black, size=size.normal)
+                            label.new(bar_index, dirn > 0 ? low : high, "", style=dirn > 0 ? label.style_triangleup : label.style_triangledown, yloc=dirn > 0 ? yloc.belowbar : yloc.abovebar, color=dirn > 0 ? color.lime : color.red, size=size.tiny)
+                            kDir := dirn
+                            kStat := "limit working"
+                            kText := "ICT FVG SB " + (dirn > 0 ? "LONG" : "SHORT") + " LIMIT\nentry " + str.tostring(e, format.mintick) + "\nstop " + str.tostring(sp, format.mintick) + "\ntarget " + str.tostring(tgt, format.mintick) + " (" + str.tostring(tgtR) + "R)\nsweep " + str.tostring(sw, format.mintick) + "  MSS " + str.tostring(mssLv, format.mintick) + "\ncancel after " + str.tostring(cancelBars) + " bars\n1 MNQ risk $" + str.tostring(usd, "#") + warn
                             alert("ICT FVG SB " + (dirn > 0 ? "LONG" : "SHORT") + " LIMIT " + str.tostring(e, format.mintick) + ", stop " + str.tostring(sp, format.mintick) + ", target " + str.tostring(tgt, format.mintick) + ", cancel after " + str.tostring(cancelBars) + " bars" + (usd > warnUsd ? " (WARNING 1 MNQ risk $" + str.tostring(usd, "#") + " > $" + str.tostring(warnUsd, "#") + ")" : ""), alert.freq_once_per_bar_close)
                 if not resolved
                     if mssI < 0 and not na(mssCur) and disp
@@ -378,5 +388,11 @@ if barstate.isconfirmed
                             mssLv := mssCur
                     if st == 1 and (not inGrace or bar_index - swI > maxBars)
                         st := 0
+
+// ---- floating trade ticket, top left of the screen
+var table kTb = table.new(position.top_left, 1, 1, border_width=0)
+if barstate.islast
+    kBg = kDir > 0 ? color.lime : kDir < 0 ? color.red : color.new(color.gray, 30)
+    table.cell(kTb, 0, 0, kText != "" ? kText + "\nstatus: " + kStat : "ICT FVG SB\nno signal yet", text_color=kDir != 0 ? color.black : color.white, bgcolor=kBg, text_halign=text.align_left, text_size=size.normal)
 
 // One TradingView alert covers every message above: Condition = this indicator, "Any alert() function call".

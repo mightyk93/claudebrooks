@@ -52,6 +52,11 @@ if rth
         bO := na
 plot(showSma ? sma15 : na, "15m SMA", color=color.new(#B388FF, 0), linewidth=2, style=plot.style_stepline)
 
+// ---- display state (trade ticket)
+var string tText  = ""
+var string tState = ""
+var int    tDir   = 0
+
 // ---- opening range
 var float orH = na
 var float orL = na
@@ -94,9 +99,6 @@ var float stp   = na
 var float tgt   = na
 var int   eBar  = na
 var int   eTime = na
-var string tText  = ""
-var string tState = ""
-var int    tDir   = 0
 var line  lE = na
 var line  lS = na
 var line  lT = na
