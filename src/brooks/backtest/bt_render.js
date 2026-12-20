@@ -187,30 +187,34 @@
   }
   function strategy(root, name, s, split, rep) {
     const mode = split.exit_mode, v = s.variants[mode], b = v.base;
-    const sec = el('section', { class: 'bt-sec' }, root);
-    el('h3', {}, sec, s.is_baseline ? 'BASELINE' : name);
-    el('div', { class: 'bt-sub' }, sec, `${split.split} ${split.from} → ${split.to} · ${split.rth_days} RTH days` + (s.trades_per_week_median != null ? ` · median ${f2(s.trades_per_week_median).replace(/\.00$/, '')} trades/week` : ''));
-    if (!b.n) { el('p', {}, sec, 'No trades.'); return; }
+    const sec = el('div', { class: 'bt-det' }, root);
+    el('div', { class: 'bt-sub' }, sec, `${split.split.replace('_', '-')} ${split.from} → ${split.to} · ${split.rth_days} RTH days` + (s.trades_per_week_median != null ? ` · median ${f2(s.trades_per_week_median).replace(/\.00$/, '')} trades/week` : '') + (s.rule_version ? ` · rules v${s.rule_version}` : ''));
+    if (!b.n) { el('p', {}, sec, 'No trades in this split.'); return; }
     kpis(sec, b);
     const grid = el('div', { class: 'bt-grid' }, sec);
-    bars(grid, 'Monthly net $ (MNQ)', 'Project sizing, max 3 MNQ, net of costs. Blue = up month, orange = down month', s.monthly.map(m => ({ label: m.month.slice(2), value: m.usd, lines: [usd(m.usd), `${m.month} · ${m.n} trades · ${pct(m.win_rate)} wins · ${f2(m.net_R)} R`] })), { fy: v => '$' + Math.round(v) });
     if (s.charts.equity_usd) line(grid, 'Equity curve (cumulative net $)', 'Per trade, project sizing (max 3 MNQ), net of costs', s.charts.equity_usd, { color: POS, n: s.charts.n, fy: usd, fyAx: v => '$' + Math.round(v) });
-    { const dd = s.charts.trade_dd || [], n = s.charts.n || dd.length;
-      line(grid, 'Drawdown per trade (R)', 'Worst point of each trade on its own, capped at the stop (x = trade number, y floor −3R)', dd.map(v => Math.max(-3, v)), { color: NEG, area: true, n, lo: -3, hi: 0 }); }
-    scatter(grid, 'R vs time in trade (size of R)', 'Each dot is a trade: |R| at exit, blue = win, orange = loss. Dotted = 1.8R benchmark', s.charts.scatter, 1.8);
-    hist(grid, 'Time in trade (minutes)', 'Entry fill to exit', s.charts.hold_hist, { fx: v => Math.round(v) });
-    const sl = s.slices || {};
-    const sliceItems = [].concat(...['regime', 'htf', 'side'].map(k => (sl[k] || []).map(d => ({ label: d.key, value: d.exp_R, lines: [f2(d.exp_R) + ' R / trade', `${k}: ${d.key} · ${d.n} trades · ${pct(d.win_rate)} wins`] }))));
-    bars(grid, 'Expectancy by regime, HTF bias and side', 'Net R per trade', sliceItems);
+    bars(grid, 'Monthly net $ (MNQ)', 'Blue = up month, orange = down month', s.monthly.map(m => ({ label: m.month.slice(2), value: m.usd, lines: [usd(m.usd), `${m.month} · ${m.n} trades · ${pct(m.win_rate)} wins · ${f2(m.net_R)} R`] })), { fy: v => '$' + Math.round(v) });
     const gp = rep.gate && rep.gate.baseline_mc_pass;
     mcCard(grid, s, s.is_baseline ? null : gp);
-    fixedTable(sec, s);
+    const more = el('details', { class: 'bt-more' }, sec);
+    el('summary', {}, more, 'More charts and tables');
+    const g2 = el('div', { class: 'bt-grid' }, more);
+    { const dd = s.charts.trade_dd || [], n = s.charts.n || dd.length;
+      line(g2, 'Drawdown per trade (R)', 'Worst point of each trade, capped at the stop (floor −3R)', dd.map(v => Math.max(-3, v)), { color: NEG, area: true, n, lo: -3, hi: 0 }); }
+    scatter(g2, 'R vs time in trade', '|R| at exit, blue = win, orange = loss. Dotted = 1.8R', s.charts.scatter, 1.8);
+    hist(g2, 'Time in trade (minutes)', 'Entry fill to exit', s.charts.hold_hist, { fx: v => Math.round(v) });
+    const sl = s.slices || {};
+    const sliceItems = [].concat(...['regime', 'htf', 'side'].map(k => (sl[k] || []).map(d => ({ label: d.key, value: d.exp_R, lines: [f2(d.exp_R) + ' R / trade', `${k}: ${d.key} · ${d.n} trades · ${pct(d.win_rate)} wins`] }))));
+    bars(g2, 'Expectancy by regime, HTF bias and side', 'Net R per trade', sliceItems);
+    const cand = rep.gate && rep.gate.candidates && rep.gate.candidates[name];
+    if (cand) gateCard(more, { kind: 'validation', status: cand.passed ? 'pass' : 'fail', candidates: { [name]: cand } });
+    fixedTable(more, s);
     const vr = [];
     for (const m of ['fixed', 'scale'].filter(m => s.variants[m])) for (const [k, lab] of [['base', '1 tick'], ['stress', '2 ticks'], ['drop_top2', 'without top 2']]) {
-      const x = s.variants[m][k]; vr.push([`${m}${m === mode ? ' (rule)' : ''}`, lab, x.n, pct(x.win_rate), f2(x.exp_R_gross), f2(x.exp_R), f2(x.pf), f2(x.sharpe_trade), f2(x.sharpe_daily), usd(x.max_dd_usd), f2(x.max_dd_R), x.max_loss_streak ?? '–', f2(x.avg_win_R), f2(x.avg_loss_R), x.hold_min_avg == null ? '–' : Math.round(x.hold_min_avg)]);
+      const x = s.variants[m][k]; vr.push([`${m}${m === mode ? ' (rule)' : ''}`, lab, x.n, pct(x.win_rate), f2(x.exp_R), f2(x.pf), usd(x.max_dd_usd), x.max_loss_streak ?? '–']);
     }
-    table(sec, 'Exit variants and cost sensitivity', ['Exit', 'Slippage', 'Trades', 'Win', 'Gross R', 'Net R', 'PF', 'Sharpe/trade', 'Sharpe daily', 'Max DD $', 'Max DD R', 'Loss streak', 'Avg win R', 'Avg loss R', 'Hold min'], vr);
-    table(sec, 'Monthly summary', ['Month', 'Trades', 'Win', 'Net R', 'Exp R', '$ (max 3 MNQ)', 'Avg hold min'], s.monthly.map(m => [m.month, m.n, pct(m.win_rate), f2(m.net_R), f2(m.exp_R), usd(m.usd), Math.round(m.hold_min_avg)]));
+    table(more, 'Exit variants and cost sensitivity', ['Exit', 'Slippage', 'Trades', 'Win', 'Net R', 'PF', 'Max DD $', 'Loss streak'], vr);
+    table(more, 'Monthly summary', ['Month', 'Trades', 'Win', 'Net R', 'Exp R', '$ (max 3 MNQ)'], s.monthly.map(m => [m.month, m.n, pct(m.win_rate), f2(m.net_R), f2(m.exp_R), usd(m.usd)]));
   }
   function gateCard(root, gte) {
     if (!gte) return;
@@ -228,22 +232,74 @@
       }
     }
   }
+  const ST = { cat: null, split: 'validation', open: null };
+  function statusOf(rep, n) {
+    const st = (rep.status || {})[n]; if (st) return st;
+    const c = rep.gate && rep.gate.candidates && rep.gate.candidates[n];
+    return c ? (c.passed ? ['Validation pass', 'pass'] : ['Validation fail', 'fail']) : ['–', ''];
+  }
   g.btRender = function (root, rep, splitName) {
     root.replaceChildren();
     if (!rep) { el('p', {}, root, 'No backtest report yet.'); return; }
-    const m = rep.meta, names = Object.keys(rep.splits);
-    const top = el('div', { class: 'bt-top' }, root);
-    el('div', { class: 'bt-sub' }, top, `Rules v${m.rule_version} · config ${m.config_hash} · ${m.kind} run ${m.run_at.replace('T', ' ')} UTC${m.frozen ? ' · FROZEN' : ''}`);
-    const sel = splitName && names.includes(splitName) ? splitName : names[names.length - 1];
-    if (names.length > 1) {
-      const tabs = el('div', { class: 'bt-tabs' }, top);
-      names.forEach(n => { const b = el('button', { type: 'button', class: n === sel ? 'on' : '' }, tabs, n.replace('_', '-')); b.onclick = () => g.btRender(root, rep, n); });
-    }
-    gateCard(root, rep.gate);
-    const sp = rep.splits[sel];
-    for (const [n, s] of Object.entries(sp.strategies)) strategy(root, n, s, sp, rep);
+    if (splitName) ST.split = splitName;
+    const m = rep.meta, spl = rep.splits, val = spl.validation || spl[Object.keys(spl).pop()], ins = spl.in_sample;
+    const cats = rep.categories || { All: Object.keys(val.strategies).filter(n => !val.strategies[n].is_baseline) };
+    const catNames = Object.keys(cats);
+    if (!ST.cat || !cats[ST.cat]) ST.cat = catNames[0];
+    el('div', { class: 'bt-sub' }, root, `${m.note || `Rules v${m.rule_version} · ${m.kind} run ${m.run_at.replace('T', ' ')} UTC`} · in-sample ${ins ? ins.from + ' → ' + ins.to : '–'} · validation ${val.from} → ${val.to}`);
+    // category tabs
+    const tabs = el('div', { class: 'bt-cats', role: 'tablist' }, root);
+    catNames.forEach(cn => {
+      const list = cats[cn].filter(n => val.strategies[n]);
+      const best = list.map(n => statusOf(rep, n)[1]).includes('pass') ? 'pass' : list.map(n => statusOf(rep, n)[1]).includes('part') ? 'part' : 'fail';
+      const bt = el('button', { type: 'button', role: 'tab', 'aria-selected': cn === ST.cat ? 'true' : 'false', class: cn === ST.cat ? 'on' : '' }, tabs);
+      el('span', {}, bt, cn); el('i', { class: 'bt-dot ' + best }, bt); el('small', {}, bt, String(list.length));
+      bt.onclick = () => { ST.cat = cn; ST.open = null; g.btRender(root, rep); };
+    });
+    // summary table for the category
+    const card = el('div', { class: 'bt-card bt-wide' }, root);
+    const base = val.strategies.RANDOM_BASELINE, bb = base && base.variants[val.exit_mode].base;
+    el('div', { class: 'bt-sub' }, card, 'Click a strategy for its charts. Exp R = average net R per trade. MC = chance to pass the MFFU Pro 50K evaluation at 5 MNQ (Monte Carlo, validation data).' + (bb ? ` Random baseline (validation): ${f2(bb.exp_R)} R, MC ${base.mc_fixed && base.mc_fixed[5] ? pct(base.mc_fixed[5].pass) : '–'}.` : ''));
+    const w = el('div', { class: 'bt-tw' }, card), t = el('table', { class: 'bt-t bt-sum' }, w);
+    const hr = el('tr', {}, el('thead', {}, t));
+    ['Strategy', 'Result', 'Trades IS / Val', 'Exp R IS / Val', 'Win (val)', 'PF (val)', 'Max DD $ (val)', 'MC 5 MNQ'].forEach(h => el('th', {}, hr, h));
+    const tb = el('tbody', {}, t);
+    const cls = x => x == null ? '' : x > 0 ? 'up' : x < 0 ? 'dn' : '';
+    cats[ST.cat].filter(n => val.strategies[n]).forEach(n => {
+      const sv = val.strategies[n], si = ins && ins.strategies[n];
+      const bv = sv.variants[val.exit_mode] ? sv.variants[val.exit_mode].base : sv.variants.fixed.base;
+      const bi = si ? (si.variants[ins.exit_mode] ? si.variants[ins.exit_mode].base : si.variants.fixed.base) : {};
+      const [stTxt, stCls] = statusOf(rep, n), isOpen = ST.open === n;
+      const tr = el('tr', { class: 'bt-row' + (isOpen ? ' open' : '') }, tb);
+      const td0 = el('td', {}, tr), btn = el('button', { type: 'button', class: 'bt-name', 'aria-expanded': isOpen ? 'true' : 'false' }, td0, (isOpen ? '▾ ' : '▸ ') + ((rep.labels || {})[n] || n));
+      btn.onclick = () => { ST.open = isOpen ? null : n; g.btRender(root, rep); };
+      tr.onclick = e => { if (e.target !== btn) btn.click(); };
+      el('i', { class: 'bt-chip ' + stCls }, el('td', {}, tr), stTxt);
+      el('td', {}, tr, `${bi.n ?? '–'} / ${bv.n ?? '–'}`);
+      const er = el('td', {}, tr); el('span', { class: cls(bi.exp_R) }, er, f2(bi.exp_R)); el('span', {}, er, ' / '); el('span', { class: cls(bv.exp_R) }, er, f2(bv.exp_R));
+      el('td', {}, tr, pct(bv.win_rate)); el('td', {}, tr, f2(bv.pf)); el('td', {}, tr, usd(bv.max_dd_usd));
+      el('td', {}, tr, sv.mc_fixed && sv.mc_fixed[5] ? pct(sv.mc_fixed[5].pass) : '–');
+      if (isOpen) {
+        const dtd = el('td', { colspan: 8 }, el('tr', { class: 'bt-drow' }, tb));
+        const sw = el('div', { class: 'bt-tabs' }, dtd);
+        Object.keys(spl).forEach(k => { const b2 = el('button', { type: 'button', class: k === ST.split ? 'on' : '' }, sw, k.replace('_', '-')); b2.onclick = () => g.btRender(root, rep, k); });
+        const sp = spl[ST.split] || val;
+        if (sp.strategies[n]) strategy(dtd, n, sp.strategies[n], sp, rep);
+      }
+    });
   };
-  g.BT_CSS = `.bt-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:4px 0 10px}
+  g.BT_CSS = `.bt-cats{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+.bt-cats button{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.12);color:inherit;border-radius:999px;padding:6px 12px;cursor:pointer;font:inherit;font-size:13px}
+.bt-cats button.on{border-color:#FF7A1A;background:rgba(255,122,26,.12)}.bt-cats small{color:${TXT};font-size:11px}
+.bt-dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:#e76624}.bt-dot.pass{background:#338ced}.bt-dot.part{background:#E8B931}
+.bt-sum td{vertical-align:middle}.bt-row{cursor:pointer}.bt-row:hover td{background:rgba(255,255,255,.03)}.bt-row.open td{background:rgba(255,122,26,.07)}
+.bt-name{background:none;border:0;color:inherit;font:inherit;font-weight:600;cursor:pointer;padding:0;text-align:left}
+.bt-chip{font-style:normal;font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.15);white-space:nowrap}
+.bt-chip.pass{border-color:#338ced;color:#9ad1ff}.bt-chip.fail{border-color:#e76624;color:#ffb38a}.bt-chip.part{border-color:#E8B931;color:#F3D57A}
+.bt-t .up{color:#9ad1ff}.bt-t .dn{color:#ffb38a}
+.bt-drow>td{text-align:left!important;white-space:normal;padding:10px 6px 16px}.bt-drow .bt-tabs button{margin:0 4px 6px 0}
+.bt-more{margin-top:10px}.bt-more>summary{cursor:pointer;color:#FF9A4D;font-size:13px;margin:6px 0}
+.bt-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:4px 0 10px}
 .bt-tabs button{background:transparent;border:1px solid rgba(255,255,255,.15);color:inherit;border-radius:8px;padding:4px 10px;margin-left:4px;cursor:pointer;font:inherit;font-size:12px}
 .bt-tabs button.on{border-color:#FF7A1A;color:#FF9A4D}
 .bt-sec{margin:14px 0 22px}.bt-sec h3{margin:0 0 2px;font-size:16px}
