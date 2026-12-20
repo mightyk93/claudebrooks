@@ -1,0 +1,346 @@
+//@version=5
+// DRAT_C (SSL/BSL sweep + order block + TRAMA20 reclaim) for MNQ, 5-minute chart. From the MNQ Cockpit
+// (rules v0.15, params block `drat_c`; Drat PDF component 2 / SMC). Port of src/brooks/detectors/drat_c.py.
+// Backtest: REJECTED. In-sample 303 trades -0.027R/trade, validation 109 trades +0.146R. It failed the
+// validation gate only on in-sample expectancy. Use as a discretionary aid: you manage entries and exits by hand.
+// INDICATOR ONLY: draws levels and fires alerts on closed bars. It places no orders. No look-ahead: every value
+// for bar i uses bars <= i, and signals/alerts are evaluated on bar close (alert.freq_once_per_bar_close).
+//
+// Rules (long; shorts are the exact mirror):
+//   Swings   3-bar fractal lows/highs, confirmed 3 bars later, kept 288 bars (24 h). Swing highs (BSL) are dropped
+//            once traded through; swing lows (SSL) once traded through.
+//   SSL      active swing lows + prior RTH day low (PDL) + overnight low (18:00-09:30 ET, used on RTH bars only).
+//            PDL / ONL count once per trading day (day rolls 18:00 ET) until swept.
+//   Sweep    bar's low trades below an SSL level and it CLOSES back above the highest level swept; the sweep bar
+//            OPEN time must be in [09:35, 15:00) ET. Starts a pending setup (sweep low, OB flag).
+//   OB       bullish order block on a break of structure: close above the last confirmed swing high (previous close
+//            at/below it) with body >= 0.5 x ATR14 (Wilder). Mode last_down: last down candle in the 10 bars
+//            before the break; mode lux: lowest-low candle since the last swing low. Zone [low, high], removed on
+//            a close below its low.
+//   Trigger  within 6 bars of the sweep (same trading day, no low below the sweep low): first close above
+//            TRAMA20, and (need_ob) the sweep low lies inside an active OB zone.
+//   Target   TRAMA50 if above the signal close + 1 tick, else the nearest active BSL above it; none = no signal.
+//            This is the ORIGINAL strategy's exit price (orange dotted line). The backtest engine exited at
+//            target_r x R instead (0.65R, green line) = the ~median distance to the original target.
+//   Entry    market at the next bar's open (entry line = signal close). Stop = sweep low - 2 ticks.
+//   Risk     if 1 MNQ risks more than $150 incl. slippage + commission, the trade is still drawn, with a warning.
+//   Exits    drawn for reference only: stop, 0.65R target, time stop 15:50 ET. While a trade is shown open, new
+//            signals are ignored (the engine does not overlap trades).
+//
+// Known deviations from the Python / original:
+//   * Original picked the target vs the NEXT bar's open; here (as the Python) the signal close.
+//   * Original also had a 2 h time exit (not modelled here, and not in the engine); here time stop 15:50 ET.
+//   * Original froze pending sweeps while a trade was open; here a pending sweep is not carried past an open trade.
+//   * Original sized flat 10 MNQ; engine used project sizing. Market fills +1 tick slippage (input below).
+//   * The engine also applied a global entry window 09:30-11:30 ET; here the signal window is 09:35-15:00 ET
+//     (change "Sweep window" inputs to 0935/1130 to reproduce the backtest window).
+//   * ATR14 is a manual Wilder recursion seeded with the first TR (as pandas ewm); TRAMA uses ta.highest/lowest/sma
+//     (na until enough bars, python pads with 0); both converge after the warm-up bars. History starts at the first
+//     loaded chart bar, so swings / PDL / ONL need a day or two of history loaded to match.
+//   * Shorts are drawn by running the same logic on mirrored prices (-high/-low); not separately validated.
+indicator("DRAT_C SSL sweep + OB + TRAMA (MNQ 5m)", overlay=true, max_lines_count=500, max_labels_count=500, max_boxes_count=200)
+
+tramaFast  = input.int(20, "TRAMA fast length (trigger)", minval=2)
+tramaTgt   = input.int(50, "TRAMA target length", minval=2)
+atrLen     = input.int(14, "ATR length (BOS body test)", minval=1)
+fr         = input.int(3, "Fractal bars each side", minval=1)
+keepBars   = input.int(288, "Swing keep (bars)", minval=1)
+bosBody    = input.float(0.5, "BOS bar body >= x ATR", minval=0.0, step=0.1)
+obMode     = input.string("last_down", "OB mode", options=["last_down", "lux"])
+obLook     = input.int(10, "OB lookback (bars)", minval=1)
+needOb     = input.bool(true, "Need OB (true = C2, false = C1 sweep only)")
+trigBars   = input.int(6, "Trigger within N bars of the sweep", minval=1)
+stopTicks  = input.int(2, "Stop = sweep low -/+ N ticks", minval=0)
+startHM    = input.int(935, "Sweep window start (HHMM ET)")
+endHM      = input.int(1500, "Sweep window end / last signal (HHMM ET)")
+tgtR       = input.float(0.65, "Target (R), engine exit", minval=0.1, step=0.05)
+timeStopHM = input.int(1550, "Time stop (HHMM ET)")
+maxRisk    = input.float(150, "Warn if 1 MNQ risks more than ($, incl. costs)")
+slipPts    = input.float(0.25, "Slippage (points)")
+commRt     = input.float(1.20, "Commission ($ round turn)")
+ptVal      = input.float(2.0, "Point value ($ per point, MNQ = 2)")
+showTrama  = input.bool(true, "Plot TRAMA lines")
+showObs    = input.bool(true, "Draw order-block zones")
+allowShort = input.bool(true, "Also signal shorts (mirror)")
+
+if timeframe.period != "5"
+    runtime.error("DRAT_C: use a 5-minute chart")
+
+tz = "America/New_York"
+hm(x) => math.floor(x / 100) * 60 + x % 100
+t      = hour(time, tz) * 60 + minute(time, tz)   // bar open, ET minutes
+tc     = t + 5                                     // bar close, ET minutes
+rth    = t >= 570 and t < 960
+winS   = hm(startHM)
+winE   = hm(endHM)
+tStop  = hm(timeStopHM)
+tk     = syminfo.mintick
+
+// trading date: rolls at 18:00 ET (time + 6h)
+tsd    = time + 6 * 3600000
+tdKey  = year(tsd, tz) * 10000 + month(tsd, tz) * 100 + dayofmonth(tsd, tz)
+newDay = tdKey != tdKey[1]
+
+// ---- TRAMA (LuxAlgo), causal
+trama(int len) =>
+    hi = ta.highest(close, len)
+    lo = ta.lowest(close, len)
+    chg = (hi > hi[1] or lo < lo[1]) ? 1.0 : 0.0
+    tcoef = math.pow(nz(ta.sma(chg, len)), 2)
+    float ama = na
+    prev = nz(ama[1], close)
+    ama := prev + tcoef * (close - prev)
+    ama
+
+t20 = trama(tramaFast)
+t50 = trama(tramaTgt)
+plot(showTrama ? t20 : na, "TRAMA fast", color=color.new(color.aqua, 0), linewidth=2)
+plot(showTrama ? t50 : na, "TRAMA target", color=color.new(color.orange, 0), linewidth=2)
+
+// ---- ATR (Wilder recursion, seeded with first TR)
+trv  = ta.tr(true)
+float atrV = na
+atrV := na(atrV[1]) ? trv : atrV[1] + (trv - atrV[1]) / atrLen
+
+// ---- one side of the strategy, run on mirrored prices when sgn = -1
+// returns [signal (1 = fired), real stop price, real target price (TRAMA50 / BSL), real sweep extreme]
+side(int sgn) =>
+    var lowPx  = array.new_float()
+    var lowBar = array.new_int()
+    var hiPx   = array.new_float()
+    var hiBar  = array.new_int()
+    var obLo   = array.new_float()
+    var obHi   = array.new_float()
+    var obBx   = array.new<box>()
+    var float lastSh    = na
+    var int   lastSlIdx = na
+    var float curRth    = na
+    var float curOn     = na
+    var float prevRth   = na
+    var bool  sweptP    = false
+    var bool  sweptO    = false
+    var bool  pAct      = false
+    var int   pS        = 0
+    var float pSl       = na
+    var bool  pOk       = false
+    var int   pDay      = 0
+
+    bi = bar_index
+    lw = sgn > 0 ? low : -high
+    hg = sgn > 0 ? high : -low
+    op = sgn * open
+    cl = sgn * close
+    t20m = sgn * t20
+    t50m = sgn * t50
+
+    // day levels
+    if newDay
+        prevRth := curRth
+        curRth := na
+        curOn := na
+        sweptP := false
+        sweptO := false
+    if rth
+        curRth := na(curRth) ? lw : math.min(curRth, lw)
+    else if t >= 1080 or t < 570
+        curOn := na(curOn) ? lw : math.min(curOn, lw)
+    float pdlV = prevRth
+    float onlV = rth ? curOn : na
+
+    // confirm fractals (bar k = bi - fr, confirmed now)
+    if bi >= 2 * fr
+        bool isLow = true
+        bool isHigh = true
+        for j = 1 to fr
+            if not (lw[fr] < lw[fr + j]) or not (lw[fr] < lw[fr - j])
+                isLow := false
+            if not (hg[fr] > hg[fr + j]) or not (hg[fr] > hg[fr - j])
+                isHigh := false
+        if isLow
+            array.push(lowPx, lw[fr])
+            array.push(lowBar, bi)
+            lastSlIdx := bi - fr
+        if isHigh
+            array.push(hiPx, hg[fr])
+            array.push(hiBar, bi)
+            lastSh := hg[fr]
+
+    // expire / invalidate
+    int nl = array.size(lowPx)
+    if nl > 0
+        for idx = nl - 1 to 0
+            if bi - array.get(lowBar, idx) > keepBars
+                array.remove(lowPx, idx)
+                array.remove(lowBar, idx)
+    int nh = array.size(hiPx)
+    if nh > 0
+        for idx = nh - 1 to 0
+            if bi - array.get(hiBar, idx) > keepBars or hg > array.get(hiPx, idx)
+                array.remove(hiPx, idx)
+                array.remove(hiBar, idx)
+    int no = array.size(obLo)
+    if no > 0
+        for idx = no - 1 to 0
+            box bx = array.get(obBx, idx)
+            if cl < array.get(obLo, idx)
+                box.set_right(bx, bi)
+                array.remove(obLo, idx)
+                array.remove(obHi, idx)
+                array.remove(obBx, idx)
+            else
+                box.set_right(bx, bi + 1)
+
+    // break of structure -> order block
+    if bi > 1 and not na(lastSh) and cl > lastSh and cl[1] <= lastSh and cl - op >= bosBody * atrV
+        float zLo = na
+        float zHi = na
+        int zOff = 1
+        if obMode == "lux"
+            int a = (not na(lastSlIdx) and lastSlIdx < bi) ? lastSlIdx : math.max(bi - obLook, 0)
+            if bi > a
+                float mn = na
+                for off = bi - a to 1
+                    if na(mn) or lw[off] < mn
+                        mn := lw[off]
+                        zOff := off
+            zLo := lw[zOff]
+            zHi := hg[zOff]
+        else
+            for off = 1 to math.min(obLook, bi - 1)
+                if cl[off] < op[off]
+                    zLo := lw[off]
+                    zHi := hg[off]
+                    zOff := off
+                    break
+        if not na(zLo)
+            array.push(obLo, zLo)
+            array.push(obHi, zHi)
+            float top = sgn > 0 ? zHi : -zLo
+            float bot = sgn > 0 ? zLo : -zHi
+            box nb = box.new(bi - zOff, top, bi + 1, bot, border_color=color.new(sgn > 0 ? color.green : color.red, 30), bgcolor=color.new(sgn > 0 ? color.green : color.red, showObs ? 88 : 100))
+            array.push(obBx, nb)
+        lastSh := na
+
+    // sweep
+    float mxSw = na
+    nl := array.size(lowPx)
+    if nl > 0
+        for idx = 0 to nl - 1
+            float px = array.get(lowPx, idx)
+            if lw < px
+                mxSw := na(mxSw) ? px : math.max(mxSw, px)
+    if not na(pdlV) and not sweptP and lw < pdlV
+        mxSw := na(mxSw) ? pdlV : math.max(mxSw, pdlV)
+    if not na(onlV) and not sweptO and lw < onlV
+        mxSw := na(mxSw) ? onlV : math.max(mxSw, onlV)
+    if not na(mxSw)
+        if not na(pdlV) and lw < pdlV
+            sweptP := true
+        if not na(onlV) and lw < onlV
+            sweptO := true
+        nl := array.size(lowPx)
+        if nl > 0
+            for idx = nl - 1 to 0
+                if lw < array.get(lowPx, idx)
+                    array.remove(lowPx, idx)
+                    array.remove(lowBar, idx)
+        if cl > mxSw and t >= winS and t < winE
+            bool inOb = false
+            no := array.size(obLo)
+            if no > 0
+                for idx = 0 to no - 1
+                    if array.get(obLo, idx) <= lw and lw <= array.get(obHi, idx)
+                        inOb := true
+            pAct := true
+            pS := bi
+            pSl := lw
+            pOk := inOb
+            pDay := tdKey
+            line.new(bi, sgn * mxSw, bi + trigBars, sgn * mxSw, color=color.new(color.yellow, 0), width=2, style=line.style_dashed)
+            label.new(bi, sgn * mxSw, (sgn > 0 ? "SSL sweep " : "BSL sweep ") + str.tostring(sgn * mxSw, format.mintick) + (inOb ? " +OB" : " (no OB)"), style=sgn > 0 ? label.style_label_up : label.style_label_down, color=color.new(color.yellow, 20), textcolor=color.black, size=size.small)
+
+    // trigger
+    int sigOut = 0
+    float stopOut = na
+    float tgtOut = na
+    float swOut = na
+    if pAct
+        if bi - pS > trigBars or tdKey != pDay or lw < pSl
+            pAct := false
+        else if cl > t20m and (pOk or not needOb) and t < winE
+            pAct := false
+            float tg = na
+            if t50m > cl + tk
+                tg := t50m
+            else
+                nh := array.size(hiPx)
+                if nh > 0
+                    for idx = 0 to nh - 1
+                        float hp = array.get(hiPx, idx)
+                        if hp > cl + tk and (na(tg) or hp < tg)
+                            tg := hp
+            if not na(tg)
+                sigOut := 1
+                stopOut := sgn * (pSl - stopTicks * tk)
+                tgtOut := sgn * tg
+                swOut := sgn * pSl
+    [sigOut, stopOut, tgtOut, swOut]
+
+[sigL, stopL, tgtL, swL] = side(1)
+[sigS, stopS, tgtS, swS] = side(-1)
+
+// ---- trade state (for drawing and alerts only)
+var int   dir   = 0
+var float entry = na
+var float stp   = na
+var float tgt   = na
+var int   eBar  = na
+var line  lE = na
+var line  lS = na
+var line  lT = na
+var line  lP = na
+
+endTrade(string why, float px) =>
+    label.new(bar_index, px, "DRAT_C exit: " + why, style=label.style_label_left, color=color.new(color.gray, 20), textcolor=color.white, size=size.small)
+    alert("DRAT_C: " + why + " at " + str.tostring(px, format.mintick), alert.freq_once_per_bar_close)
+
+if dir != 0 and bar_index > eBar
+    line.set_x2(lE, bar_index)
+    line.set_x2(lS, bar_index)
+    line.set_x2(lT, bar_index)
+    line.set_x2(lP, bar_index)
+    hitS = dir > 0 ? low <= stp : high >= stp
+    hitT = dir > 0 ? high >= tgt : low <= tgt
+    if hitS
+        endTrade("stop", stp)
+        dir := 0
+    else if hitT
+        endTrade("target " + str.tostring(tgtR) + "R", tgt)
+        dir := 0
+    else if tc >= tStop or not rth
+        endTrade("time stop", close)
+        dir := 0
+
+// ---- signal (closed bar; long has priority if both fire on one bar)
+d = sigL == 1 ? 1 : (allowShort and sigS == 1 ? -1 : 0)
+if d != 0 and dir == 0
+    float stopPx = d > 0 ? stopL : stopS
+    float tgtPx  = d > 0 ? tgtL : tgtS
+    float swPx   = d > 0 ? swL : swS
+    float risk   = math.abs(close - stopPx)
+    float usd    = (risk + slipPts) * ptVal + commRt
+    if risk > 0
+        dir   := d
+        entry := close
+        stp   := stopPx
+        tgt   := close + d * tgtR * risk
+        eBar  := bar_index
+        warn = usd > maxRisk ? "\nWARNING: risk $" + str.tostring(usd, "#") + " > $" + str.tostring(maxRisk, "#") : ""
+        lE := line.new(bar_index, entry, bar_index + 1, entry, color=color.aqua, width=2)
+        lS := line.new(bar_index, stp, bar_index + 1, stp, color=color.red, width=2)
+        lT := line.new(bar_index, tgt, bar_index + 1, tgt, color=color.lime, width=2)
+        lP := line.new(bar_index, tgtPx, bar_index + 1, tgtPx, color=color.orange, width=2, style=line.style_dotted)
+        label.new(bar_index, d > 0 ? low : high, "DRAT_C " + (d > 0 ? "LONG" : "SHORT") + "\nentry " + str.tostring(entry, format.mintick) + "\nstop " + str.tostring(stp, format.mintick) + "\ntarget " + str.tostring(tgtR) + "R " + str.tostring(tgt, format.mintick) + "\nTRAMA50/BSL tgt " + str.tostring(tgtPx, format.mintick) + "\nsweep " + str.tostring(swPx, format.mintick) + "\n1 MNQ risk $" + str.tostring(usd, "#") + warn, style=d > 0 ? label.style_label_up : label.style_label_down, color=d > 0 ? color.lime : color.red, textcolor=color.black, size=size.normal)
+        alert("DRAT_C " + (d > 0 ? "LONG" : "SHORT") + ": entry " + str.tostring(entry, format.mintick) + ", stop " + str.tostring(stp, format.mintick) + ", target " + str.tostring(tgtR) + "R " + str.tostring(tgt, format.mintick) + ", TRAMA50/BSL " + str.tostring(tgtPx, format.mintick) + (usd > maxRisk ? " (risk $" + str.tostring(usd, "#") + " > $" + str.tostring(maxRisk, "#") + ")" : ""), alert.freq_once_per_bar_close)
+
+// One TradingView alert covers every message above: Condition = this indicator, "Any alert() function call".

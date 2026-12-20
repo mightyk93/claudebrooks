@@ -1,6 +1,6 @@
 # params.yaml — all thresholds. Mirrors rules/rulebook.md. Do not edit without an approved CHANGELOG entry.
 # Tags: B = Brooks-stated, C = community proxy, G = my guess, MFFU = prop-firm rule (help centre, checked 2026-12-16), U = user
-version: "0.15"
+version: "0.16"
 frozen: false              # set ONLY by `python -m brooks.freeze` (user-triggered, after the validation gate passes)
 
 instrument:
@@ -56,7 +56,7 @@ orb30:                        # v0.13.3 CANDIDATE: 30m opening-range breakout 1:
 # Brooks group ports (rules v0.12 -> v0.13+ engine). Thresholds = branch claude/rules-v0.12 rules/params.yaml.
 # v0.12 filters applied to every setup: Brooks regime filter on (allow_unclear: false) and orders.max_stop_atr 1.5.
 s1_h2l2:                      # S1_H2L2 -> src/brooks/detectors/brooks_s1.py (v0.4 rules)
-  enabled: true
+  enabled: false              # v0.16: back in History (v0.15 re-test failed the validation gate)
   allow_unclear: false        # v0.12: unclear filtered AND detector needs regime == trend
   max_stop_atr: 1.5           # v0.12 orders.max_stop_atr
   breakout_min_bars: 2
@@ -73,7 +73,7 @@ s1_h2l2:                      # S1_H2L2 -> src/brooks/detectors/brooks_s1.py (v0
   be_offset_pts: 0.5          # v0.12 only, NOT read by the v0.13+ engine (reference)
 
 s2_wedge:                     # S2_WEDGE -> src/brooks/detectors/brooks_s2.py (v0.5)
-  enabled: true
+  enabled: false              # v0.16: back in History (v0.15 re-test failed the validation gate)
   allow_unclear: false
   max_stop_atr: 1.5
   zigzag_atr: 1.0
@@ -90,7 +90,7 @@ s2_wedge:                     # S2_WEDGE -> src/brooks/detectors/brooks_s2.py (v
   be_after_min: null
 
 s3_failed_bo:                 # S3_FAILED_BO -> src/brooks/detectors/brooks_s3.py
-  enabled: true
+  enabled: false              # v0.16: back in History (v0.15 re-test failed the validation gate)
   allow_unclear: false
   max_stop_atr: 1.5
   extreme_lookback: 20
@@ -101,7 +101,7 @@ s3_failed_bo:                 # S3_FAILED_BO -> src/brooks/detectors/brooks_s3.p
   be_after_min: null
 
 or1_open_reversal:            # OR1_OPEN_REV -> src/brooks/detectors/brooks_or1.py
-  enabled: true
+  enabled: false              # v0.16: back in History (v0.15 re-test failed the validation gate)
   allow_unclear: false
   max_stop_atr: 1.5
   min_drop_atr: 1.0
@@ -113,7 +113,7 @@ or1_open_reversal:            # OR1_OPEN_REV -> src/brooks/detectors/brooks_or1.
   be_after_min: null
 
 or2_bo_pullback:              # OR2_ORB_PULLBACK -> src/brooks/detectors/brooks_or2.py
-  enabled: true
+  enabled: false              # v0.16: back in History (v0.15 re-test failed the validation gate)
   allow_unclear: false
   max_stop_atr: 1.5
   or_end_et: "10:00"
@@ -124,7 +124,7 @@ or2_bo_pullback:              # OR2_ORB_PULLBACK -> src/brooks/detectors/brooks_
   be_after_min: null
 
 s4_ema_trap:                  # S4_EMA_TRAP -> src/brooks/detectors/brooks_s4.py
-  enabled: true
+  enabled: false              # v0.16: back in History (v0.15 re-test failed the validation gate)
   allow_unclear: false
   max_stop_atr: 1.5
   slope_bars: 10
@@ -143,7 +143,7 @@ s4_ema_trap:                  # S4_EMA_TRAP -> src/brooks/detectors/brooks_s4.py
 
 orb_fade:                       # ORB fade v0.11 (branch claude/rules-v0.12 params orb_atr)
   window_end_et: "15:00"      # v0.15 per-strategy entry window
-  enabled: true
+  enabled: false              # v0.16: back in History (v0.15 re-test failed the validation gate)
   allow_unclear: true           # original has no Brooks regime filter
   max_stop_atr: null            # original caps the stop in daily-ATR units below, not 5m ATR
   atr_sessions: 14
@@ -163,7 +163,7 @@ orb_fade:                       # ORB fade v0.11 (branch claude/rules-v0.12 para
 
 midday_box:                     # midday box breakout v0.12 (branch params midday_box)
   window_end_et: "15:00"      # v0.15 per-strategy entry window
-  enabled: true
+  enabled: false              # v0.16: back in History (v0.15 re-test failed the validation gate)
   allow_unclear: true
   max_stop_atr: null
   atr_sessions: 14
@@ -180,7 +180,7 @@ midday_box:                     # midday box breakout v0.12 (branch params midda
   time_stop_et: "15:50"
 
 orb15_atr:                      # ORB 15m range, ATR version v0.8 (13_orb_atr.py candidate)
-  enabled: true
+  enabled: false              # v0.16: back in History (v0.15 re-test failed the validation gate)
   allow_unclear: true
   max_stop_atr: null
   atr_sessions: 14
@@ -199,7 +199,7 @@ orb15_atr:                      # ORB 15m range, ATR version v0.8 (13_orb_atr.py
   time_stop_et: "15:50"
 
 orb15_fixed:                    # ORB 15m fixed points 65/20/40 + BE + kill (12_playbook_v2_management.py candidate)
-  enabled: true
+  enabled: false              # v0.16: back in History (v0.15 re-test failed the validation gate)
   allow_unclear: true
   max_stop_atr: null
   range_start_et: "09:30"
@@ -217,7 +217,7 @@ orb15_fixed:                    # ORB 15m fixed points 65/20/40 + BE + kill (12_
 
 vwap_ema21:                     # VWAP + 21 EMA pullback, 15/30 fixed (11_playbook_backtest.py)
   window_end_et: "15:00"      # v0.15 per-strategy entry window
-  enabled: true
+  enabled: false              # v0.16: back in History (v0.15 re-test failed the validation gate)
   allow_unclear: true
   max_stop_atr: null
   signal_start_et: "10:00"
@@ -237,7 +237,7 @@ vwap_ema21:                     # VWAP + 21 EMA pullback, 15/30 fixed (11_playbo
 # == drat
 drat_a:                        # PORT Drat A, HA doji reversal (strategies/drat_a_ha_doji_reversal, 08_trama_feasibility.setup_a)
   window_end_et: "15:00"      # v0.15 per-strategy entry window
-  enabled: true
+  enabled: false              # v0.16: back in History (v0.15 re-test failed the validation gate)
   allow_unclear: true          # original had no regime filter
   max_stop_atr: null           # original had no ATR stop cap
   trama_lens: [20, 50, 200]    # target = nearest TRAMA above entry + 1 tick
@@ -254,7 +254,7 @@ drat_a:                        # PORT Drat A, HA doji reversal (strategies/drat_
   be_after_min: null
 drat_b:                        # PORT Drat B + TRAMA200 (08 setup_b + 09 setup_b_filtered "above", validated in 10_)
   window_end_et: "15:00"      # v0.15 per-strategy entry window
-  enabled: true
+  enabled: false              # v0.16: back in History (v0.15 re-test failed the validation gate)
   allow_unclear: true
   max_stop_atr: null
   trama_fast: 20
@@ -274,7 +274,7 @@ drat_b:                        # PORT Drat B + TRAMA200 (08 setup_b + 09 setup_b
   be_after_min: null
 drat_c:                        # PORT Drat C2 (SSL sweep + OB + TRAMA20; 09 setup_c need_ob=True)
   window_end_et: "15:00"      # v0.15 per-strategy entry window
-  enabled: true
+  enabled: false              # v0.16: back in History (v0.15 re-test failed the validation gate)
   allow_unclear: true
   max_stop_atr: null
   trama_fast: 20
@@ -298,7 +298,7 @@ drat_c:                        # PORT Drat C2 (SSL sweep + OB + TRAMA20; 09 setu
 # == ict
 ict_fvg_sb:                    # ICT 5m/15m FVG Silver Bullet v1 (user strategy, rejected; port 2026-12-19). Source: strategies/user_ict_fvg_silver_bullet/backtest.py
   window_end_et: "15:30"      # v0.15 per-strategy entry window
-  enabled: true
+  enabled: false              # v0.16: back in History (v0.15 re-test failed the validation gate)
   allow_unclear: true          # no Brooks regime filter in the original
   max_stop_atr: null           # no ATR cap; $ cap below
   pool_sessions_et: [["02:00", "05:00"], ["07:00", "09:30"]]
@@ -321,7 +321,7 @@ ict_fvg_sb:                    # ICT 5m/15m FVG Silver Bullet v1 (user strategy,
   target_r: 2.0
   time_stop_et: "15:50"        # original flat 15:50
 ict_sb_ny_v2:                  # ICT Silver Bullet NY v2, AM only (user strategy, rejected; port 2026-12-19). Source: backtest_v2.py BASE
-  enabled: true
+  enabled: false              # v0.16: back in History (v0.15 re-test failed the validation gate)
   allow_unclear: true
   max_stop_atr: null
   pool_sessions_et: [["02:00", "05:00"], ["07:00", "09:30"]]

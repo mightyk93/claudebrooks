@@ -1,0 +1,382 @@
+//@version=5
+// ICT FVG Silver Bullet (v1) for MNQ, 5-minute chart. Detector ICT_FVG_SB, params block `ict_fvg_sb` (REJECTED strategy, History).
+// Backtest: in-sample 286 trades -0.037R, validation 100 trades +0.210R. It FAILED the validation gate on in-sample expectancy.
+// You manage entries and exits by hand. INDICATOR ONLY: draws levels and fires alerts on closed bars. It places no orders.
+// Chart: 5-minute MNQ with ETH (extended / full-session) data ON, times America/New_York. The 02:00-09:30 pools need overnight bars,
+// and the chart must have loaded that day from 02:00 (a day that starts mid-session has incomplete pools).
+//
+// Rules (same as src/brooks/detectors/ict_fvg_sb.py, "Rules (v1)"):
+//   Pools   Per ET day: high/low of the 15m bars in 02:00-05:00 and 07:00-09:30 (usable from the end of the session), 15m 3-candle
+//           swing highs/lows formed in those sessions and in RTH 09:30-15:45 (usable from the close of the 15m bar after the pivot's
+//           confirming bar). At 14:00 the RTH high/low before 14:00 is added. Each pool is taken once.
+//   Sweep   An RTH 5m bar trading beyond an untaken pool, opening in 09:30-11:30 or 14:00-15:00 and before 15:30.
+//           SSL taken -> look for a long, BSL taken -> short (both -> long).
+//   MSS     After the sweep: 5m close beyond the last confirmed 3-candle 5m swing in the other direction (level fixed at the MSS bar),
+//           body >= 1.5 x the average body of the previous 20 bars, candle in trade direction. The setup dies when the bar is outside
+//           the window + 30 min grace, or more than 24 bars after the sweep.
+//   FVG     Latest 3-bar gap >= 4 pts formed after the sweep, up to the bar after the MSS bar; some of it in discount (long) /
+//           premium (short) of the sweep extreme -> leg extreme (the gap's far edge must not be beyond the 50% level).
+//   Signal  Close of the bar after the MSS bar (skipped if that close is after 15:30).
+//   Entry   LIMIT at the FVG proximal edge, cancelled after 3 bars (15 min). Fills on touch.
+//   Stop    2 pts beyond the sweep extreme; if 1 MNQ risks more than $200 (points x $2) there, 2 pts beyond the FVG far edge;
+//           no setup if still larger.
+//   Exit    Target 2R (R from the limit price), time stop 15:50 ET.
+//   Busy    After a signal, no new sweep is armed during the limit's cancel window.
+//   Risk    If 1 MNQ risks more than $150 incl. slippage + commission, the trade is still drawn with a warning
+//           (this is not a filter; the $200 rule above is the detector's own stop rule).
+//
+// Known deviations from the Python detector / backtest:
+//   - No BE at 1R and no "3 bars without a new extreme" chop exit (the engine has neither; the source's main exit was chop).
+//   - Limit fills on touch (the source needed 1 tick through) and is not cancelled when price hits the target first.
+//   - Day rules are the engine's and are NOT here (max 2 trades, 2 losses, flat 15:55, news blackout, sizing). The indicator
+//     keeps scanning while a trade is open; the fill/exit tracker follows only the latest setup (an older one is dropped).
+//   - Docstring says the engine's global window keeps only signals closing 09:30-11:30 (PM and the 11:30-12:00 grace dropped);
+//     params has window_end_et 15:30, which is the default of "Last signal close" here. Set it to 1130 to match the backtest stats.
+//   - The source's 5m swing series had a 1-bar look-ahead; ported as the docstring states: pivot k is confirmed at the close of
+//     k+1, level = the pivot's high/low.
+//   - Days with < 70 RTH bars are not skipped (that was look-ahead). 15m bars are built from the 5m bars (a bar closes with its
+//     10-minute 5m bar, so a missing 5m bar can skew that 15m bar).
+//   - Sizing is the project's, not min(3, floor($200 / stop $)). The $ risk shown is for 1 MNQ only.
+//   - Tracker exits (stop first if both touched on a bar) are an approximation of the engine for hand management.
+indicator("ICT FVG Silver Bullet (MNQ 5m)", overlay=true, max_lines_count=500, max_labels_count=500, max_boxes_count=200)
+
+// ---- inputs (defaults = params.yaml ict_fvg_sb)
+s1aIn      = input.int(200,  "Pool session 1 start (HHMM ET)", group="Pools")
+s1bIn      = input.int(500,  "Pool session 1 end (HHMM ET)", group="Pools")
+s2aIn      = input.int(700,  "Pool session 2 start (HHMM ET)", group="Pools")
+s2bIn      = input.int(930,  "Pool session 2 end (HHMM ET)", group="Pools")
+rthSw      = input.bool(true, "RTH 15m swing pools (rth_swing_pools)", group="Pools")
+rswEndIn   = input.int(1545, "RTH swing pool end (HHMM ET)", group="Pools")
+amAddIn    = input.int(1400, "Add RTH high/low as pools at (HHMM ET)", group="Pools")
+w1aIn      = input.int(930,  "Sweep window 1 start (HHMM ET)", group="Sweep")
+w1bIn      = input.int(1130, "Sweep window 1 end (HHMM ET)", group="Sweep")
+w2aIn      = input.int(1400, "Sweep window 2 start (HHMM ET)", group="Sweep")
+w2bIn      = input.int(1500, "Sweep window 2 end (HHMM ET)", group="Sweep")
+graceMin   = input.int(30,   "Grace after window (min)", minval=0, group="Sweep")
+lastSetIn  = input.int(1530, "No setup after (HHMM ET)", group="Sweep")
+sigEndIn   = input.int(1530, "Last signal close (HHMM ET; window_end_et. 1130 = backtest's global filter)", group="Sweep")
+maxBars    = input.int(24,   "Max bars after sweep", minval=1, group="MSS / FVG")
+avgLen     = input.int(20,   "Average body length (bars)", minval=1, group="MSS / FVG")
+dispMult   = input.float(1.5, "MSS body >= x avg body", step=0.1, group="MSS / FVG")
+minFvg     = input.float(4.0, "Min FVG size (points)", step=0.25, group="MSS / FVG")
+entryMode  = input.string("proximal", "Entry (proximal = FVG near edge, ce = midpoint)", options=["proximal", "ce"], group="Trade")
+padPts     = input.float(2.0, "Stop pad (points)", step=0.25, group="Trade")
+maxUsdStop = input.float(200, "Stop falls back to FVG far edge if 1 MNQ risks more than ($)", group="Trade")
+cancelBars = input.int(3,    "Limit cancel after (5m bars)", minval=1, group="Trade")
+tgtR       = input.float(2.0, "Target (R)", minval=0.5, step=0.5, group="Trade")
+timeStopIn = input.int(1550, "Time stop (HHMM ET)", group="Trade")
+warnUsd    = input.float(150, "Warn if 1 MNQ risks more than ($, incl. costs)", group="Risk warning")
+slipPts    = input.float(0.25, "Slippage (points)", group="Risk warning")
+commRt     = input.float(1.20, "Commission ($ round turn)", group="Risk warning")
+ptVal      = input.float(2.0, "Point value ($ per point, MNQ = 2)", group="Risk warning")
+showSweeps = input.bool(true, "Mark sweeps that arm a setup", group="Display")
+
+if timeframe.period != "5"
+    runtime.error("ICT FVG SB: use a 5-minute chart")
+
+tz = "America/New_York"
+hm(x) => math.floor(x / 100) * 60 + x % 100
+t     = hour(time, tz) * 60 + minute(time, tz)   // bar open, ET minutes
+tc    = t + 5                                      // bar close, ET minutes
+isWkd = dayofweek(time, tz) != dayofweek.saturday and dayofweek(time, tz) != dayofweek.sunday
+rthDay = isWkd and t >= 570 and t < 960
+newDay = nz(ta.change(dayofmonth(time, tz))) != 0
+
+s1a = hm(s1aIn)
+s1b = hm(s1bIn)
+s2a = hm(s2aIn)
+s2b = hm(s2bIn)
+rswEnd = hm(rswEndIn)
+amAdd = hm(amAddIn)
+w1a = hm(w1aIn)
+w1b = hm(w1bIn)
+w2a = hm(w2aIn)
+w2b = hm(w2bIn)
+lastM = hm(lastSetIn)
+sigEnd = hm(sigEndIn)
+tStop = hm(timeStopIn)
+
+body = math.abs(close - open)
+avgb = ta.sma(body, avgLen)[1]                      // mean body of the previous avgLen bars
+disp = not na(avgb) and body >= dispMult * avgb
+inWin   = (t >= w1a and t < w1b) or (t >= w2a and t < w2b)
+inGrace = (t >= w1a and t < w1b + graceMin) or (t >= w2a and t < w2b + graceMin)
+
+// ---- state
+var float[] pPrice = array.new_float()
+var bool[]  pHigh  = array.new_bool()
+var int[]   pUse   = array.new_int()     // usable from (ET minutes of day, compared to the 5m bar open)
+var bool[]  pTaken = array.new_bool()
+var int[]   pOrg   = array.new_int()     // bar_index when added (line start only)
+
+var float lastSH = na       // last confirmed 5m swing high (pivot k known at the close of k+1)
+var float lastSL = na
+var float bH = na           // 15m bucket being built
+var float bL = na
+var float hA = na           // 15m bar j-1
+var float lA = na
+var float hB = na           // 15m bar j (pivot candidate)
+var float lB = na
+var int   sB = na           // start (ET minutes) of 15m bar j
+var float sH1 = na
+var float sL1 = na
+var float sH2 = na
+var float sL2 = na
+var float amH = na
+var float amL = na
+
+var int   st = 0
+var int   dirn = 0
+var float sw = na
+var float rg = na
+var int   swI = -1
+var float swLvl = na
+var int   swOrg = na
+var int   mssI = -1
+var float mssLv = na
+var float fvTop = na
+var float fvBot = na
+var int   fvBar = na
+var int   busyEnd = -1
+
+var int   tState = 0        // 0 none, 1 limit pending, 2 filled
+var int   tDir = 0
+var float tE = na
+var float tSp = na
+var float tTg = na
+var int   tSig = na
+var int   tFill = na
+var line  lE = na
+var line  lS = na
+var line  lT = na
+
+addPool(float px, bool isHi, int use) =>
+    array.push(pPrice, px)
+    array.push(pHigh, isHi)
+    array.push(pUse, use)
+    array.push(pTaken, false)
+    array.push(pOrg, bar_index)
+
+endTrade(string why, float px) =>
+    label.new(bar_index, px, "ICT FVG SB exit: " + why, style=label.style_label_left, color=color.new(color.gray, 20), textcolor=color.white, size=size.small)
+    alert("ICT FVG SB: " + why + " at " + str.tostring(px, format.mintick), alert.freq_once_per_bar_close)
+
+// All state is updated on closed bars only (no repaint). Bar i only uses bars <= i.
+if barstate.isconfirmed
+    if newDay
+        array.clear(pPrice)
+        array.clear(pHigh)
+        array.clear(pUse)
+        array.clear(pTaken)
+        array.clear(pOrg)
+        sH1 := na
+        sL1 := na
+        sH2 := na
+        sL2 := na
+        amH := na
+        amL := na
+        st := 0
+        dirn := 0
+        swI := -1
+        mssI := -1
+        busyEnd := -1
+        fvTop := na
+        fvBot := na
+
+    // 5m swing: pivot at the previous bar, confirmed by this bar's close
+    if bar_index >= 2
+        if high[1] >= high[2] and high[1] >= high
+            lastSH := high[1]
+        if low[1] <= low[2] and low[1] <= low
+            lastSL := low[1]
+
+    // 15m bars from 5m bars; a bucket completes with its 5m bar that opens at :10
+    if t % 15 == 0 or na(bH)
+        bH := high
+        bL := low
+    else
+        bH := math.max(bH, high)
+        bL := math.min(bL, low)
+    if t % 15 == 10
+        cs = t - 10                                // start of the completed 15m bar
+        if cs >= s1a and cs < s1b
+            sH1 := na(sH1) ? bH : math.max(sH1, bH)
+            sL1 := na(sL1) ? bL : math.min(sL1, bL)
+            if cs + 15 >= s1b
+                addPool(sH1, true, cs + 15)
+                addPool(sL1, false, cs + 15)
+                sH1 := na
+                sL1 := na
+        if cs >= s2a and cs < s2b
+            sH2 := na(sH2) ? bH : math.max(sH2, bH)
+            sL2 := na(sL2) ? bL : math.min(sL2, bL)
+            if cs + 15 >= s2b
+                addPool(sH2, true, cs + 15)
+                addPool(sL2, false, cs + 15)
+                sH2 := na
+                sL2 := na
+        // 15m pivot j = bar B, confirmed by the bar just completed; usable from the end of this bar
+        if not na(hA) and not na(hB) and not na(sB)
+            inSess = (sB >= s1a and sB < s1b) or (sB >= s2a and sB < s2b)
+            okPool = inSess or (rthSw and sB >= 570 and sB < rswEnd)
+            if okPool
+                if hB >= hA and hB >= bH
+                    addPool(hB, true, cs + 15)
+                if lB <= lA and lB <= bL
+                    addPool(lB, false, cs + 15)
+        hA := hB
+        lA := lB
+        hB := bH
+        lB := bL
+        sB := cs
+
+    // ---- tracker for the latest signal (limit fill, stop, target, time stop)
+    if tState != 0 and bar_index > tSig
+        if tState == 1
+            if bar_index > tSig + cancelBars
+                label.new(bar_index, tE, "ICT FVG SB: limit expired", style=label.style_label_left, color=color.new(color.gray, 20), textcolor=color.white, size=size.small)
+                alert("ICT FVG SB: limit " + str.tostring(tE, format.mintick) + " expired unfilled, cancel it", alert.freq_once_per_bar_close)
+                tState := 0
+            else if (tDir > 0 and low <= tE) or (tDir < 0 and high >= tE)
+                tState := 2
+                tFill := bar_index
+                label.new(bar_index, tE, "ICT FVG SB: limit touched", style=label.style_label_left, color=color.new(color.aqua, 20), textcolor=color.black, size=size.small)
+                alert("ICT FVG SB: limit " + str.tostring(tE, format.mintick) + " touched (filled if it was resting)", alert.freq_once_per_bar_close)
+        if tState == 2
+            line.set_x2(lE, bar_index)
+            line.set_x2(lS, bar_index)
+            line.set_x2(lT, bar_index)
+            hitS = tDir > 0 ? low <= tSp : high >= tSp
+            hitT = bar_index > tFill and (tDir > 0 ? high >= tTg : low <= tTg)
+            if hitS
+                endTrade("stop", tSp)
+                tState := 0
+            else if hitT
+                endTrade("target " + str.tostring(tgtR) + "R", tTg)
+                tState := 0
+            else if tc >= tStop or not rthDay
+                endTrade("time stop", close)
+                tState := 0
+
+    // ---- RTH state machine
+    if rthDay
+        if t == amAdd and not na(amH)
+            addPool(amH, true, t)
+            addPool(amL, false, t)
+        if t < amAdd
+            amH := na(amH) ? high : math.max(amH, high)
+            amL := na(amL) ? low : math.min(amL, low)
+
+        // pools taken by this bar (every RTH bar, also while busy)
+        bool hitHi = false
+        bool hitLo = false
+        float hHiPx = na
+        float hLoPx = na
+        int hHiOrg = na
+        int hLoOrg = na
+        int nP = array.size(pPrice)
+        if nP > 0
+            for k = 0 to nP - 1
+                if not array.get(pTaken, k) and array.get(pUse, k) <= t
+                    px = array.get(pPrice, k)
+                    if array.get(pHigh, k) and high > px
+                        array.set(pTaken, k, true)
+                        hitHi := true
+                        if na(hHiPx) or px < hHiPx
+                            hHiPx := px
+                            hHiOrg := array.get(pOrg, k)
+                    else if not array.get(pHigh, k) and low < px
+                        array.set(pTaken, k, true)
+                        hitLo := true
+                        if na(hLoPx) or px > hLoPx
+                            hLoPx := px
+                            hLoOrg := array.get(pOrg, k)
+
+        if bar_index >= busyEnd
+            if st == 0
+                if inWin and t < lastM and (hitHi or hitLo)
+                    dirn := hitLo ? 1 : -1
+                    st := 1
+                    sw := dirn > 0 ? low : high
+                    rg := dirn > 0 ? high : low
+                    swI := bar_index
+                    mssI := -1
+                    mssLv := na
+                    fvTop := na
+                    fvBot := na
+                    swLvl := dirn > 0 ? hLoPx : hHiPx
+                    swOrg := dirn > 0 ? hLoOrg : hHiOrg
+                    if showSweeps
+                        label.new(bar_index, dirn > 0 ? low : high, (dirn > 0 ? "SSL swept " : "BSL swept ") + str.tostring(swLvl, format.mintick), style=dirn > 0 ? label.style_label_up : label.style_label_down, color=color.new(color.gray, 40), textcolor=color.white, size=size.tiny)
+            else
+                float mssCur = na
+                if dirn > 0
+                    sw := math.min(sw, low)
+                    rg := math.max(rg, high)
+                    if low > high[2] and low - high[2] >= minFvg
+                        fvTop := low
+                        fvBot := high[2]
+                        fvBar := bar_index
+                    mssCur := lastSH
+                else
+                    sw := math.max(sw, high)
+                    rg := math.min(rg, low)
+                    if high < low[2] and low[2] - high >= minFvg
+                        fvTop := low[2]
+                        fvBot := high
+                        fvBar := bar_index
+                    mssCur := lastSL
+                bool resolved = false
+                if mssI >= 0 and bar_index == mssI + 1
+                    resolved := true
+                    st := 0
+                    bool ok = not na(fvTop) and tc <= lastM
+                    float eq = (rg + sw) / 2
+                    if ok and ((dirn > 0 and fvBot > eq) or (dirn < 0 and fvTop < eq))
+                        ok := false
+                    float e = na
+                    float sp = na
+                    float risk = na
+                    if ok
+                        e := entryMode == "ce" ? math.round((fvTop + fvBot) / 2 / syminfo.mintick) * syminfo.mintick : (dirn > 0 ? fvTop : fvBot)
+                        sp := sw - dirn * padPts
+                        risk := (e - sp) * dirn
+                        if not (risk > 0 and risk * ptVal <= maxUsdStop)
+                            sp := (dirn > 0 ? fvBot : fvTop) - dirn * padPts
+                            risk := (e - sp) * dirn
+                            if not (risk > 0 and risk * ptVal <= maxUsdStop)
+                                ok := false
+                    if ok
+                        busyEnd := bar_index + 1 + cancelBars
+                        if tc <= sigEnd
+                            tgt = e + dirn * tgtR * risk
+                            usd = (risk + slipPts) * ptVal + commRt
+                            warn = usd > warnUsd ? "\nWARNING: 1 MNQ risk $" + str.tostring(usd, "#") + " > $" + str.tostring(warnUsd, "#") : ""
+                            if tState != 0
+                                label.new(bar_index, close, "ICT FVG SB: previous tracking dropped (new setup)", style=label.style_label_left, color=color.new(color.gray, 40), textcolor=color.white, size=size.small)
+                            tState := 1
+                            tDir := dirn
+                            tE := e
+                            tSp := sp
+                            tTg := tgt
+                            tSig := bar_index
+                            xr = bar_index + cancelBars
+                            box.new(fvBar - 2, fvTop, xr, fvBot, border_color=color.new(color.aqua, 20), bgcolor=color.new(color.aqua, 85))
+                            if not na(swLvl)
+                                line.new(swOrg, swLvl, bar_index, swLvl, color=color.new(color.orange, 20), width=1, style=line.style_dotted)
+                            line.new(mssI, mssLv, bar_index, mssLv, color=color.new(color.yellow, 10), width=1, style=line.style_dashed)
+                            label.new(mssI, mssLv, "MSS " + str.tostring(mssLv, format.mintick), style=label.style_label_right, color=color.new(color.black, 100), textcolor=color.yellow, size=size.small)
+                            lE := line.new(bar_index, e, xr, e, color=color.aqua, width=2)
+                            lS := line.new(bar_index, sp, xr, sp, color=color.red, width=2)
+                            lT := line.new(bar_index, tgt, xr, tgt, color=color.lime, width=2)
+                            label.new(bar_index, dirn > 0 ? low : high, "ICT FVG SB " + (dirn > 0 ? "LONG" : "SHORT") + " LIMIT\nentry " + str.tostring(e, format.mintick) + "\nstop " + str.tostring(sp, format.mintick) + "\ntarget " + str.tostring(tgt, format.mintick) + " (" + str.tostring(tgtR) + "R)\nsweep " + str.tostring(sw, format.mintick) + "  MSS " + str.tostring(mssLv, format.mintick) + "\ncancel after " + str.tostring(cancelBars) + " bars\n1 MNQ risk $" + str.tostring(usd, "#") + warn, style=dirn > 0 ? label.style_label_up : label.style_label_down, color=usd > warnUsd ? color.orange : (dirn > 0 ? color.lime : color.red), textcolor=color.black, size=size.normal)
+                            alert("ICT FVG SB " + (dirn > 0 ? "LONG" : "SHORT") + " LIMIT " + str.tostring(e, format.mintick) + ", stop " + str.tostring(sp, format.mintick) + ", target " + str.tostring(tgt, format.mintick) + ", cancel after " + str.tostring(cancelBars) + " bars" + (usd > warnUsd ? " (WARNING 1 MNQ risk $" + str.tostring(usd, "#") + " > $" + str.tostring(warnUsd, "#") + ")" : ""), alert.freq_once_per_bar_close)
+                if not resolved
+                    if mssI < 0 and not na(mssCur) and disp
+                        if (dirn > 0 and close > mssCur and close > open) or (dirn < 0 and close < mssCur and close < open)
+                            mssI := bar_index
+                            mssLv := mssCur
+                    if st == 1 and (not inGrace or bar_index - swI > maxBars)
+                        st := 0
+
+// One TradingView alert covers every message above: Condition = this indicator, "Any alert() function call".
