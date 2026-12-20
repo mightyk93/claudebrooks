@@ -1,0 +1,46 @@
+//@version=5
+// MSS lines (latest 6) — same rules as the MNQ Cockpit terminal indicator.
+// Swing: 3-candle pivot (high[1] >= high and high[1] >= high[2]; mirrored for lows), confirmed one bar later.
+// MSS up: a closed bar closes above the last swing high, is a bull candle, body >= Displacement x the average
+//         body of the previous 20 bars, and the previous MSS was not up (a shift, not every break).
+// MSS down: mirrored. A yellow dotted line is drawn at the broken swing level, from the swing bar to the end
+// of the session (16:00 ET), no label. Only the latest 6 lines are kept. Closed bars only.
+// Use on a 5-minute MNQ chart with Regular (RTH) session for the closest match to the cockpit.
+indicator("MSS lines (latest 6)", overlay = true, max_lines_count = 100)
+
+disp    = input.float(1.5, "Displacement (body x avg body 20)", minval = 0.1, step = 0.1)
+keepN   = input.int(6, "Lines kept", minval = 1, maxval = 50)
+rthOnly = input.bool(true, "RTH bars only (09:30-16:00 ET)")
+col     = input.color(#FFD60A, "Line colour")
+
+inRth = not na(time(timeframe.period, "0930-1600", "America/New_York"))
+use   = barstate.isconfirmed and (not rthOnly or inRth)
+
+body   = math.abs(close - open)
+avgB   = ta.sma(body, 20)[1]
+var float sh = na
+var int   shT = na
+var float sl = na
+var int   slT = na
+var int   lastDir = 0
+var lines = array.new_line()
+
+sessEnd = timestamp("America/New_York", year(time, "America/New_York"), month(time, "America/New_York"),
+     dayofmonth(time, "America/New_York"), 16, 0)
+
+if use
+    if high[1] >= high and high[1] >= high[2]
+        sh := high[1], shT := time[1]
+    if low[1] <= low and low[1] <= low[2]
+        sl := low[1], slT := time[1]
+    if body >= disp * avgB
+        if lastDir != 1 and not na(sh) and close > sh and close > open
+            lastDir := 1
+            array.push(lines, line.new(shT, sh, sessEnd, sh, xloc = xloc.bar_time, color = col, style = line.style_dotted, width = 2))
+            sh := na
+        else if lastDir != -1 and not na(sl) and close < sl and close < open
+            lastDir := -1
+            array.push(lines, line.new(slT, sl, sessEnd, sl, xloc = xloc.bar_time, color = col, style = line.style_dotted, width = 2))
+            sl := na
+    while array.size(lines) > keepN
+        line.delete(array.shift(lines))

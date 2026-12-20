@@ -1,0 +1,34 @@
+//@version=5
+// Silver Bullet time (10:00-11:00 ET) — same as the MNQ Cockpit terminal indicator.
+// White dotted vertical lines at 10:00 and 11:00 New York time every day, labelled "SB 10:00" / "SB 11:00".
+// Works on any intraday timeframe (the line sits on the bar that contains the time).
+indicator("Silver Bullet time (10:00-11:00 ET)", overlay = true, max_lines_count = 500, max_labels_count = 500)
+
+h1     = input.int(10, "Start hour (ET)", minval = 0, maxval = 23)
+h2     = input.int(11, "End hour (ET)", minval = 0, maxval = 23)
+col    = input.color(color.new(color.white, 25), "Line colour")
+showL  = input.bool(true, "Show labels")
+days   = input.int(20, "Days kept", minval = 1, maxval = 200)
+
+tz = "America/New_York"
+tAt(h) => timestamp(tz, year(time, tz), month(time, tz), dayofmonth(time, tz), h, 0)
+
+var lines  = array.new_line()
+var labels = array.new_label()
+
+mark(t, txt) =>
+    array.push(lines, line.new(t, low, t, high, xloc = xloc.bar_time, extend = extend.both, color = col, style = line.style_dotted, width = 1))
+    if showL
+        array.push(labels, label.new(t, low, txt, xloc = xloc.bar_time, yloc = yloc.belowbar, style = label.style_none,
+             textcolor = col, size = size.small))
+
+if timeframe.isintraday
+    t1 = tAt(h1), t2 = tAt(h2)
+    if time <= t1 and time_close > t1
+        mark(time, "SB " + str.tostring(h1, "00") + ":00")
+    if time <= t2 and time_close > t2
+        mark(time, "SB " + str.tostring(h2, "00") + ":00")
+    while array.size(lines) > 2 * days
+        line.delete(array.shift(lines))
+    while array.size(labels) > 2 * days
+        label.delete(array.shift(labels))

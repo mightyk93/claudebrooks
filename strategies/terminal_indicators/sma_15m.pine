@@ -1,0 +1,17 @@
+//@version=5
+// SMA 15m (14, open+close) — same as the MNQ Cockpit terminal indicator and the ORB30 trend filter.
+// SMA(14) of (open+close)/2 on RTH 15-minute bars, shown on any timeframe. Only COMPLETED 15m bars are used
+// (non-repainting): on a 5m chart the value changes when a 15m bar closes.
+indicator("SMA 15m (14, open+close)", overlay = true)
+
+len     = input.int(14, "Length", minval = 1)
+rthOnly = input.bool(true, "RTH 15m bars only (as the cockpit)")
+col     = input.color(#B388FF, "Colour")
+
+tk  = rthOnly ? ticker.modify(syminfo.tickerid, session.regular) : syminfo.tickerid
+src = (open + close) / 2
+smaNow = ta.sma(src, len)
+// lower timeframe: value of the last completed 15m bar (lookahead on + [1] = no repaint, no future data)
+sma15 = timeframe.in_seconds() >= 900 ? request.security(tk, "15", ta.sma((open + close) / 2, len), lookahead = barmerge.lookahead_off)
+     : request.security(tk, "15", ta.sma((open + close) / 2, len)[1], lookahead = barmerge.lookahead_on)
+plot(sma15, "SMA15m 14", color = col, linewidth = 2)

@@ -1,0 +1,63 @@
+//@version=5
+// FVG boxes (bull / bear, 5m) — same rules as the MNQ Cockpit terminal indicator.
+// Rule: 3-bar fair value gap >= Min gap (default 4 pts). Bull: low > high[2]. Bear: high < low[2].
+// The box starts at the first bar of the pattern and runs right until price trades back to its far edge
+// (bull: low <= gap bottom, bear: high >= gap top); then it stops. Closed bars only (no repaint).
+// Use on a 5-minute MNQ chart. RTH only (09:30-16:00 ET) by default.
+indicator("FVG boxes (5m)", overlay = true, max_boxes_count = 500, max_labels_count = 500)
+
+minGap   = input.float(4.0, "Min gap (pts)", minval = 0.25, step = 0.25)
+rthOnly  = input.bool(true, "RTH only (09:30-16:00 ET)")
+todayOnly= input.bool(true, "Current session only")
+maxKeep  = input.int(40, "Max boxes kept", minval = 1, maxval = 500)
+showLbl  = input.bool(true, "Show labels")
+bullCol  = input.color(#14B8A6, "Bull colour")
+bearCol  = input.color(#FF9F0A, "Bear colour")
+
+rth = not na(time(timeframe.period, "0930-1600", "America/New_York"))
+sameDay = dayofmonth(time, "America/New_York") == dayofmonth(time[2], "America/New_York")
+ok = barstate.isconfirmed and sameDay and (not rthOnly or (rth and rth[2]))
+newDay = ta.change(time("D", "", "America/New_York")) != 0
+
+var boxes  = array.new_box()
+var labels = array.new_label()
+var dirs   = array.new_int()
+var alive  = array.new_bool()
+
+clearAll() =>
+    for b in boxes
+        box.delete(b)
+    for l in labels
+        label.delete(l)
+    array.clear(boxes), array.clear(labels), array.clear(dirs), array.clear(alive)
+
+if todayOnly and newDay
+    clearAll()
+
+// extend live boxes / close the ones that were filled
+if barstate.isconfirmed and array.size(boxes) > 0
+    for i = 0 to array.size(boxes) - 1
+        if array.get(alive, i)
+            b = array.get(boxes, i)
+            filled = array.get(dirs, i) > 0 ? low <= box.get_bottom(b) : high >= box.get_top(b)
+            box.set_right(b, bar_index)
+            if filled
+                array.set(alive, i, false)
+
+addGap(top, bot, d) =>
+    c = d > 0 ? bullCol : bearCol
+    b = box.new(bar_index - 2, top, bar_index, bot, border_color = c, border_style = line.style_dashed,
+         bgcolor = color.new(c, 86))
+    array.push(boxes, b), array.push(dirs, d), array.push(alive, true)
+    if showLbl
+        array.push(labels, label.new(bar_index - 2, d > 0 ? bot : top, (d > 0 ? "Bull FVG " : "Bear FVG ") + str.tostring(top - bot, "#.0"),
+             style = label.style_none, textcolor = c, size = size.small, yloc = yloc.price))
+    if array.size(boxes) > maxKeep
+        box.delete(array.shift(boxes)), array.shift(dirs), array.shift(alive)
+    if array.size(labels) > maxKeep
+        label.delete(array.shift(labels))
+
+if ok and low > high[2] and low - high[2] >= minGap
+    addGap(low, high[2], 1)
+if ok and high < low[2] and low[2] - high >= minGap
+    addGap(low[2], high, -1)
