@@ -1,7 +1,7 @@
 # params.yaml — all thresholds. Mirrors rules/rulebook.md. Do not edit without an approved CHANGELOG entry.
 # Tags: B = Brooks-stated, C = community proxy, G = my guess, MFFU = prop-firm rule (help centre, checked 2026-12-16), U = user
-version: "0.17"
-frozen: false              # set ONLY by `python -m brooks.freeze` (user-triggered, after the validation gate passes)
+version: "0.17.1"
+frozen: true              # set ONLY by `python -m brooks.freeze` (user-triggered, after the validation gate passes)
 
 instrument:
   symbol: MNQ
@@ -50,7 +50,7 @@ orb30:                        # v0.13.3 CANDIDATE: 30m opening-range breakout 1:
   be_after_min: 60            # v0.13.5 (U): open 60 min -> exit at entry + cost buffer (stop if in profit, resting exit if under water)
 
 orb30_combo:                  # v0.17 CANDIDATE (user request 2026-12-20): ORB30 + range-width filter (+ optional failed-breakout fade). NOT LIVE.
-  enabled: false              # exploratory grid on in-sample + validation only; holdout NOT run (needs user go-ahead)
+  enabled: true               # v0.17.1 (U 2026-12-20): variant A enabled, validate + freeze at 5 MNQ
   allow_unclear: true
   max_stop_atr: null
   range_start_et: "09:30"

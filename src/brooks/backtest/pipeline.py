@@ -150,7 +150,7 @@ def gate(kind: str, reps: dict, p: dict) -> dict:
         mcp = _mc_pass(s, size)
         over = None if (mcp is None or base_pass is None) else mcp - base_pass
         if kind == "holdout":   # v0.13.11 (U): RR-banded trade minimum, trimmed median R, mean $ per trade at mc_size
-            rr = p.get(PARAM_BLOCK.get(name, ""), {}).get("target_r", p["orders"]["target_r"])
+            rr = p.get(PARAM_BLOCK.get(name, ""), {}).get("target_r") or p.get(PARAM_BLOCK.get(name, ""), {}).get("bo_target_r") or p["orders"]["target_r"]
             band = "rr_gt2" if rr > 2 else "rr_gt1" if rr > 1 else "rr_le1"
             n_t = v["base"].get("n", 0)
             hit = (v["base"].get("exits", {}).get("target", 0) / n_t) if n_t else None

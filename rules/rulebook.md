@@ -1,4 +1,4 @@
-# rulebook.md — MNQ Intraday Rules v0.16 (DRAFT, not frozen)
+# rulebook.md — MNQ Intraday Rules v0.16 — FROZEN 2026-12-20
 
 Instrument: **MNQ** · Chart: **5-min**, context **15-min** · Session traded: **09:30–11:30 ET** · Account: **MFFU Pro 50K**
 
