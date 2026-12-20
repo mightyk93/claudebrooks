@@ -133,13 +133,14 @@ def simulate(setups: list[Setup], f: pd.DataFrame, p: dict, mode: str | None = N
                     break
         risk = s.risk_pts
         st = {"stop": s.stop, "half": False, "realized": 0.0, "left": 1.0, "tbe": None}
-        be_min = blk_p.get("be_after_min")
+        inf = s.info or {}
+        be_min = inf["be_after_min"] if "be_after_min" in inf else blk_p.get("be_after_min")   # v0.17: a setup may override
         be_at = entry_time + pd.Timedelta(minutes=be_min) if be_min else None
         be_lvl = fill + d * be_buf
         risk = abs(fill - s.stop) if order in ("market", "limit") else risk   # R from the actual fill for non-stop entries
         if risk <= 0 or d * (fill - s.stop) <= 0:
             continue
-        tgt = (fill if order in ("market", "limit") else s.entry) + d * blk_p.get("target_r", od["target_r"]) * risk
+        tgt = (fill if order in ("market", "limit") else s.entry) + d * inf.get("target_r", blk_p.get("target_r", od["target_r"])) * risk
         if mode == "scale" and s.mm_target is not None and d * (s.mm_target - s.entry) > risk:
             tgt = s.mm_target
         t1 = s.entry + d * od["scale_out_r"] * risk

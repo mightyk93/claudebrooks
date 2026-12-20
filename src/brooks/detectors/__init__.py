@@ -4,12 +4,13 @@ No trading strategy is active. RANDOM_BASELINE is a test strategy that proves th
 pipeline and gives the no-edge baseline. Add a new strategy here with its params block.
 Removed in v0.13 (branch claude/rules-v0.12): S1 H2/L2, S2 wedge, S3 failed breakout, OR1, OR2, S4.
 """
-from brooks.detectors import orb30, random_baseline
+from brooks.detectors import orb30, orb30_combo, random_baseline
 from brooks.detectors import (brooks_s1, brooks_s2, brooks_s3, brooks_or1, brooks_or2, brooks_s4, playbook_orb15_fixed, playbook_orb_fade, playbook_midday, playbook_orb15_atr, playbook_vwap_ema21, drat_a, drat_b, drat_c, ict_fvg_sb, ict_sb_ny_v2)  # v0.15 re-test
 
 DETECTORS = {
     random_baseline.NAME: random_baseline.detect,
     orb30.NAME: orb30.detect,             # candidate (v0.13.3), not live
+    orb30_combo.NAME: orb30_combo.detect, # v0.17 candidate: ORB30 + failed-breakout fade
     brooks_s1.NAME: brooks_s1.detect,
     brooks_s2.NAME: brooks_s2.detect,
     brooks_s3.NAME: brooks_s3.detect,
@@ -32,6 +33,7 @@ DETECTORS = {
 PARAM_BLOCK = {
     random_baseline.NAME: random_baseline.BLOCK,
     orb30.NAME: orb30.BLOCK,
+    orb30_combo.NAME: orb30_combo.BLOCK,
     brooks_s1.NAME: brooks_s1.BLOCK,
     brooks_s2.NAME: brooks_s2.BLOCK,
     brooks_s3.NAME: brooks_s3.BLOCK,
