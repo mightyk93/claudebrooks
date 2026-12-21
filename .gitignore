@@ -11,3 +11,4 @@ reports/*
 logs/llm/*
 !logs/llm/.gitkeep
 .env
+docs/mffp/developers_guide/   # full copy of MyFundedPerps docs (third-party content): local only, not pushed to the public repo
